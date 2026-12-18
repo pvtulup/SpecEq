@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "speccheck"
-version = "0.1.0"
-description = "Explain numeric product specification conflicts in English and Russian search results."
+version = "0.2.0"
+description = "Explain product specification conflicts, quantity constraints and catalog attributes."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -26,7 +26,7 @@ speccheck = "speccheck.cli:main"
 dev = ["pytest>=8", "ruff>=0.14", "mypy>=1.15", "build>=1.2", "twine>=6"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "tests", "examples", "README.md", "LICENSE", "CHANGELOG.md", "pyproject.toml"]
+include = ["src", "tests", "examples", "README.md", "LICENSE", "CHANGELOG.md", "ROADMAP.md", "pyproject.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

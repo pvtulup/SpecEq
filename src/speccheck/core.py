@@ -5,21 +5,14 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Iterator
 from dataclasses import asdict, dataclass
-from decimal import Context, Decimal, localcontext
+from decimal import Decimal
 from functools import lru_cache
-from typing import Literal
 
+from ._attributes import attributes, size_status
+from ._constraints import constraint_status
+from ._quantities import extract_quantities
 from ._rules.engine import Diagnostics, first_conflict_rule
-
-Status = Literal["match", "conflict", "unknown"]
-
-
-@dataclass(frozen=True)
-class Spec:
-    attribute: str
-    value: str
-    unit: str
-    source: str
+from ._spec import Spec, Status
 
 
 @dataclass(frozen=True)
@@ -64,98 +57,9 @@ class Result:
         }
 
 
-_NUM = r"\d{1,9}(?:[.,]\d{1,6})?"
-_X = r"\s*[xх×*]\s*"
-_START = r"(?<![\w.,+-])"
-_UNITS = {
-    "kg кг": ("mass", "g", 1000),
-    "g г гр": ("mass", "g", 1),
-    "ml мл": ("volume", "ml", 1),
-    "l л": ("volume", "ml", 1000),
-    "tb тб": ("storage", "GB", 1000),
-    "gb гб": ("storage", "GB", 1),
-    "mah мач": ("battery", "mAh", 1),
-    "hz гц": ("frequency", "Hz", 1),
-    "w вт": ("power", "W", 1),
-    "kw квт": ("power", "W", 1000),
-}
-_LOOKUP = {u: info for aliases, info in _UNITS.items() for u in aliases.split()}
-_AMOUNT = re.compile(
-    rf"{_START}(?:(?P<count>\d{{1,5}}){_X})?(?P<num>{_NUM})\s*"
-    rf"(?P<unit>{'|'.join(_LOOKUP)})(?:{_X}(?P<after>\d{{1,5}})(?:\s*(?:шт|pcs))?)?(?!\w)",
-    re.I,
-)
-_MEMORY = re.compile(rf"{_START}(\d{{1,3}})\s*/\s*(\d{{1,4}})\s*(gb|гб|tb|тб)(?!\w)", re.I)
-_SIZE = re.compile(
-    rf"{_START}({_NUM}){_X}({_NUM})(?:{_X}({_NUM}))?\s*(mm|мм|cm|см|m|м)(?!\w)", re.I
-)
-_TIRE = re.compile(rf"{_START}(\d{{3}})\s*/\s*(\d{{2}})\s*[rр](\d{{2}})(?!\d)", re.I)
-_OIL = re.compile(rf"{_START}(0|5|10|15|20|25)\s*w\s*[-–‑]?\s*(16|20|30|40|50|60)(?!\w)", re.I)
-_RAM = r"(?:ram|озу)"
-_COUNT = re.compile(rf"{_START}(\d{{1,5}})\s*(?:шт(?:ук[аи]?)?|pcs|pieces)(?!\w)", re.I)
-
-
-def _scale(value: str, multiplier: int) -> str:
-    # Input grammar bounds the product to fewer than 28 significant digits.
-    with localcontext(Context(prec=28)):
-        number = Decimal(value.replace(",", ".")) * multiplier
-        return format(number.normalize(), "f")
-
-
 def extract(text: str) -> tuple[Spec, ...]:
-    """Return recognized values, normalized units and exact matching substrings."""
-    if not isinstance(text, str):
-        raise TypeError("expected a string")
-    specs: list[Spec] = []
-    # Consume compound forms first, so 8/256 GB is never parsed as two drives.
-    remaining = text
-    for pattern in (_TIRE, _OIL, _SIZE, _MEMORY, _AMOUNT, _COUNT):
-        spans = []
-        for m in pattern.finditer(remaining):
-            source = text[m.start() : m.end()]
-            spans.append(m.span())
-            if pattern is _TIRE:
-                specs.append(Spec("tire", f"{m[1]}/{m[2]} R{m[3]}", "", source))
-            elif pattern is _OIL:
-                specs.append(Spec("viscosity", f"{m[1]}W-{m[2]}", "", source))
-            elif pattern is _SIZE:
-                factor = {"mm": 1, "мм": 1, "cm": 10, "см": 10, "m": 1000, "м": 1000}[m[4].lower()]
-                dims = "x".join(_scale(s, factor) for s in m.groups()[:3] if s)
-                specs.append(Spec("dimensions", dims, "mm", source))
-            elif pattern is _MEMORY:
-                specs.append(Spec("ram", _scale(m[1], 1), "GB", source))
-                specs.append(Spec("storage", _scale(m[2], _LOOKUP[m[3].lower()][2]), "GB", source))
-            elif pattern is _COUNT:
-                specs.append(Spec("count", str(int(m[1])), "pcs", source))
-            else:
-                attr, unit, factor = _LOOKUP[m["unit"].lower()]
-                count = m["count"] or m["after"]
-                if attr == "storage":
-                    before = text[max(0, m.start() - 12) : m.start()]
-                    after = text[m.end() : m.end() + 12]
-                    if re.match(rf"\s*{_RAM}\b", after, re.I) or (
-                        re.search(rf"\b{_RAM}\s*:?\s*$", before, re.I)
-                        and not re.search(r"\d\s*(?:gb|гб)\s*(?:ram|озу)\s*$", before, re.I)
-                    ):
-                        attr = "ram"
-                value = _scale(m["num"], factor)
-                specs.append(Spec(attr, value, unit, source))
-                if count:
-                    specs.append(Spec("count", str(int(count)), "pcs", source))
-        if spans:
-            chars = list(remaining)
-            for start, end in spans:
-                chars[start:end] = ["#"] * (end - start)
-            remaining = "".join(chars)
-    # A separate count can qualify a single amount, e.g. "500 ml, 6 pcs".
-    counts = [s for s in specs if s.attribute == "count"]
-    amounts = [s for s in specs if s.attribute in ("mass", "volume")]
-    if len(counts) == len(amounts) == 1:
-        amount, count_spec = amounts[0], counts[0]
-        evidence = amount.source if count_spec.source == amount.source else text
-        total = _scale(amount.value, int(count_spec.value))
-        specs.append(Spec("total_" + amount.attribute, total, amount.unit, evidence))
-    return tuple(specs)
+    """Return normalized attributes and exact source evidence."""
+    return extract_quantities(text) + tuple(attributes(text))
 
 
 def _group(specs: tuple[Spec, ...]) -> dict[str, list[Spec]]:
@@ -166,7 +70,6 @@ def _group(specs: tuple[Spec, ...]) -> dict[str, list[Spec]]:
 
 
 _PHONE = re.compile(r"\b(?:iphone|айфон|pixel|galaxy|samsung\s+s)\s*\d*", re.I)
-_CASE = re.compile(r"\b(?:чехол|бампер|case|cover)\b", re.I)
 _DRIVE = re.compile(r"\b(?:ssd|hdd|flash|microsd|накопитель|флешка)\b", re.I)
 _UNSUPPORTED_QUANTITY = re.compile(r"(?<!\w)[+-]\d|\d+[.,]\d{7,}")
 
@@ -190,13 +93,25 @@ def _compare(
         left = {s.value for s in expected}
         right = {s.value for s in actual}
         status: Status = "unknown"
-        if len(left) == len(right) == 1:
+        if any(s.operator != "eq" for s in (*expected, *actual)):
+            status = constraint_status(expected, actual)
+        elif attr == "shoe_size":
+            status = size_status(text, title, expected, actual)
+        elif len(left) == len(right) == 1:
             status = "match" if left == right else "conflict"
             if attr == "storage" and _ambiguous_storage(text, title, expected[0], actual[0]):
                 status = "unknown"
         checks.append(Check(attr, status, tuple(expected), tuple(actual)))
     if not any(c.status == "conflict" for c in checks):
-        rule = first_conflict_rule(text, title, diagnostics)
+        # Equality checks on raw range endpoints can override valid constraints.
+        def context(raw: str, fields: dict[str, list[Spec]]) -> str:
+            for values in fields.values():
+                for spec in values:
+                    if spec.operator != "eq" or spec.attribute == "shoe_size":
+                        raw = raw.replace(spec.source, " ")
+            return raw.strip()
+
+        rule = first_conflict_rule(context(text, query), context(title, candidate), diagnostics)
         if (
             rule == "measure"
             and ("mass" in query or "volume" in query)
@@ -209,8 +124,8 @@ def _compare(
         if (
             _PHONE.search(text)
             and _PHONE.search(title)
-            and _CASE.search(title)
-            and not _CASE.search(text)
+            and "accessory" in candidate
+            and "accessory" not in query
         ):
             rule = "accessory"
         if rule:

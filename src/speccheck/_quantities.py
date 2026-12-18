@@ -1,0 +1,109 @@
+import re
+from decimal import Context, Decimal, localcontext
+
+from ._constraints import extract_constraints
+from ._spec import Spec
+
+_NUM = r"\d{1,9}(?:[.,]\d{1,6})?"
+_X = r"\s*[xх×*]\s*"
+_START = r"(?<![\w.,+-])"
+_UNITS = {
+    'inches inch zoll pulgadas cali дюймов дюйма дюйм in. ′′ ″ "': ("diagonal", "in", 1),
+    "kg кг": ("mass", "g", 1000),
+    "g г гр": ("mass", "g", 1),
+    "ml мл": ("volume", "ml", 1),
+    "l л": ("volume", "ml", 1000),
+    "tb тб": ("storage", "GB", 1000),
+    "gb гб": ("storage", "GB", 1),
+    "mah мач": ("battery", "mAh", 1),
+    "hz гц": ("frequency", "Hz", 1),
+    "w вт": ("power", "W", 1),
+    "kw квт": ("power", "W", 1000),
+}
+_LOOKUP = {u: info for aliases, info in _UNITS.items() for u in aliases.split()}
+_UNIT = "|".join(re.escape(k) for k in sorted(_LOOKUP, key=len, reverse=True))
+_AMOUNT = re.compile(
+    rf"{_START}(?:(?P<count>\d{{1,5}}){_X})?(?P<num>{_NUM})\s*"
+    rf"(?P<unit>{_UNIT})(?:{_X}(?P<after>\d{{1,5}})(?:\s*(?:шт|pcs))?)?(?!\w)",
+    re.I,
+)
+_MEMORY = re.compile(rf"{_START}(\d{{1,3}})\s*/\s*(\d{{1,4}})\s*(gb|гб|tb|тб)(?!\w)", re.I)
+_SIZE = re.compile(
+    rf"{_START}({_NUM}){_X}({_NUM})(?:{_X}({_NUM}))?\s*(mm|мм|cm|см|m|м)(?!\w)", re.I
+)
+_TIRE = re.compile(rf"{_START}(\d{{3}})\s*/\s*(\d{{2}})\s*[rр](\d{{2}})(?!\d)", re.I)
+_OIL = re.compile(rf"{_START}(0|5|10|15|20|25)\s*w\s*[-–‑]?\s*(16|20|30|40|50|60)(?!\w)", re.I)
+_RAM = r"(?:ram|озу)"
+_COUNT = re.compile(rf"{_START}(\d{{1,5}})\s*(?:шт(?:ук[аи]?)?|pcs|pieces)(?!\w)", re.I)
+
+
+def _scale(value: str, multiplier: int) -> str:
+    # Input grammar bounds the product to fewer than 28 significant digits.
+    with localcontext(Context(prec=28)):
+        number = Decimal(value.replace(",", ".")) * multiplier
+        return format(number.normalize(), "f")
+
+
+def extract_quantities(text: str) -> tuple[Spec, ...]:
+    """Return recognized values, normalized units and exact matching substrings."""
+    if not isinstance(text, str):
+        raise TypeError("expected a string")
+    specs: list[Spec] = []
+    # Consume compound forms first, so 8/256 GB is never parsed as two drives.
+    specs, remaining = extract_constraints(text, _UNIT, _LOOKUP, _scale)
+    for pattern in (_TIRE, _OIL, _SIZE, _MEMORY, _AMOUNT, _COUNT):
+        spans = []
+        for m in pattern.finditer(remaining):
+            source = text[m.start() : m.end()]
+            spans.append(m.span())
+            if pattern is _TIRE:
+                specs.append(Spec("tire", f"{m[1]}/{m[2]} R{m[3]}", "", source))
+            elif pattern is _OIL:
+                specs.append(Spec("viscosity", f"{m[1]}W-{m[2]}", "", source))
+            elif pattern is _SIZE:
+                factor = {"mm": 1, "мм": 1, "cm": 10, "см": 10, "m": 1000, "м": 1000}[m[4].lower()]
+                dims = "x".join(_scale(s, factor) for s in m.groups()[:3] if s)
+                specs.append(Spec("dimensions", dims, "mm", source))
+            elif pattern is _MEMORY:
+                specs.append(Spec("ram", _scale(m[1], 1), "GB", source))
+                specs.append(Spec("storage", _scale(m[2], _LOOKUP[m[3].lower()][2]), "GB", source))
+            elif pattern is _COUNT:
+                specs.append(Spec("count", str(int(m[1])), "pcs", source))
+            else:
+                attr, unit, factor = _LOOKUP[m["unit"].lower()]
+                if attr == "diagonal":
+                    # A year followed by a comma and a screen size is not
+                    # a four-digit diagonal. Ignore ambiguous split decimals.
+                    if re.match(r"(?:19|20)\d{2},", source):
+                        source = source.split(",", 1)[1]
+                        specs.append(Spec(attr, _scale(m["num"].split(",")[1], 1), unit, source))
+                        continue
+                    if len(m["num"]) == 1 and re.search(r"\b\d{2}\s+$", text[: m.start()]):
+                        continue
+                count = m["count"] or m["after"]
+                if attr == "storage":
+                    before = text[max(0, m.start() - 12) : m.start()]
+                    after = text[m.end() : m.end() + 12]
+                    if re.match(rf"\s*{_RAM}\b", after, re.I) or (
+                        re.search(rf"\b{_RAM}\s*:?\s*$", before, re.I)
+                        and not re.search(r"\d\s*(?:gb|гб)\s*(?:ram|озу)\s*$", before, re.I)
+                    ):
+                        attr = "ram"
+                value = _scale(m["num"], factor)
+                specs.append(Spec(attr, value, unit, source))
+                if count:
+                    specs.append(Spec("count", str(int(count)), "pcs", source))
+        if spans:
+            chars = list(remaining)
+            for start, end in spans:
+                chars[start:end] = ["#"] * (end - start)
+            remaining = "".join(chars)
+    # A separate count can qualify a single amount, e.g. "500 ml, 6 pcs".
+    counts = [s for s in specs if s.attribute == "count"]
+    amounts = [s for s in specs if s.attribute in ("mass", "volume")]
+    if len(counts) == len(amounts) == 1:
+        amount, count_spec = amounts[0], counts[0]
+        evidence = amount.source if count_spec.source == amount.source else text
+        total = _scale(amount.value, int(count_spec.value))
+        specs.append(Spec("total_" + amount.attribute, total, amount.unit, evidence))
+    return tuple(specs)

@@ -1,7 +1,10 @@
 # SpecCheck
 
 Explain specification and model mismatches between a shopping query and a product title.
-Pure Python 3.10+, no runtime dependencies, English and Russian unit aliases.
+Pure Python 3.10+, no runtime dependencies. Selected terms in English, Russian,
+German, Spanish and Polish.
+
+**[Roadmap and release goals](ROADMAP.md)** · [Changelog](CHANGELOG.md)
 
 A search engine can rank a 128 GB phone highly for a 256 GB query. SpecCheck
 shows which requested fields disagree and quotes the evidence for each decision.
@@ -35,6 +38,26 @@ assert compare("coffee 1 kg", "coffee").is_unknown
 | iPhone 15 Pro | iPhone 15 Pro Max | conflict | phone variant |
 | RTX 4060 | RTX 4060 Ti | conflict | graphics card series |
 | DDR4 | DDR5 | conflict | memory generation |
+
+## Shopping requirements
+
+```python
+from speccheck import compare
+
+assert compare("от 500 г до 1 кг", "750 g").is_match
+assert compare("128 или 256 ГБ", "512 GB").has_conflict
+assert compare("не менее 500 Вт", "0.6 kW").is_match
+assert compare("кофе без кофеина", "coffee").is_unknown
+assert compare("чехол iPhone 15", "case for iPhone 16").has_conflict
+assert compare("black", "czarny").is_match
+assert compare("EU 42", "US 9").is_unknown
+```
+
+In Python and JSON, each specification has an `operator`. Exact values use
+`eq`, exclusions use `ne`, inclusive bounds use `ge` and `le`, and strict bounds
+use `gt` and `lt`. A range produces two bounds with the original phrase as
+evidence. Two numeric alternatives use `any`. A title offering multiple values
+remains ambiguous even when one option satisfies the query.
 
 ## Reading the result
 
@@ -113,17 +136,22 @@ for JSON serialization.
 | Dimensions | 20×30 см, 200x300x10 mm | ordered axes, one trailing unit, millimeters |
 | Tires and oil | 205/55R16, 5W-30 | compare the whole designation |
 | Power, frequency, battery | 2 кВт, 120 Hz, 5000 mAh | W, Hz, mAh |
+| Diagonal | до 15 дюймов, 17.3", 24 Zoll | inches |
+| Attributes | refurbished, navy blue, натуральная кожа | selected condition, color and material labels |
+| Ingredients | decaf, без сахара, sin cafeína | explicit presence or absence |
+| Accessories | iPhone 15 case, защитное стекло Pixel 8 | type and target model |
+| Footwear | Nike men's shoes EU 42, Nike US 8.5 | limited [size tables](ROADMAP.md) |
 
 ### Scope and limitations
 
 SpecCheck checks recognized fields only. Two unrelated products with the same
 capacity can match. Model and accessory rules cover selected families only.
 Model-only queries with no detected conflict can return unknown. A small
-unlabelled memory capacity may be RAM instead of storage. Free-form
-ranges, negations, unitless model numbers, thousands separators, binary storage
+unlabelled memory capacity may be RAM instead of storage. Arbitrary logical
+expressions, unitless model numbers, thousands separators, binary storage
 units and bundles with several different products are outside the supported
 grammar. A decimal comma and a decimal point have the same meaning. Explicit
-fields use exact equality. Validate on your own catalog before
+fields use exact equality unless constrained. Validate on your own catalog before
 automatically discarding results.
 
 ## Command line

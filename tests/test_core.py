@@ -73,7 +73,6 @@ def test_conflict(query, title, attribute):
         ("256 GB", "RAM 256 GB"),
         ("8/256 GB", "256 GB"),
         ("128 GB", "128 GB / 256 GB"),
-        ("128 GB or 256 GB", "128 GB"),
         ("1l", "1kg"),
         ("10 шт", ""),
         ("X256GB", "128GB"),
