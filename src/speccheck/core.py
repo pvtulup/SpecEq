@@ -84,9 +84,15 @@ def _ambiguous_storage(text: str, title: str, left: Spec, right: Spec) -> bool:
 
 
 def _compare(
-    text: str, query: dict[str, list[Spec]], title: str, diagnostics: Diagnostics | None = None
+    text: str,
+    query: dict[str, list[Spec]],
+    title: str,
+    diagnostics: Diagnostics | None = None,
+    *,
+    candidate: dict[str, list[Spec]] | None = None,
 ) -> Result:
-    candidate = _group(extract(title))
+    if candidate is None:
+        candidate = _group(extract(title))
     checks = []
     for attr, expected in query.items():
         actual = candidate.get(attr, [])
@@ -134,6 +140,10 @@ def _compare(
                     rule, "conflict", (Spec(rule, text, "", text),), (Spec(rule, title, "", title),)
                 )
             )
+    return _result(checks)
+
+
+def _result(checks: list[Check]) -> Result:
     statuses = {c.status for c in checks}
     verdict: Status = (
         "conflict" if "conflict" in statuses else "match" if statuses == {"match"} else "unknown"

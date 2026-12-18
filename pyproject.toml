@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "speccheck"
-version = "0.2.0"
+version = "0.3.0"
 description = "Explain product specification conflicts, quantity constraints and catalog attributes."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -18,6 +18,10 @@ classifiers = [
   "Operating System :: OS Independent",
   "Typing :: Typed",
 ]
+
+[project.optional-dependencies]
+pandas = ["pandas>=2.0"]
+polars = ["polars>=1.0"]
 
 [project.scripts]
 speccheck = "speccheck.cli:main"

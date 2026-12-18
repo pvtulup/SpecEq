@@ -4,7 +4,7 @@ Explain specification and model mismatches between a shopping query and a produc
 Pure Python 3.10+, no runtime dependencies. Selected terms in English, Russian,
 German, Spanish and Polish.
 
-**[Roadmap and release goals](ROADMAP.md)** · [Changelog](CHANGELOG.md)
+**[Roadmap](#roadmap)** · [Product cards](#compare-product-cards) · [Pandas and Polars](#pandas-and-polars) · [Changelog](CHANGELOG.md)
 
 A search engine can rank a 128 GB phone highly for a 256 GB query. SpecCheck
 shows which requested fields disagree and quotes the evidence for each decision.
@@ -38,6 +38,79 @@ assert compare("coffee 1 kg", "coffee").is_unknown
 | iPhone 15 Pro | iPhone 15 Pro Max | conflict | phone variant |
 | RTX 4060 | RTX 4060 Ti | conflict | graphics card series |
 | DDR4 | DDR5 | conflict | memory generation |
+
+## Compare product cards
+
+Use `compare_products(left, right)` with two listing titles. It checks both
+directions. Reversing the inputs preserves the decision and swaps the evidence
+in `expected` (left) and `actual` (right).
+
+```python
+from speccheck import compare_products
+
+a = "Apple iPhone 15 Pro 256GB Natural Titanium"
+b = "Смартфон Apple iPhone 15 Pro 256 ГБ Titanium"
+assert compare_products(a, b).is_match
+assert compare_products("SSD 1 TB", "HDD 1 TB").has_conflict
+assert compare_products("iPhone 15", "iPhone 15 128 GB").is_unknown
+```
+
+A detected conflict wins. Otherwise missing fields on either side give
+`unknown`. A match requires a recognized model or a shared category with a
+substantive specification. A shared capacity alone gives `unknown`. Category
+rules cover selected phones, drives, monitors, laptops, TVs, headphones,
+coffee and tea. Unsupported attributes may go unnoticed. A match means the
+recognized specifications agree, not a guarantee of identical SKUs.
+
+## Pandas and Polars
+
+Install only the optional backend you use, from a checkout.
+
+```console
+python -m pip install ".[pandas]"
+python -m pip install ".[polars]"
+```
+
+Both functions accept eager DataFrames from either library. Use
+`compare_dataframe` for directional search and `compare_product_dataframe`
+for symmetric comparisons. Each returns a new frame of the same type,
+preserving row order, source columns and the pandas index.
+
+```python
+import pandas as pd
+from speccheck.integrations import compare_dataframe
+
+df = pd.DataFrame(
+    {
+        "search_query": ["1 kg", "1 kg", "1 kg"],
+        "product_name": ["1000 g", "500 g", None],
+    }
+)
+out = compare_dataframe(df, query="search_query", title="product_name")
+assert out["status"].tolist() == ["match", "conflict", "unknown"]
+```
+
+```python
+import polars as pl
+from speccheck.integrations import compare_product_dataframe
+
+cards = pl.DataFrame(
+    {
+        "catalog": ["SSD 1 TB", "Galaxy S23"],
+        "supplier": ["HDD 1 TB", "Samsung Galaxy S23"],
+    }
+)
+out = compare_product_dataframe(cards, left="catalog", right="supplier", prefix="spec_")
+assert out["spec_status"].to_list() == ["conflict", "match"]
+```
+
+The added columns are `status`, `is_match`, `has_conflict`, `is_unknown` and
+`reason`. Reasons list conflicting or unresolved fields, or
+`insufficient_evidence` when nothing was recognized. Matches have a null reason.
+Blank, null or non-string inputs give `unknown` with `missing_input`. Use
+`prefix=` to avoid overwriting existing names. The adapters evaluate aligned
+rows in Python, caching up to 256 repeated pairs per call. They do not generate
+a Cartesian product or require conversion between DataFrame libraries.
 
 ## Shopping requirements
 
@@ -158,20 +231,45 @@ automatically discarding results.
 
 ```console
 speccheck compare "6 x 500 ml" "3 x 1 L"
+speccheck products "SSD 1 TB" "HDD 1 TB"
 speccheck batch examples/pairs.csv
 ```
 
-The first command prints JSON. Batch mode reads UTF-8 CSV with a header
+The first two commands print JSON. Batch mode reads UTF-8 CSV with a header
 containing `query,title` and streams one JSON object per row with the CSV line
 number. A conflict is a valid result. Input errors exit with code 2.
 Earlier rows may already have been written when a malformed row is encountered.
+
+## Roadmap
+
+The current development version is **0.3.0**. Versions below track engineering
+milestones. Public release depends on the validation checklist.
+
+| Milestone | Status | Goal and completion criteria |
+| --- | --- | --- |
+| 0.1 · Core | Implemented | Explain match, conflict and unknown outcomes through Python, CLI and CSV. Run 39 ordered catalog rules. |
+| 0.2 · Search requirements | Implemented | Recognize ranges, limits, alternatives, accessory models, exclusions, colors, materials, condition, selected shoe sizes and terms in five languages. |
+| 0.3 · Catalog comparison | Implemented | Compare two titles symmetrically. Support optional pandas and Polars integrations with missing-value, order and index tests. |
+| 0.4 · Custom rules | Next | Register a field, units and tolerance without editing built-in rules. Report invalid configuration by field. |
+| 0.5 · Training data | Planned | Generate reproducible hard negatives, record the changed field and verify the resulting conflict. |
+| 1.0 · Stable release | Planned | Publish a 5,000-pair independent benchmark with held-out families, per-category precision, recall, F1, unknown rate and throughput. Ship a demo, versioned docs and a verified PyPI package. |
+
+### Before public release
+
+- [x] Test Python and JSON evidence, ambiguous titles and exact boundaries.
+- [x] Verify card order reversal and optional DataFrame backends.
+- [ ] Review new diagonal, color and condition conflicts on independently labeled data.
+- [ ] Verify rights and licensing for the adapted catalog rules.
+- [ ] Validate an isolated installation from the release artifacts on TestPyPI.
+
+See [coverage and follow-up cases](ROADMAP.md) for field-level goals and shoe sizing sources.
 
 ## Development
 
 Create and activate a virtual environment. With pip 25.1 or later run
 
 ```console
-python -m pip install -e . --group dev
+python -m pip install -e ".[pandas,polars]" --group dev
 python -m pytest
 ruff check .
 ruff format --check .

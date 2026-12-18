@@ -1,9 +1,6 @@
-# SpecCheck roadmap
+# Coverage and follow-up cases
 
-**Current milestone · 0.2.0 · In development**
-The goal is to catch incompatible products without rejecting candidates whose
-titles leave a field unspecified. A checked item means implementation and
-regression examples exist. Release and accuracy validation are separate steps.
+See the [project roadmap in the README](README.md#roadmap) for milestone status and release goals.
 
 ## 0.2 · Understand shopping requirements
 
@@ -26,27 +23,3 @@ unambiguous gender. The supported US ranges are 7–12 in the
 [Nike men's chart](https://www.nike.com/size-fit/mens-footwear) and 6–11 in the
 [Nike women's chart](https://www.nike.com/size-fit/womens-footwear), in half sizes.
 Other cross-system cases return unknown when no independent conflict is found.
-
-### Release checklist
-
-- [x] Preserve source evidence and comparison operators in Python and JSON.
-- [x] Test single and batch decisions on the same examples.
-- [x] Exercise exact boundaries, contradictory bounds and ambiguous titles.
-- [ ] Review new conflicts for screen diagonal, condition and color on independently labeled data.
-- [ ] Confirm the supported Python and OS matrix in CI.
-- [ ] Verify rights to distribute the adapted rules and license before making the code public.
-
-## Planned milestones
-
-| Target | User goal | Done when |
-| --- | --- | --- |
-| 0.3 | Adapt checks to a catalog | Register a custom field, units and tolerance without editing built-in rules. Invalid configurations report the field and error. |
-| 0.4 | Compare two product cards and process tables | Symmetric card comparison passes order-reversal tests. Optional Pandas and Polars adapters preserve row order and missing values. |
-| 0.5 | Generate hard negatives for training | A seeded generator changes one field, records the edit and verifies the intended conflict. |
-| 1.0 | Evaluate and install a stable release | Publish an independent 5,000-pair benchmark with held-out product families, per-category precision, recall, F1, unknown rate and throughput. Ship a live demo, versioned docs and a verified PyPI package. |
-
-## Baseline · 0.1
-
-- [x] Python API, JSON CLI, CSV input, source evidence and ordered catalog rules.
-- [x] Three mutually exclusive results for match, conflict and insufficient evidence.
-- [x] Local wheel and source builds with no runtime dependencies.

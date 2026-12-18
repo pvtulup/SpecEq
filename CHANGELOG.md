@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## 0.3.0 (unreleased)
+
+- Add symmetric product title comparisons in Python and the products CLI command.
+- Add optional pandas and Polars integrations for query and product pairs.
+- Move the milestone roadmap into the README. Catalog comparisons precede custom rules.
+
+## 0.2.0 (baseline)
 
 - Compare numeric ranges, boundaries and pairs of alternatives. Explicit query
   alternatives can now match a single title value.

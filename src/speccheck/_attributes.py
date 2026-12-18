@@ -69,14 +69,18 @@ def attributes(text: str) -> Iterator[Spec]:
                 continue
             yield Spec(attr, value, "", m[0])
     if _PATTERNS["accessory"].search(text):
-        for m in _DEVICE.finditer(text):
-            name = m[1].lower().replace("айфон", "iphone")
-            if name.endswith("s"):
-                name = "galaxy s"
-            model = name + m[2] + (m[3] or "").lower().replace(" ", "")
-            yield Spec("device", model, "", m[0])
+        yield from device_specs(text)
     for m in _SIZE.finditer(text):
         yield Spec("shoe_size", m[2].replace(",", "."), m[1].upper(), m[0])
+
+
+def device_specs(text: str) -> Iterator[Spec]:
+    for m in _DEVICE.finditer(text):
+        name = m[1].lower().replace("айфон", "iphone")
+        if name.endswith("s"):
+            name = "galaxy s"
+        model = name + m[2] + (m[3] or "").lower().replace(" ", "")
+        yield Spec("device", model, "", m[0])
 
 
 # Adult Nike footwear charts. See ROADMAP.md for sources and coverage.
