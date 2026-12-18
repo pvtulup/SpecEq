@@ -2,7 +2,7 @@
 
 ## 0.3.0 (alpha)
 
-- Rename the distribution, CLI and Python namespace to `skufit`. Use the `SKUFIT_` prefix for cache settings.
+- Rename the distribution, CLI and Python namespace to `speceq`. Use the `SPECEQ_` prefix for cache settings.
 
 - Add symmetric product title comparisons in Python and the products CLI command.
 - Add optional pandas and Polars integrations for query and product pairs.

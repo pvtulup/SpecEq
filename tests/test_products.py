@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-from skufit import compare, compare_products
+from speceq import compare, compare_products
 
 
 @pytest.mark.parametrize(
@@ -57,6 +57,6 @@ def test_directional_search_remains_distinct():
 
 def test_products_cli():
     out = subprocess.check_output(
-        [sys.executable, "-m", "skufit", "products", "SSD 1 TB", "HDD 1 TB"]
+        [sys.executable, "-m", "speceq", "products", "SSD 1 TB", "HDD 1 TB"]
     )
     assert json.loads(out)["has_conflict"] is True

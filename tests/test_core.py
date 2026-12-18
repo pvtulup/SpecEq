@@ -4,7 +4,7 @@ from itertools import product
 
 import pytest
 
-from skufit import Spec, compare, compare_many, extract
+from speceq import Spec, compare, compare_many, extract
 
 
 @pytest.mark.parametrize(

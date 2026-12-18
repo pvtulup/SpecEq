@@ -59,19 +59,19 @@ def _bounded_env_int(name: str, default: int, minimum: int, maximum: int) -> int
 # Queries are small and frequently reused, while catalog titles have a much
 # longer tail. Keep their lifecycles separate so title churn cannot evict hot
 # queries or retain an unnecessarily large mixed cache.
-_QUERY_PARSE_CACHE_SIZE = _bounded_env_int("SKUFIT_QUERY_PARSE_CACHE_SIZE", 512, 0, 5_000)
+_QUERY_PARSE_CACHE_SIZE = _bounded_env_int("SPECEQ_QUERY_PARSE_CACHE_SIZE", 512, 0, 5_000)
 
 
 _TITLE_PARSE_CACHE_SIZE = _bounded_env_int(
-    "SKUFIT_TITLE_PARSE_CACHE_SIZE",
-    _bounded_env_int("SKUFIT_PARSE_CACHE_SIZE", 5_000, 0, 20_000),
+    "SPECEQ_TITLE_PARSE_CACHE_SIZE",
+    _bounded_env_int("SPECEQ_PARSE_CACHE_SIZE", 5_000, 0, 20_000),
     0,
     20_000,
 )
 
 
 _PARSE_CACHE_MAX_TEXT_LENGTH = _bounded_env_int(
-    "SKUFIT_PARSE_CACHE_MAX_TEXT_LENGTH",
+    "SPECEQ_PARSE_CACHE_MAX_TEXT_LENGTH",
     1_024,
     0,
     100_000,
@@ -82,7 +82,7 @@ _T = TypeVar("_T")
 
 
 _EVALUATION_CACHE: ContextVar[dict[tuple[str, str], object] | None] = ContextVar(
-    "skufit_evaluation_cache",
+    "speceq_evaluation_cache",
     default=None,
 )
 

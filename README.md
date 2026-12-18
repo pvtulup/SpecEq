@@ -1,4 +1,4 @@
-# SkuFit
+# SpecEq
 
 **Because similar doesn't mean compatible.**
 
@@ -8,17 +8,17 @@ German, Spanish and Polish.
 
 **[Roadmap](#roadmap)** · [Product cards](#compare-product-cards) · [Pandas and Polars](#pandas-and-polars)
 
-A search engine can rank a 128 GB phone highly for a 256 GB query. SkuFit
+A search engine can rank a 128 GB phone highly for a 256 GB query. SpecEq
 shows which requested fields disagree and quotes the evidence for each decision.
 Use it after retrieval, before ranking or manual review.
 
 ## Quick start
 
-Install with `python -m pip install skufit` or run `python -m pip install .` from a checkout.
-The Python import and command-line executable are both named `skufit`.
+Install with `python -m pip install speceq` or run `python -m pip install .` from a checkout.
+The Python import and command-line executable are both named `speceq`.
 
 ```python
-from skufit import compare
+from speceq import compare
 
 result = compare("Pixel 8 256 ГБ", "Pixel 8 128 GB")
 assert result.has_conflict
@@ -49,7 +49,7 @@ directions. Reversing the inputs preserves the decision and swaps the evidence
 in `expected` (left) and `actual` (right).
 
 ```python
-from skufit import compare_products
+from speceq import compare_products
 
 a = "Apple iPhone 15 Pro 256GB Natural Titanium"
 b = "Смартфон Apple iPhone 15 Pro 256 ГБ Titanium"
@@ -70,8 +70,8 @@ recognized specifications agree, not a guarantee of identical SKUs.
 Install only the optional backend you use.
 
 ```console
-python -m pip install "skufit[pandas]"
-python -m pip install "skufit[polars]"
+python -m pip install "speceq[pandas]"
+python -m pip install "speceq[polars]"
 ```
 
 Both functions accept eager DataFrames from either library. Use
@@ -81,7 +81,7 @@ preserving row order, source columns and the pandas index.
 
 ```python
 import pandas as pd
-from skufit.integrations import compare_dataframe
+from speceq.integrations import compare_dataframe
 
 df = pd.DataFrame(
     {
@@ -95,7 +95,7 @@ assert out["status"].tolist() == ["match", "conflict", "unknown"]
 
 ```python
 import polars as pl
-from skufit.integrations import compare_product_dataframe
+from speceq.integrations import compare_product_dataframe
 
 cards = pl.DataFrame(
     {
@@ -118,7 +118,7 @@ a Cartesian product or require conversion between DataFrame libraries.
 ## Shopping requirements
 
 ```python
-from skufit import compare
+from speceq import compare
 
 assert compare("от 500 г до 1 кг", "750 g").is_match
 assert compare("128 или 256 ГБ", "512 GB").has_conflict
@@ -155,7 +155,7 @@ Use `result.is_match` to select confirmed matches. Use `not result.has_conflict`
 to keep both matches and candidates that need review.
 
 ```python
-from skufit import compare_many
+from speceq import compare_many
 
 titles = ["1 kg", "500 g", "coffee"]
 results = list(compare_many("coffee 1 kg", titles))
@@ -172,11 +172,11 @@ conflicts resolved by explicit fields skip contextual rule evaluation.
 ### Caching
 
 The process keeps separate LRU caches of parsed queries and titles. Configure
-`SKUFIT_QUERY_PARSE_CACHE_SIZE` (512), `SKUFIT_TITLE_PARSE_CACHE_SIZE`
-(5000) and `SKUFIT_PARSE_CACHE_MAX_TEXT_LENGTH` (1024 characters) before
+`SPECEQ_QUERY_PARSE_CACHE_SIZE` (512), `SPECEQ_TITLE_PARSE_CACHE_SIZE`
+(5000) and `SPECEQ_PARSE_CACHE_MAX_TEXT_LENGTH` (1024 characters) before
 import. Set both sizes to zero to disable retention between calls. Inspect
-`skufit.cache.parse_cache_stats()` or call `skufit.cache.clear_parse_cache()`
-after importing `skufit.cache`.
+`speceq.cache.parse_cache_stats()` or call `speceq.cache.clear_parse_cache()`
+after importing `speceq.cache`.
 
 ## Decision rules
 
@@ -189,7 +189,7 @@ after importing `skufit.cache`.
 The comparison is directional. Extra title attributes are ignored unless they trigger a contextual conflict.
 
 ```python
-from skufit import compare_many, extract
+from speceq import compare_many, extract
 
 titles = ["8/128 GB", "8/256 GB", "phone"]
 print([r.status for r in compare_many("256 GB", titles)])
@@ -220,7 +220,7 @@ for JSON serialization.
 
 ### Scope and limitations
 
-SkuFit checks recognized fields only. Two unrelated products with the same
+SpecEq checks recognized fields only. Two unrelated products with the same
 capacity can match. Model and accessory rules cover selected families only.
 Model-only queries with no detected conflict can return unknown. A small
 unlabelled memory capacity may be RAM instead of storage. Arbitrary logical
@@ -233,9 +233,9 @@ automatically discarding results.
 ## Command line
 
 ```console
-skufit compare "6 x 500 ml" "3 x 1 L"
-skufit products "SSD 1 TB" "HDD 1 TB"
-skufit batch examples/pairs.csv
+speceq compare "6 x 500 ml" "3 x 1 L"
+speceq products "SSD 1 TB" "HDD 1 TB"
+speceq batch examples/pairs.csv
 ```
 
 The first two commands print JSON. Batch mode reads UTF-8 CSV with a header

@@ -2,7 +2,7 @@
 
 import pytest
 
-from skufit import compare, compare_many, extract
+from speceq import compare, compare_many, extract
 
 
 @pytest.mark.parametrize(

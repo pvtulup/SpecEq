@@ -2,7 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from skufit import cache, compare, compare_many
+from speceq import cache, compare, compare_many
 
 
 @pytest.mark.parametrize(

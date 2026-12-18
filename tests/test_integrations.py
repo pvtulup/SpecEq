@@ -3,7 +3,7 @@ import sys
 
 import pytest
 
-from skufit.integrations import compare_dataframe, compare_product_dataframe
+from speceq.integrations import compare_dataframe, compare_product_dataframe
 
 
 @pytest.fixture(params=["pandas", "polars"])
@@ -86,7 +86,7 @@ def test_no_optional_imports():
         [
             sys.executable,
             "-c",
-            "import sys, skufit.integrations; assert 'pandas' not in sys.modules and 'polars' not in sys.modules",
+            "import sys, speceq.integrations; assert 'pandas' not in sys.modules and 'polars' not in sys.modules",
         ],
         check=True,
     )

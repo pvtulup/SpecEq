@@ -3,7 +3,7 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "skufit"
+name = "speceq"
 version = "0.3.0"
 description = "Explain product specification conflicts, quantity constraints and catalog attributes."
 readme = "README.md"
@@ -24,13 +24,13 @@ pandas = ["pandas>=2.0"]
 polars = ["polars>=1.0"]
 
 [project.scripts]
-skufit = "skufit.cli:main"
+speceq = "speceq.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.14", "mypy>=1.15", "build>=1.2", "twine>=6"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/skufit"]
+packages = ["src/speceq"]
 
 [tool.hatch.build.targets.sdist]
 include = ["src", "tests", "examples", "README.md", "LICENSE", "CHANGELOG.md", "ROADMAP.md", "pyproject.toml"]

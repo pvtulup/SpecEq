@@ -43,4 +43,4 @@ jobs:
       - run: python -m build
       - run: twine check --strict dist/*
       - run: python -m pip install dist/*.whl
-      - run: skufit batch examples/pairs.csv
+      - run: speceq batch examples/pairs.csv
