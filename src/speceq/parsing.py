@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import asdict, dataclass, replace
 
 from ._attributes import _DEVICE
@@ -34,6 +34,35 @@ _ANDROID = re.compile(
     r"Honor Magic ?\d{1,2}|Xiaomi \d{1,2}T?|Huawei P\d{2})(?: Pro Max| Pro| Ultra| Lite)?\b",
     re.I,
 )
+_FOR = re.compile(r"\b(?:for|для|für|para)\b", re.I)
+_CODE = r"[^\W_]+(?:[./_-][^\W_]+)*"
+_LABEL = re.compile(rf"\b(?:sku|артикул|арт|part\s+no|p/n)\b\.?\s*[:=#№-]?\s*({_CODE})", re.I)
+_TOKEN = re.compile(rf"(?<!\w){_CODE}(?!\w)")
+_NON_SKU = re.compile(
+    r"(?:[ireu][3579]-?\d{4,5}[a-z0-9]*|(?:rtx|gtx|rx|lga)-?\d{3,4}[a-z]*|(?:lp)?ddr\d.*|"
+    r"(?:iphone|айфон|pixel|galaxy[sam]?|redmi|xiaomi|oneplus)\d.*|"
+    r"\d*(?:gb|гб|tb|тб)[/-].*|\d+/\d+(?:gb|гб|tb|тб|r\d+)?|\d+w-\d+|"
+    r"\d+(?:\.\d+)?(?:[xх]\d+)*[a-zа-я]{0,4})",
+    re.I,
+)
+
+
+def _sku(text: str, scope: str) -> str | None:
+    """Keep the original spelling. An explicit label outranks an inferred code."""
+    labeled = [m[1] for m in _LABEL.finditer(text) if any(c.isdigit() for c in m[1])]
+    if labeled:
+        return _unique(labeled)
+    candidates = set()
+    for m in _TOKEN.finditer(scope):
+        token = m[0]
+        if not (6 <= len(token) <= 64 and token.isupper()):
+            continue
+        if sum(c.isdigit() for c in token) < 2 or sum(c.isalpha() for c in token) < 2:
+            continue
+        if _NON_SKU.fullmatch(token):
+            continue
+        candidates.add(token)
+    return _unique(candidates)
 
 
 def _devices(title: str) -> list[str]:
@@ -87,6 +116,7 @@ class Product:
     series: str | None
     compatible_with: str | None
     specs: tuple[Spec, ...]
+    sku: str | None = None
 
     def get(self, attribute: str) -> str | None:
         """Return a single exact value with its canonical unit, if available."""
@@ -116,6 +146,7 @@ class Product:
             "category": self.category,
             "brand": self.brand,
             "model": self.model,
+            "sku": self.sku,
             "series": self.series,
             "compatible_with": self.compatible_with,
             "attributes": {key: self.get(key) for key in sorted({s.attribute for s in self.specs})},
@@ -193,16 +224,21 @@ def _specs(text: str, category: str | None, model: str | None) -> tuple[Spec, ..
     return tuple(result)
 
 
-def parse(text: str) -> Product:
+def _parse(text: str, brands_dict: _Aliases, categories_dict: _Aliases) -> Product:
     """Normalize once and extract product metadata and typed specifications."""
     title = normalize(text)
     series = _unique(m[0] for m in _SERIES.finditer(title))
     devices = _devices(title)
     device = _unique(devices)
-    accessory = _ACCESSORY.search(title)
+    accessory = bool(_ACCESSORY.search(title))
+    custom_categories = categories_dict.find(_FOR.split(text, maxsplit=1)[0] if accessory else text)
+    accessory = accessory or "accessory" in custom_categories
     categories = {k for k, v in _PATTERNS.items() if v.search(title)}
     category: str | None
-    if accessory:
+    category_alias = _unique(custom_categories)
+    if category_alias in _PATTERNS:
+        category = category_alias
+    elif accessory:
         category = "accessory"
     elif "laptop" in categories or series:
         category = "laptop"
@@ -224,11 +260,8 @@ def parse(text: str) -> Product:
     elif category == "processor":
         model = _unique(m[0] for m in _CPU.finditer(title))
     # In a case listing, brands following "for" belong to the target.
-    scope = (
-        re.split(r"\b(?:for|для|für|para)\b", title, maxsplit=1, flags=re.I)[0]
-        if accessory
-        else title
-    )
+    scope = _FOR.split(title, maxsplit=1)[0] if accessory else title
+    raw_scope = _FOR.split(text, maxsplit=1)[0] if accessory else text
     brands = {_BRANDS[m[0].lower()] for m in _BRAND.finditer(scope)}
     if accessory and device:
         if device.startswith("Galaxy"):
@@ -251,13 +284,70 @@ def parse(text: str) -> Product:
         )
         if inferred:
             brands.add(inferred)
+    custom_brands = brands_dict.find(raw_scope)
     return Product(
         text,
         title,
-        category,
-        _unique(brands),
+        category_alias if custom_categories else category,
+        _unique(custom_brands or brands),
         model,
         series,
         device if accessory else None,
         _specs(title, category, model),
+        _sku(text, raw_scope),
     )
+
+
+class _Aliases:
+    def __init__(self, entries: Mapping[str, Iterable[str]] | None) -> None:
+        self.names: dict[str, str] = {}
+        if entries is not None and not isinstance(entries, Mapping):
+            raise TypeError("expected a mapping of names to aliases")
+        for name, aliases in (entries or {}).items():
+            if not isinstance(name, str):
+                raise TypeError("expected a string name")
+            if isinstance(aliases, str) or not isinstance(aliases, Iterable):
+                raise TypeError("expected a collection of aliases for " + name)
+            for alias in (name, *aliases):
+                if not isinstance(alias, str):
+                    raise TypeError("expected a string alias for " + name)
+                key = " ".join(alias.casefold().split())
+                if not key:
+                    raise ValueError("empty name or alias")
+                if self.names.setdefault(key, name) != name:
+                    raise ValueError(f"ambiguous alias {alias!r}")
+        choices = "|".join(re.escape(s) for s in sorted(self.names, key=len, reverse=True))
+        self.pattern = re.compile(rf"(?<!\w)(?:{choices})(?!\w)") if choices else None
+
+    def find(self, text: str) -> set[str]:
+        if self.pattern is None:
+            return set()
+        return {self.names[m[0]] for m in self.pattern.finditer(" ".join(text.casefold().split()))}
+
+
+class Parser:
+    """Reusable parser with optional local brand and category vocabularies."""
+
+    def __init__(
+        self,
+        *,
+        brands: Mapping[str, Iterable[str]] | None = None,
+        categories: Mapping[str, Iterable[str]] | None = None,
+    ) -> None:
+        self._brands = _Aliases(brands)
+        self._categories = _Aliases(categories)
+
+    def parse(self, text: str) -> Product:
+        """Parse one title with the configured vocabularies."""
+        return _parse(text, self._brands, self._categories)
+
+    def parse_many(self, titles: Iterable[str]) -> Iterator[Product]:
+        """Stream products in input order without materializing the input."""
+        if isinstance(titles, str):
+            raise TypeError("titles must be an iterable of strings, not a string")
+        return map(self.parse, titles)
+
+
+_default = Parser()
+parse = _default.parse
+parse_many = _default.parse_many

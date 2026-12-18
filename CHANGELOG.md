@@ -2,6 +2,9 @@
 
 ## 0.4.0 (unreleased)
 
+- Extract a candidate SKU from the original title and expose it in JSON.
+- Support local brand and category dictionaries with `Parser` and stream titles through `parse_many()`.
+
 - Add offline title normalization and structured product parsing in Python and the CLI.
 - Separate device and accessory identities and distinguish RAM, storage and graphics memory.
 - Expand the roadmap through the public benchmark and optional machine learning experiments.

@@ -105,6 +105,45 @@ The built-in vocabulary focuses on phones, cases and computer hardware.
 Inferred brands and categories are hints. Unknown brands and ambiguous memory
 labels may need catalog-specific review. All rules run offline.
 
+### SKUs and local dictionaries
+
+```python
+from speceq import Parser, parse
+
+phone = parse("Samsung Galaxy S23 Ultra SM-S918B/DS 256GB")
+assert phone.sku == "SM-S918B/DS"
+assert phone.model == "Galaxy S23 Ultra"
+assert parse("Case for Galaxy S23 SKU: 00123").sku == "00123"
+
+parser = Parser(
+    brands={"Xiaomi": ["шаоми", "сяоми"]},
+    categories={"laptop": ["ноут", "ноутбук"]},
+)
+item = parser.parse("ноут шаоми 16GB RAM")
+assert (item.brand, item.category) == ("Xiaomi", "laptop")
+
+titles = ["ноут шаоми 16GB RAM", "Apple iPhone 15"]
+assert [p.brand for p in parser.parse_many(titles)] == ["Xiaomi", "Apple"]
+```
+
+`sku` preserves spelling and leading zeros. Explicit labels such as `SKU`,
+`артикул` and `P/N` take priority and require a digit in the code.
+Without a label, SpecEq looks for a single uppercase alphanumeric code
+of 6–64 characters with at least two letters and two digits. This heuristic
+can also pick up manufacturer model numbers. Missing or competing candidates
+return `None`. Verify inferred codes before using them as catalog keys.
+
+Each parser matches canonical names and aliases against the original text,
+ignoring case and repeated whitespace. Longer aliases win at the same
+position. Local matches take priority over built-ins for that field.
+Assigning one alias to different names raises `ValueError`. Multiple distinct
+local matches in a title return `None` for that field. Dictionaries stay local
+to the parser and leave `normalize()` unchanged.
+
+Use `from speceq import parse_many` for the default dictionaries.
+Both versions accept an iterable of strings and yield one product per input
+in order, including duplicates. Use `list(parse_many(titles))` to collect results.
+
 ## Compare product cards
 
 Use `compare_products(left, right)` with two listing titles. It checks both
@@ -313,7 +352,7 @@ Versions track engineering milestones. The core stays usable offline without mod
 | 0.1 · Core | Implemented | Explain match, conflict and unknown outcomes through Python, CLI and CSV. Run 39 ordered catalog rules. |
 | 0.2 · Search requirements | Implemented | Recognize ranges, limits, alternatives, accessory models, exclusions, colors, materials, condition, selected shoe sizes and terms in five languages. |
 | 0.3 · Catalog comparison | Implemented | Compare two titles symmetrically. Support optional pandas and Polars integrations with missing-value, order and index tests. |
-| 0.4 · Parsing and normalization | In development | Ship Python and CLI support for title cleanup, structured fields, memory roles and evidence. Test repeated normalization and ambiguous inputs. |
+| 0.4 · Parsing and normalization | In development | Parse titles, memory roles and candidate SKUs. Support local dictionaries and streaming batches. Test repeated normalization and ambiguous inputs. |
 | 0.5 · Product relationships | Next | Distinguish identical items, variants, accessories and unrelated items. Keep uncertain pairs explicit. |
 | 0.6 · Custom rules and policies | Planned | Register fields, aliases, units and tolerances. Validate configurations and explain which policy produced a decision. |
 | 0.7 · Dataset audit and generation | Planned | Flag suspect labels and generate reproducible hard negatives with a verified field change. |
