@@ -44,24 +44,25 @@ SIM types, electronics, brands and model codes, apparel sizes, tire indices,
 optical powers, packaging and more. Contextual conflicts quote the entire pair
 and identify the rule in `Check.attribute`. The first rule to fire wins.
 
-Use `NumericChecks` to reproduce the binary catalog policy. This API runs the
+Use `ProductConflictDetector` to flag conflicts between a query and product titles. It runs the
 ordered rules alone, including model aliases, tolerances and pack exceptions.
 
 ```python
-from speccheck import NumericChecks
+from speccheck import ProductConflictDetector
 
-assert NumericChecks.first_conflict("RTX 4060", "RTX 4060 Ti") == "series"
-assert NumericChecks.check_numbers("DDR4", "DDR5") == 1
+assert ProductConflictDetector.first_conflict_rule("RTX 4060", "RTX 4060 Ti") == "series"
+assert ProductConflictDetector.conflict_flag("DDR4", "DDR5") == 1
 titles = ["DDR4", "DDR5", "DDR4"]
-flags, stats = NumericChecks.check_titles_for_query_with_diagnostics("DDR4", titles)
+flags, stats = ProductConflictDetector.conflict_flags_with_diagnostics("DDR4", titles)
 assert flags == [0, 1, 0]
 assert stats["_ddr_conflict"]["hits"] == 1
 ```
 
-Binary 0 means no detected conflict, including missing evidence. Use
-`check_titles_for_query` for ordered results without profiling. The batch API
+A flag of 1 indicates a conflict. A flag of 0 includes missing evidence.
+`first_conflict_rule` returns the triggering rule name or `None`. Use
+`conflict_flags` for ordered results without profiling. The batch API
 deduplicates titles and measures calls, hits and elapsed seconds per rule
-until the first conflict. The alias `check_numbers_for_titles` is also available.
+until the first conflict.
 
 The APIs can disagree. For example, the catalog rules interpret `6 x 500 ml`
 and `6 x 0.5 l` as different dimensions. The three-way API recognizes the pack
@@ -74,7 +75,7 @@ The process keeps separate LRU caches of parsed queries and titles. Configure
 `SPECCHECK_QUERY_PARSE_CACHE_SIZE` (512), `SPECCHECK_TITLE_PARSE_CACHE_SIZE`
 (5000) and `SPECCHECK_PARSE_CACHE_MAX_TEXT_LENGTH` (1024 characters) before
 import. Set both sizes to zero to disable retention between calls. Inspect
-`NumericChecks.parse_cache_stats()` or call `NumericChecks.clear_parse_cache()`.
+`ProductConflictDetector.parse_cache_stats()` or call `ProductConflictDetector.clear_parse_cache()`.
 
 ## Decision rules
 

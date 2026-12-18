@@ -82,7 +82,7 @@ _T = TypeVar("_T")
 
 
 _EVALUATION_CACHE: ContextVar[dict[tuple[str, str], object] | None] = ContextVar(
-    "numeric_checks_evaluation_cache",
+    "speccheck_evaluation_cache",
     default=None,
 )
 

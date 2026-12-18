@@ -153,15 +153,15 @@ def _evaluate(q: Parsed, t: Parsed, diagnostics: Diagnostics | None = None) -> s
     return None
 
 
-class NumericChecks:
-    """Binary conflict detector. Zero means no conflict was detected."""
+class ProductConflictDetector:
+    """Detect conflicts between a shopping query and product titles using catalog rules."""
 
     @staticmethod
     def remove_wear_sizes_from_query(query: str) -> str:
         return remove_wear_sizes_from_query(query)
 
     @staticmethod
-    def first_conflict(query: str, title: str) -> str | None:
+    def first_conflict_rule(query: str, title: str) -> str | None:
         """Return the first triggered rule name, or None."""
         if not query or not title:
             return None
@@ -172,8 +172,9 @@ class NumericChecks:
             _EVALUATION_CACHE.reset(token)
 
     @classmethod
-    def check_numbers(cls, query: str, title: str) -> int:
-        return int(cls.first_conflict(query, title) is not None)
+    def conflict_flag(cls, query: str, title: str) -> int:
+        """Return 1 for a detected conflict or 0 for insufficient or consistent evidence."""
+        return int(cls.first_conflict_rule(query, title) is not None)
 
     @staticmethod
     def _check_parsed(q: Parsed, t: Parsed) -> int:
@@ -205,14 +206,12 @@ class NumericChecks:
             _EVALUATION_CACHE.reset(token)
 
     @classmethod
-    def check_titles_for_query(cls, query: str, titles: Sequence[str]) -> list[int]:
-        """Evaluate each unique title once and preserve input order."""
+    def conflict_flags(cls, query: str, titles: Sequence[str]) -> list[int]:
+        """Return one 0/1 flag per title in input order, evaluating duplicates once."""
         return cls._batch(query, titles, None)
 
-    check_numbers_for_titles = check_titles_for_query
-
     @classmethod
-    def check_titles_for_query_with_diagnostics(
+    def conflict_flags_with_diagnostics(
         cls, query: str, titles: Sequence[str]
     ) -> tuple[list[int], Diagnostics]:
         """Return binary decisions and short-circuit rule statistics."""

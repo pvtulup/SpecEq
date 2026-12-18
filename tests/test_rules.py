@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import pytest
 
-from speccheck import NumericChecks, compare, compare_many
+from speccheck import ProductConflictDetector, compare, compare_many
 
 
 @pytest.mark.parametrize(
@@ -19,8 +19,8 @@ from speccheck import NumericChecks, compare, compare_many
     ],
 )
 def test_model_rules(query, title, rule):
-    assert NumericChecks.first_conflict(query, title) == rule
-    assert NumericChecks.check_numbers(query, title) == 1
+    assert ProductConflictDetector.first_conflict_rule(query, title) == rule
+    assert ProductConflictDetector.conflict_flag(query, title) == 1
     assert compare(query, title).conflicts[0].attribute == rule
     assert list(compare_many(query, [title])) == [compare(query, title)]
 
@@ -43,42 +43,43 @@ def test_storage_context():
 
 
 def test_binary_zero_is_not_a_positive_match():
-    assert NumericChecks.check_numbers("iPhone 15", "iPhone 15") == 0
+    assert ProductConflictDetector.conflict_flag("iPhone 15", "iPhone 15") == 0
     assert compare("iPhone 15", "iPhone 15").compatible is None
 
 
 def test_strict_pack_and_storage_override():
-    assert NumericChecks.check_numbers("6 x 500 ml", "6 x 0.5 l") == 1
+    assert ProductConflictDetector.conflict_flag("6 x 500 ml", "6 x 0.5 l") == 1
     assert compare("6 x 500 ml", "6 x 0.5 l").compatible is True
-    assert NumericChecks.check_numbers("Pixel 8 256 GB", "Pixel 8 128 GB") == 0
+    assert ProductConflictDetector.conflict_flag("Pixel 8 256 GB", "Pixel 8 128 GB") == 0
     assert compare("Pixel 8 256 GB", "Pixel 8 128 GB").compatible is False
 
 
 def test_batch_diagnostics_and_deduplication():
     titles = ["DDR5", "DDR4", "DDR5", ""]
     expected = [1, 0, 1, 0]
-    with patch.object(NumericChecks, "_check_parsed", wraps=NumericChecks._check_parsed) as run:
-        assert NumericChecks.check_titles_for_query("DDR4", titles) == expected
+    with patch.object(
+        ProductConflictDetector, "_check_parsed", wraps=ProductConflictDetector._check_parsed
+    ) as run:
+        assert ProductConflictDetector.conflict_flags("DDR4", titles) == expected
         assert run.call_count == 2
-    assert NumericChecks.check_numbers_for_titles("DDR4", titles) == expected
-    results, stats = NumericChecks.check_titles_for_query_with_diagnostics("DDR4", titles)
+    results, stats = ProductConflictDetector.conflict_flags_with_diagnostics("DDR4", titles)
     assert results == expected
     assert stats["_ddr_conflict"]["hits"] == 1
     assert stats["_semantic_conflict"]["calls"] == 2
     assert all(s["seconds"] >= 0 for s in stats.values())
-    assert NumericChecks.check_titles_for_query_with_diagnostics("", titles) == ([0] * 4, {})
+    assert ProductConflictDetector.conflict_flags_with_diagnostics("", titles) == ([0] * 4, {})
 
 
 def test_separate_bounded_caches():
-    NumericChecks.clear_parse_cache()
-    config = NumericChecks.parse_cache_config()
-    NumericChecks.check_numbers("DDR4", "a" * (config["max_text_length"] + 1))
-    stats = NumericChecks.parse_cache_stats()
+    ProductConflictDetector.clear_parse_cache()
+    config = ProductConflictDetector.parse_cache_config()
+    ProductConflictDetector.conflict_flag("DDR4", "a" * (config["max_text_length"] + 1))
+    stats = ProductConflictDetector.parse_cache_stats()
     assert stats["title"]["currsize"] == 0
     assert stats["title"]["maxsize"] == config["title_max_size"]
     assert stats["query"]["maxsize"] == config["query_max_size"]
-    NumericChecks.clear_parse_cache()
-    assert NumericChecks.query_parse_cache_info().currsize == 0
+    ProductConflictDetector.clear_parse_cache()
+    assert ProductConflictDetector.query_parse_cache_info().currsize == 0
 
 
 def test_thread_isolation():
@@ -86,7 +87,7 @@ def test_thread_isolation():
     titles = ["DDR4", "Galaxy S24", "DDR4"]
 
     def evaluate(query):
-        return NumericChecks.check_titles_for_query(query, titles)
+        return ProductConflictDetector.conflict_flags(query, titles)
 
     expected = list(map(evaluate, queries))
     with ThreadPoolExecutor(max_workers=4) as pool:

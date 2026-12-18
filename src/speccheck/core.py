@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass
 from decimal import Context, Decimal, localcontext
 from typing import Literal
 
-from ._rules.engine import NumericChecks
+from ._rules.engine import ProductConflictDetector
 
 Status = Literal["match", "conflict", "unknown"]
 
@@ -180,7 +180,7 @@ def _compare(text: str, query: dict[str, list[Spec]], title: str) -> Result:
                 status = "unknown"
         checks.append(Check(attr, status, tuple(expected), tuple(actual)))
     if not any(c.status == "conflict" for c in checks):
-        rule = NumericChecks.first_conflict(text, title)
+        rule = ProductConflictDetector.first_conflict_rule(text, title)
         if (
             rule == "measure"
             and ("mass" in query or "volume" in query)
