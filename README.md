@@ -6,15 +6,36 @@ Explain specification and model mismatches between a shopping query and a produc
 Pure Python 3.10+, no runtime dependencies. Selected terms in English, Russian,
 German, Spanish and Polish.
 
-**[Roadmap](#roadmap)** · [Product cards](#compare-product-cards) · [Pandas and Polars](#pandas-and-polars)
+**[Installation](#installation)** · [Quick start](#quick-start) · [Product cards](#compare-product-cards) · [Pandas and Polars](#pandas-and-polars) · [Roadmap](#roadmap)
 
 A search engine can rank a 128 GB phone highly for a 256 GB query. SpecEq
 shows which requested fields disagree and quotes the evidence for each decision.
 Use it after retrieval, before ranking or manual review.
 
+## Installation
+
+Install [SpecEq from PyPI](https://pypi.org/project/speceq/) with Python 3.10 or later.
+
+```bash
+python -m pip install speceq
+```
+
+For [DataFrame support](#pandas-and-polars), choose the command for your setup.
+
+| Integration | Install from PyPI |
+| --- | --- |
+| pandas | `python -m pip install "speceq[pandas]"` |
+| Polars | `python -m pip install "speceq[polars]"` |
+| Both | `python -m pip install "speceq[pandas,polars]"` |
+
+Verify the installation and list the available commands.
+
+```bash
+python -m speceq --help
+```
+
 ## Quick start
 
-Install with `python -m pip install speceq` or run `python -m pip install .` from a checkout.
 The Python import and command-line executable are both named `speceq`.
 
 ```python
@@ -67,12 +88,7 @@ recognized specifications agree, not a guarantee of identical SKUs.
 
 ## Pandas and Polars
 
-Install only the optional backend you use.
-
-```console
-python -m pip install "speceq[pandas]"
-python -m pip install "speceq[polars]"
-```
+[Install the optional integration](#installation) for the library you use.
 
 Both functions accept eager DataFrames from either library. Use
 `compare_dataframe` for directional search and `compare_product_dataframe`
