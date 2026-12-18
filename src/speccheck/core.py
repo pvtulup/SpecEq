@@ -8,6 +8,8 @@ from dataclasses import asdict, dataclass
 from decimal import Context, Decimal, localcontext
 from typing import Literal
 
+from ._rules.engine import NumericChecks
+
 Status = Literal["match", "conflict", "unknown"]
 
 
@@ -149,7 +151,22 @@ def _group(specs: tuple[Spec, ...]) -> dict[str, list[Spec]]:
     return groups
 
 
-def _compare(query: dict[str, list[Spec]], title: str) -> Result:
+_PHONE = re.compile(r"\b(?:iphone|айфон|pixel|galaxy|samsung\s+s)\s*\d*", re.I)
+_CASE = re.compile(r"\b(?:чехол|бампер|case|cover)\b", re.I)
+_DRIVE = re.compile(r"\b(?:ssd|hdd|flash|microsd|накопитель|флешка)\b", re.I)
+_UNSUPPORTED_QUANTITY = re.compile(r"(?<!\w)[+-]\d|\d+[.,]\d{7,}")
+
+
+def _ambiguous_storage(text: str, title: str, left: Spec, right: Spec) -> bool:
+    # A small unlabelled capacity often refers to RAM on one side and storage
+    # on the other. Defer to the context-sensitive rules in that case.
+    if _DRIVE.search(text) or _DRIVE.search(title):
+        return False
+    small, large = sorted((left, right), key=lambda s: Decimal(s.value))
+    return Decimal(small.value) <= 32 and Decimal(large.value) >= 64 and "/" not in small.source
+
+
+def _compare(text: str, query: dict[str, list[Spec]], title: str) -> Result:
     candidate = _group(extract(title))
     checks = []
     for attr, expected in query.items():
@@ -159,7 +176,33 @@ def _compare(query: dict[str, list[Spec]], title: str) -> Result:
         status: Status = "unknown"
         if len(left) == len(right) == 1:
             status = "match" if left == right else "conflict"
+            if attr == "storage" and _ambiguous_storage(text, title, expected[0], actual[0]):
+                status = "unknown"
         checks.append(Check(attr, status, tuple(expected), tuple(actual)))
+    if not any(c.status == "conflict" for c in checks):
+        rule = NumericChecks.first_conflict(text, title)
+        if (
+            rule == "measure"
+            and ("mass" in query or "volume" in query)
+            and _UNSUPPORTED_QUANTITY.search(title)
+        ):
+            rule = None
+        if rule == "dimension" and ("total_mass" in query or "total_volume" in query):
+            # A multiplier before a quantity is a pack, not a physical dimension.
+            rule = None
+        if (
+            _PHONE.search(text)
+            and _PHONE.search(title)
+            and _CASE.search(title)
+            and not _CASE.search(text)
+        ):
+            rule = "accessory"
+        if rule:
+            checks.append(
+                Check(
+                    rule, "conflict", (Spec(rule, text, "", text),), (Spec(rule, title, "", title),)
+                )
+            )
     statuses = {c.status for c in checks}
     verdict: Status = (
         "conflict" if "conflict" in statuses else "match" if statuses == {"match"} else "unknown"
@@ -169,7 +212,7 @@ def _compare(query: dict[str, list[Spec]], title: str) -> Result:
 
 def compare(query: str, title: str) -> Result:
     """Compare only attributes requested by the query. Missing evidence is unknown."""
-    return _compare(_group(extract(query)), title)
+    return _compare(query, _group(extract(query)), title)
 
 
 def compare_many(query: str, titles: Iterable[str]) -> Iterator[Result]:
@@ -178,4 +221,4 @@ def compare_many(query: str, titles: Iterable[str]) -> Iterator[Result]:
         raise TypeError("titles must be an iterable of strings, not a string")
     parsed = _group(extract(query))
     for title in titles:
-        yield _compare(parsed, title)
+        yield _compare(query, parsed, title)

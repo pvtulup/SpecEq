@@ -1,6 +1,6 @@
 # SpecCheck
 
-Explain numeric mismatches between a shopping query and a product title.
+Explain specification and model mismatches between a shopping query and a product title.
 Pure Python 3.10+, no runtime dependencies, English and Russian unit aliases.
 
 A search engine can rank a 128 GB phone highly for a 256 GB query. SpecCheck
@@ -32,11 +32,54 @@ assert compare("coffee 1 kg", "coffee").compatible is None
 | 205/55 R16 | 205/60 R16 | conflict | different tire profile |
 | 1 TB | 1000 GB | match | decimal storage units |
 | 128 GB | 128 GB or 256 GB | unknown | multiple storage values |
+| iPhone 15 Pro | iPhone 15 Pro Max | conflict | phone variant |
+| RTX 4060 | RTX 4060 Ti | conflict | graphics card series |
+| DDR4 | DDR5 | conflict | memory generation |
+
+## Choosing an API
+
+Use `compare` for field-level evidence and a three-way decision. It combines
+explicit unit checks with 39 ordered catalog rules. These cover phone variants,
+SIM types, electronics, brands and model codes, apparel sizes, tire indices,
+optical powers, packaging and more. Contextual conflicts quote the entire pair
+and identify the rule in `Check.attribute`. The first rule to fire wins.
+
+Use `NumericChecks` to reproduce the binary catalog policy. This API runs the
+ordered rules alone, including model aliases, tolerances and pack exceptions.
+
+```python
+from speccheck import NumericChecks
+
+assert NumericChecks.first_conflict("RTX 4060", "RTX 4060 Ti") == "series"
+assert NumericChecks.check_numbers("DDR4", "DDR5") == 1
+titles = ["DDR4", "DDR5", "DDR4"]
+flags, stats = NumericChecks.check_titles_for_query_with_diagnostics("DDR4", titles)
+assert flags == [0, 1, 0]
+assert stats["_ddr_conflict"]["hits"] == 1
+```
+
+Binary 0 means no detected conflict, including missing evidence. Use
+`check_titles_for_query` for ordered results without profiling. The batch API
+deduplicates titles and measures calls, hits and elapsed seconds per rule
+until the first conflict. The alias `check_numbers_for_titles` is also available.
+
+The APIs can disagree. For example, the catalog rules interpret `6 x 500 ml`
+and `6 x 0.5 l` as different dimensions. The three-way API recognizes the pack
+and returns a match. It also distinguishes 128 GB from 256 GB on a Pixel 8
+even when the binary policy finds no conflict.
+
+### Caching
+
+The process keeps separate LRU caches of parsed queries and titles. Configure
+`SPECCHECK_QUERY_PARSE_CACHE_SIZE` (512), `SPECCHECK_TITLE_PARSE_CACHE_SIZE`
+(5000) and `SPECCHECK_PARSE_CACHE_MAX_TEXT_LENGTH` (1024 characters) before
+import. Set both sizes to zero to disable retention between calls. Inspect
+`NumericChecks.parse_cache_stats()` or call `NumericChecks.clear_parse_cache()`.
 
 ## Decision rules
 
 - `match` means every extracted query field has one matching value in the title.
-- `conflict` means at least one field has a single, different value on each side.
+- `conflict` means a field disagrees or a contextual rule detects a mismatch.
   A conflict takes priority over missing evidence.
 - `unknown` covers missing fields, multiple distinct values for one field,
   and queries without recognized specifications. Keep these candidates for further review.
@@ -73,11 +116,13 @@ for JSON serialization.
 ### Scope and limitations
 
 SpecCheck checks recognized fields only. Two unrelated products with the same
-capacity can match. Use separate category, model and accessory checks. Free-form
+capacity can match. Model and accessory rules cover selected families only.
+Model-only queries with no detected conflict can return unknown. A small
+unlabelled memory capacity may be RAM instead of storage. Free-form
 ranges, negations, unitless model numbers, thousands separators, binary storage
 units and bundles with several different products are outside the supported
-grammar. A decimal comma and a decimal point have the same meaning. The parser
-uses exact equality, without tolerances. Validate on your own catalog before
+grammar. A decimal comma and a decimal point have the same meaning. Explicit
+fields use exact equality. Validate on your own catalog before
 automatically discarding results.
 
 ## Command line
