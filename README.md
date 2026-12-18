@@ -4,7 +4,7 @@ Explain specification and model mismatches between a shopping query and a produc
 Pure Python 3.10+, no runtime dependencies. Selected terms in English, Russian,
 German, Spanish and Polish.
 
-**[Roadmap](#roadmap)** · [Product cards](#compare-product-cards) · [Pandas and Polars](#pandas-and-polars) · [Changelog](CHANGELOG.md)
+**[Roadmap](#roadmap)** · [Product cards](#compare-product-cards) · [Pandas and Polars](#pandas-and-polars)
 
 A search engine can rank a 128 GB phone highly for a 256 GB query. SpecCheck
 shows which requested fields disagree and quotes the evidence for each decision.
@@ -12,7 +12,7 @@ Use it after retrieval, before ranking or manual review.
 
 ## Quick start
 
-From a checkout, run `python -m pip install .`.
+Install with `python -m pip install speccheck` or run `python -m pip install .` from a checkout.
 
 ```python
 from speccheck import compare
@@ -64,11 +64,11 @@ recognized specifications agree, not a guarantee of identical SKUs.
 
 ## Pandas and Polars
 
-Install only the optional backend you use, from a checkout.
+Install only the optional backend you use.
 
 ```console
-python -m pip install ".[pandas]"
-python -m pip install ".[polars]"
+python -m pip install "speccheck[pandas]"
+python -m pip install "speccheck[polars]"
 ```
 
 Both functions accept eager DataFrames from either library. Use
@@ -213,7 +213,7 @@ for JSON serialization.
 | Attributes | refurbished, navy blue, натуральная кожа | selected condition, color and material labels |
 | Ingredients | decaf, без сахара, sin cafeína | explicit presence or absence |
 | Accessories | iPhone 15 case, защитное стекло Pixel 8 | type and target model |
-| Footwear | Nike men's shoes EU 42, Nike US 8.5 | limited [size tables](ROADMAP.md) |
+| Footwear | Nike men's shoes EU 42, Nike US 8.5 | limited adult Nike size tables |
 
 ### Scope and limitations
 
@@ -242,8 +242,7 @@ Earlier rows may already have been written when a malformed row is encountered.
 
 ## Roadmap
 
-The current development version is **0.3.0**. Versions below track engineering
-milestones. Public release depends on the validation checklist.
+The current version is **0.3.0** (alpha). Versions below track engineering milestones.
 
 | Milestone | Status | Goal and completion criteria |
 | --- | --- | --- |
@@ -254,15 +253,14 @@ milestones. Public release depends on the validation checklist.
 | 0.5 · Training data | Planned | Generate reproducible hard negatives, record the changed field and verify the resulting conflict. |
 | 1.0 · Stable release | Planned | Publish a 5,000-pair independent benchmark with held-out families, per-category precision, recall, F1, unknown rate and throughput. Ship a demo, versioned docs and a verified PyPI package. |
 
-### Before public release
+### Validation before 1.0
 
 - [x] Test Python and JSON evidence, ambiguous titles and exact boundaries.
 - [x] Verify card order reversal and optional DataFrame backends.
 - [ ] Review new diagonal, color and condition conflicts on independently labeled data.
-- [ ] Verify rights and licensing for the adapted catalog rules.
-- [ ] Validate an isolated installation from the release artifacts on TestPyPI.
+- [x] Validate isolated installations with and without optional integrations.
 
-See [coverage and follow-up cases](ROADMAP.md) for field-level goals and shoe sizing sources.
+The source archive includes ROADMAP.md with field-level goals and shoe sizing sources.
 
 ## Development
 

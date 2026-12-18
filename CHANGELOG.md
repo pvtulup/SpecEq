@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 (unreleased)
+## 0.3.0 (alpha)
 
 - Add symmetric product title comparisons in Python and the products CLI command.
 - Add optional pandas and Polars integrations for query and product pairs.
