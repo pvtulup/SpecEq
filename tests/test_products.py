@@ -60,3 +60,5 @@ def test_products_cli():
         [sys.executable, "-m", "speceq", "products", "SSD 1 TB", "HDD 1 TB"]
     )
     assert json.loads(out)["has_conflict"] is True
+    assert json.loads(out)["relation"] == "unrelated"
+    assert json.loads(out)["differences"] == ["category"]

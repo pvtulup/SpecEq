@@ -42,6 +42,19 @@ def test_product_frame(lib):
     )
     assert list(result["spec_reason"])[:2] == ["category", "storage"]
     assert list(result["spec_is_match"]) == [False, False, True]
+    assert list(result["spec_relation"]) == ["unrelated", "unknown", "same"]
+    assert list(result["spec_differences"]) == ["category", "", ""]
+
+
+def test_product_schema(lib):
+    frame = lib.DataFrame({"left": [None, "iPhone 15 black"], "right": ["a", "iPhone 15 white"]})
+    out = compare_product_dataframe(frame)
+    assert list(out["relation"]) == ["unknown", "variant"]
+    assert list(out["differences"]) == ["", "color"]
+    with pytest.raises(ValueError, match="relation"):
+        compare_product_dataframe(out)
+    empty = compare_product_dataframe(lib.DataFrame({"left": [], "right": []}))
+    assert list(empty.columns) == list(out.columns)
 
 
 def test_empty(lib):

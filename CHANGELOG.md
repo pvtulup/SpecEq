@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 (in development)
+
+- Extend `compare_products()` and the products CLI with symmetric relationships and confirmed differences. Existing specification checks and query comparisons are unchanged.
+- Add `relation` and `differences` columns to product comparisons in pandas and Polars. Use `prefix=` if these names already exist.
+
 ## 0.4.0 (unreleased)
 
 - Extract a candidate SKU from the original title and expose it in JSON.

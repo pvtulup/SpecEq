@@ -4,12 +4,14 @@ from ._spec import Spec
 from .core import Check, Result, compare, compare_many, extract
 from .normalization import normalize
 from .parsing import Parser, Product, parse, parse_many
-from .products import compare_products
+from .products import ProductResult, Relation, compare_products
 
 __all__ = [
     "Check",
     "Parser",
     "Product",
+    "ProductResult",
+    "Relation",
     "Result",
     "Spec",
     "compare",

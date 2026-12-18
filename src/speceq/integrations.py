@@ -6,7 +6,7 @@ from functools import lru_cache
 from typing import Any, TypeVar, cast
 
 from .core import Result, compare
-from .products import compare_products
+from .products import ProductResult, compare_products
 
 _Frame = TypeVar("_Frame")
 _Compare = Callable[[str, str], Result]
@@ -15,7 +15,7 @@ _OUTPUT = ("status", "is_match", "has_conflict", "is_unknown", "reason")
 
 def _rows(
     pairs: Iterable[tuple[Any, Any]], evaluate: _Compare
-) -> Iterator[tuple[str, bool, bool, bool, str | None]]:
+) -> Iterator[tuple[str | bool | None, ...]]:
     cached = lru_cache(maxsize=256)(evaluate)
     for left, right in pairs:
         if (
@@ -24,14 +24,20 @@ def _rows(
             or not left.strip()
             or not right.strip()
         ):
-            yield "unknown", False, False, True, "missing_input"
+            extra = ("unknown", "") if evaluate is compare_products else ()
+            yield "unknown", False, False, True, "missing_input", *extra
             continue
         result = cached(left, right)
         reason = None
         if not result.is_match:
             fields = [c.attribute for c in result.checks if c.status == result.status]
             reason = ",".join(fields) or "insufficient_evidence"
-        yield result.status, result.is_match, result.has_conflict, result.is_unknown, reason
+        extra = (
+            (result.relation, ",".join(result.differences))
+            if isinstance(result, ProductResult)
+            else ()
+        )
+        yield result.status, result.is_match, result.has_conflict, result.is_unknown, reason, *extra
 
 
 def _append(df: _Frame, left: str, right: str, prefix: str, evaluate: _Compare) -> _Frame:
@@ -43,7 +49,8 @@ def _append(df: _Frame, left: str, right: str, prefix: str, evaluate: _Compare) 
     else:
         raise TypeError("expected an eager pandas or polars DataFrame")
     frame: Any = df
-    names = [prefix + field for field in _OUTPUT]
+    additional = ("relation", "differences") if evaluate is compare_products else ()
+    names = [prefix + field for field in (*_OUTPUT, *additional)]
     columns = list(frame.columns)
     for key in (left, right):
         if key not in columns:
@@ -63,13 +70,14 @@ def _append(df: _Frame, left: str, right: str, prefix: str, evaluate: _Compare) 
         for row in _rows(pairs, evaluate):
             for target, item in zip(values, row, strict=True):
                 target.append(item)
-        for name, data, dtype in zip(
-            names, values, ("string", "bool", "bool", "bool", "string"), strict=True
-        ):
+        dtypes = ("string", "bool", "bool", "bool", "string") + ("string",) * len(additional)
+        for name, data, dtype in zip(names, values, dtypes, strict=True):
             result[name] = lib.array(data, dtype=dtype)
     else:
         pairs = zip(frame[left], frame[right], strict=True)
-        types = (lib.String, lib.Boolean, lib.Boolean, lib.Boolean, lib.String)
+        types = (lib.String, lib.Boolean, lib.Boolean, lib.Boolean, lib.String) + (
+            lib.String,
+        ) * len(additional)
         schema = dict(zip(names, types, strict=True))
         result = frame.hstack(lib.DataFrame(_rows(pairs, evaluate), schema=schema, orient="row"))
     return cast(_Frame, result)

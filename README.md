@@ -167,6 +167,45 @@ rules cover selected phones, drives, monitors, laptops, TVs, headphones,
 coffee and tea. Unsupported attributes may go unnoticed. A match means the
 recognized specifications agree, not a guarantee of identical SKUs.
 
+### Product relationships
+
+In the **0.5 development version**, `compare_products()` returns a
+`ProductResult` with the usual specification checks and two additional fields.
+Install from the checkout with `python -m pip install -e .` to try it.
+
+```python
+from speceq import compare_products
+
+pair = compare_products("iPhone 15 128GB", "iPhone 15 256GB")
+assert pair.has_conflict
+assert pair.relation == "variant"
+assert pair.differences == ["storage"]
+
+pair = compare_products("SSD 1 TB", "SSD 1000 GB")
+assert pair.is_match
+assert pair.relation == "unknown"
+```
+
+`status` describes specification agreement. `relation` estimates how the
+listings are connected. Both are symmetric. `differences` lists the names
+of confirmed conflicting checks in sorted order. Missing fields are excluded.
+The same values are included in `to_dict()` and `speceq products` JSON.
+
+| Relation | Left | Right | Interpretation |
+| --- | --- | --- | --- |
+| `same` | iPhone 15 128GB | Айфон 15 128ГБ | Matching recognized model and details, or a shared code with consistent checks |
+| `variant` | iPhone 15 black | iPhone 15 white | Same model with a configuration difference |
+| `related` | iPhone 15 | iPhone 15 Pro | Different models in a recognized family |
+| `accessory` | iPhone 15 | Case for iPhone 15 | The named target matches the phone |
+| `incompatible` | Galaxy S24 Ultra | Case for Galaxy S24 | The named target differs from the phone |
+| `unrelated` | iPhone 15 | Galaxy S24 | Distinct brands or categories |
+| `unknown` | Смартфон Apple | iPhone 15 | Insufficient or ambiguous identity evidence |
+
+These are rule-based suggestions for review. Model recognition covers selected
+phones and computer hardware. SKU candidates can be manufacturer codes shared
+by different listings. Accessory checks compare model names only and cannot
+verify physical fit. Two cases for the same phone can be different products.
+
 ## Pandas and Polars
 
 [Install the optional integration](#installation) for the library you use.
@@ -202,10 +241,13 @@ cards = pl.DataFrame(
 )
 out = compare_product_dataframe(cards, left="catalog", right="supplier", prefix="spec_")
 assert out["spec_status"].to_list() == ["conflict", "match"]
+assert out["spec_relation"].to_list() == ["unrelated", "same"]
 ```
 
-The added columns are `status`, `is_match`, `has_conflict`, `is_unknown` and
-`reason`. Reasons list conflicting or unresolved fields, or
+Both adapters add `status`, `is_match`, `has_conflict`, `is_unknown` and
+`reason`. Starting in 0.5, product comparisons also add `relation` and
+`differences` (comma-separated names, empty for no conflicts).
+Reasons list conflicting or unresolved fields, or
 `insufficient_evidence` when nothing was recognized. Matches have a null reason.
 Blank, null or non-string inputs give `unknown` with `missing_input`. Use
 `prefix=` to avoid overwriting existing names. The adapters evaluate aligned
@@ -352,8 +394,8 @@ Versions track engineering milestones. The core stays usable offline without mod
 | 0.1 · Core | Implemented | Explain match, conflict and unknown outcomes through Python, CLI and CSV. Run 39 ordered catalog rules. |
 | 0.2 · Search requirements | Implemented | Recognize ranges, limits, alternatives, accessory models, exclusions, colors, materials, condition, selected shoe sizes and terms in five languages. |
 | 0.3 · Catalog comparison | Implemented | Compare two titles symmetrically. Support optional pandas and Polars integrations with missing-value, order and index tests. |
-| 0.4 · Parsing and normalization | In development | Parse titles, memory roles and candidate SKUs. Support local dictionaries and streaming batches. Test repeated normalization and ambiguous inputs. |
-| 0.5 · Product relationships | Next | Distinguish identical items, variants, accessories and unrelated items. Keep uncertain pairs explicit. |
+| 0.4 · Parsing and normalization | Implemented | Parse titles, memory roles and candidate SKUs. Support local dictionaries and streaming batches. Test repeated normalization and ambiguous inputs. |
+| 0.5 · Product relationships | In development | Infer seven symmetric relationships and report confirmed differences in Python, CLI and DataFrames. Review ambiguous models and accessory targets. |
 | 0.6 · Custom rules and policies | Planned | Register fields, aliases, units and tolerances. Validate configurations and explain which policy produced a decision. |
 | 0.7 · Dataset audit and generation | Planned | Flag suspect labels and generate reproducible hard negatives with a verified field change. |
 | 0.8 · Search filtering and reranking | Planned | Filter or reorder candidates by explicit constraints. Measure relevant items lost and preserve input order on ties. |

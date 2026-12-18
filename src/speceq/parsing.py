@@ -7,12 +7,30 @@ from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import asdict, dataclass, replace
 
 from ._attributes import _DEVICE
+from ._attributes import _PATTERNS as _ATTRIBUTE_PATTERNS
 from ._rules.brands import _extract_brands
 from ._rules.phones import _phone_galaxy
 from ._spec import Spec
 from .core import extract
 from .normalization import _BRANDS, normalize
-from .products import _PATTERNS, _SSD_MODEL
+
+_CATEGORIES = {
+    "ssd": r"ssd|твердотельный накопитель",
+    "hdd": r"hdd|жесткий диск|hard drive",
+    "coffee": r"coffee|кофе|kaffee|café|kawa",
+    "tea": r"tea|чай|tee|té|herbata",
+    "monitor": r"monitor|монитор",
+    "laptop": r"laptop|notebook|ноутбук",
+    "phone": r"smartphone|смартфон|phone",
+    "television": r"television|tv|телевизор",
+    "headphones": r"headphones|наушники",
+}
+_PATTERNS = {k: re.compile(rf"\b(?:{v})\b", re.I) for k, v in _CATEGORIES.items()}
+_SSD_MODEL = re.compile(
+    r"\b(?:[89]\d0(?:\s*(?:pro|evo(?:\s*plus)?|qvo))?|sn\d{3,4}x?)\b(?!\s*(?:gb|гб|tb|тб|mb/s|мб/с))",
+    re.I,
+)
+
 
 _CPU = re.compile(
     r"\b(?:Ryzen\s+[3579]\s+\d{4}[a-z]{0,3}|(?:Core\s+)?i[3579][ -]\d{4,5}[a-z]{0,3})\b", re.I
@@ -26,9 +44,7 @@ _SERIES = re.compile(
 )
 _COMPONENT_BRANDS = {"AMD", "Intel", "NVIDIA"}
 _BRAND = re.compile(r"\b(?:" + "|".join(re.escape(s) for s in _BRANDS) + r")\b", re.I)
-_ACCESSORY = re.compile(
-    r"\b(?:чехол|case|cover|защитное стекло|screen protector|бампер|hülle|funda|etui)\b", re.I
-)
+_ACCESSORY = _ATTRIBUTE_PATTERNS["accessory"]
 _ANDROID = re.compile(
     r"\b(?:Redmi (?:Note )?\d{1,2}[a-z]?|POCO [a-z]\d{1,2}|OnePlus \d{1,2}[a-z]?|"
     r"Honor Magic ?\d{1,2}|Xiaomi \d{1,2}T?|Huawei P\d{2})(?: Pro Max| Pro| Ultra| Lite)?\b",
@@ -77,6 +93,8 @@ def _devices(title: str) -> list[str]:
             name = "Galaxy " + name
         if name.startswith("Galaxy") and re.match(r"\s*FE\b", title[match.end() :], re.I):
             name += " FE"
+        elif title[match.end() :].startswith("+"):
+            name += " Plus"
         devices.append(name)
     if not devices and (galaxy := _phone_galaxy(title.lower())):
         _, model, variants = galaxy

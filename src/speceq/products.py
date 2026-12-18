@@ -1,6 +1,8 @@
 """Symmetric comparison of product listing titles."""
 
 import re
+from dataclasses import dataclass
+from typing import Literal
 
 from ._attributes import device_specs
 from ._rules.brands import _extract_brands
@@ -8,23 +10,87 @@ from ._rules.parsing import _norm_text
 from ._rules.series import _series_sig
 from ._spec import Spec
 from .core import Check, Result, _compare, _group, _result, extract
+from .parsing import _PATTERNS, _SSD_MODEL, Product, parse
 
-_CATEGORIES = {
-    "ssd": r"ssd|твердотельный накопитель",
-    "hdd": r"hdd|жесткий диск|hard drive",
-    "coffee": r"coffee|кофе|kaffee|café|kawa",
-    "tea": r"tea|чай|tee|té|herbata",
-    "monitor": r"monitor|монитор",
-    "laptop": r"laptop|notebook|ноутбук",
-    "phone": r"smartphone|смартфон|phone",
-    "television": r"television|tv|телевизор",
-    "headphones": r"headphones|наушники",
-}
-_PATTERNS = {k: re.compile(rf"\b(?:{v})\b", re.I) for k, v in _CATEGORIES.items()}
-_SSD_MODEL = re.compile(
-    r"\b(?:[89]\d0(?:\s*(?:pro|evo(?:\s*plus)?|qvo))?|sn\d{3,4}x?)\b(?!\s*(?:gb|гб|tb|тб|mb/s|мб/с))",
+Relation = Literal[
+    "same", "variant", "related", "accessory", "incompatible", "unrelated", "unknown"
+]
+
+
+@dataclass(frozen=True)
+class ProductResult(Result):
+    """Specification checks plus a symmetric prediction about the two listings."""
+
+    relation: Relation
+
+    @property
+    def differences(self) -> list[str]:
+        """Confirmed conflicts only. Missing fields are excluded."""
+        return [check.attribute for check in self.conflicts]
+
+    def to_dict(self) -> dict[str, object]:
+        return {**super().to_dict(), "relation": self.relation, "differences": self.differences}
+
+
+_VARIANT_FIELDS = {"color", "storage", "ram", "vram", "material", "shoe_size"}
+_MULTI_TARGET = re.compile(
+    r"(?:/|&|\band\b|\bи\b)\s*(?:[1-5]?\d(?:pro|plus|ultra|max)?|pro|plus|ultra|max)\b(?!\s*(?:GB|TB)\b)",
     re.I,
 )
+
+
+def _key(name: str) -> str:
+    return "".join(name.casefold().split())
+
+
+def _family(model: str) -> str:
+    return re.split(r"\d", _key(model), maxsplit=1)[0]
+
+
+def _relation(a: Product, b: Product, result: Result) -> Relation:
+    if any(
+        p.category in {"phone", "accessory"} and _MULTI_TARGET.search(p.normalized) for p in (a, b)
+    ):
+        return "unknown"
+    if "accessory" in (a.category, b.category):
+        if a.category == b.category:
+            # A common target does not identify a particular case or protector.
+            return "unknown"
+        accessory, device = (a, b) if a.category == "accessory" else (b, a)
+        target = accessory.compatible_with
+        if not target or device.category != "phone" or not device.model:
+            return "unknown"
+        return "accessory" if _key(target) == _key(device.model) else "incompatible"
+
+    if a.category and b.category and a.category != b.category:
+        return "unrelated"
+    if a.category and b.category and a.brand and b.brand and a.brand != b.brand:
+        if {a.brand, b.brand} <= {"Xiaomi", "Redmi", "POCO"}:
+            return "unknown"
+        return "unrelated"
+    consistent = all(c.status == "match" or c.attribute == "identity" for c in result.checks)
+    if any(s.operator != "eq" for p in (a, b) for s in p.specs):
+        return "unknown"
+    if not a.model or not b.model:
+        if a.sku and a.sku == b.sku and not (a.model or b.model) and consistent:
+            return "same"
+        return "unknown"
+    if _key(a.model) != _key(b.model):
+        if a.category == b.category and _family(a.model) == _family(b.model):
+            return "related"
+        return "unknown"
+    conflicts = {c.attribute for c in result.conflicts}
+    if conflicts and conflicts <= _VARIANT_FIELDS:
+        return "variant"
+    # The legacy comparator reports unitless phone pairs as a generic measure.
+    if conflicts == {"measure"} and a.category == "phone" and a.storage and b.storage:
+        if (a.ram, a.storage) != (b.ram, b.storage):
+            return "variant"
+    if a.sku and b.sku and a.sku != b.sku:
+        return "unknown"
+    if consistent and all(a.get(k) == b.get(k) for k in _VARIANT_FIELDS):
+        return "same"
+    return "unknown"
 
 
 def _fields(text: str) -> dict[str, list[Spec]]:
@@ -56,7 +122,7 @@ def _fields(text: str) -> dict[str, list[Spec]]:
     return fields
 
 
-def compare_products(left: str, right: str) -> Result:
+def compare_products(left: str, right: str) -> ProductResult:
     """Compare two title strings. Reversing them swaps evidence but preserves status."""
     a, b = _fields(left), _fields(right)
     forward = _compare(left, a, right, candidate=b)
@@ -74,4 +140,5 @@ def compare_products(left: str, right: str) -> Result:
     detail = checks.keys() - {"category", "brand", "color", "condition"}
     if not model and ("category" not in checks or not detail):
         checks["identity"] = Check("identity", "unknown", (), ())
-    return _result([checks[k] for k in sorted(checks)])
+    result = _result([checks[k] for k in sorted(checks)])
+    return ProductResult(result.status, result.checks, _relation(parse(left), parse(right), result))
