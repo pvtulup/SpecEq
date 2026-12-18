@@ -1,11 +1,5 @@
-from __future__ import annotations
-
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from functools import _CacheInfo
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 
 from .brands import _brand_conflict, _same_brand_model_conflict
 from .categories import (
@@ -28,7 +22,6 @@ from .categories import (
     _subscription_conflict,
     _thread_conflict,
     _wiper_conflict,
-    remove_wear_sizes_from_query,
 )
 from .codes import _generic_code_conflict, _known_brand_code_conflict, _shared_context_code_conflict
 from .measurements import (
@@ -40,13 +33,8 @@ from .measurements import (
 )
 from .parsing import (
     _EVALUATION_CACHE,
-    _PARSE_CACHE_MAX_TEXT_LENGTH,
-    _QUERY_PARSE_CACHE_SIZE,
-    _TITLE_PARSE_CACHE_SIZE,
     Parsed,
-    _parse_query_cache_entry,
     _parse_query_cached,
-    _parse_title_cache_entry,
     _parse_title_cached,
 )
 from .phones import _phone_conflict, _phone_iphone
@@ -153,103 +141,16 @@ def _evaluate(q: Parsed, t: Parsed, diagnostics: Diagnostics | None = None) -> s
     return None
 
 
-class ProductConflictDetector:
-    """Detect conflicts between a shopping query and product titles using catalog rules."""
-
-    @staticmethod
-    def remove_wear_sizes_from_query(query: str) -> str:
-        return remove_wear_sizes_from_query(query)
-
-    @staticmethod
-    def first_conflict_rule(query: str, title: str) -> str | None:
-        """Return the first triggered rule name, or None."""
-        if not query or not title:
-            return None
-        token = _EVALUATION_CACHE.set({})
-        try:
-            return _evaluate(_parse_query_cached(str(query)), _parse_title_cached(str(title)))
-        finally:
-            _EVALUATION_CACHE.reset(token)
-
-    @classmethod
-    def conflict_flag(cls, query: str, title: str) -> int:
-        """Return 1 for a detected conflict or 0 for insufficient or consistent evidence."""
-        return int(cls.first_conflict_rule(query, title) is not None)
-
-    @staticmethod
-    def _check_parsed(q: Parsed, t: Parsed) -> int:
-        return int(_evaluate(q, t) is not None)
-
-    @classmethod
-    def _batch(
-        cls, query: str, titles: Sequence[str], diagnostics: Diagnostics | None
-    ) -> list[int]:
-        if not query:
-            return [0] * len(titles)
-        token = _EVALUATION_CACHE.set({})
-        try:
-            q = _parse_query_cached(str(query))
-            by_title: dict[str, int] = {"": 0}
-            results = []
-            for item in titles:
-                title = str(item) if item else ""
-                if title not in by_title:
-                    parsed = _parse_title_cached(title)
-                    by_title[title] = (
-                        cls._check_parsed(q, parsed)
-                        if diagnostics is None
-                        else int(_evaluate(q, parsed, diagnostics) is not None)
-                    )
-                results.append(by_title[title])
-            return results
-        finally:
-            _EVALUATION_CACHE.reset(token)
-
-    @classmethod
-    def conflict_flags(cls, query: str, titles: Sequence[str]) -> list[int]:
-        """Return one 0/1 flag per title in input order, evaluating duplicates once."""
-        return cls._batch(query, titles, None)
-
-    @classmethod
-    def conflict_flags_with_diagnostics(
-        cls, query: str, titles: Sequence[str]
-    ) -> tuple[list[int], Diagnostics]:
-        """Return binary decisions and short-circuit rule statistics."""
-        diagnostics: Diagnostics = {}
-        return cls._batch(query, titles, diagnostics), diagnostics
-
-    @classmethod
-    def parse_cache_info(cls) -> _CacheInfo:
-        """Backward-compatible alias for title cache information."""
-        return _parse_title_cache_entry.cache_info()
-
-    @classmethod
-    def query_parse_cache_info(cls) -> _CacheInfo:
-        return _parse_query_cache_entry.cache_info()
-
-    @classmethod
-    def title_parse_cache_info(cls) -> _CacheInfo:
-        return _parse_title_cache_entry.cache_info()
-
-    @classmethod
-    def parse_cache_stats(cls) -> dict[str, dict[str, int | None]]:
-        query_info = cls.query_parse_cache_info()
-        title_info = cls.title_parse_cache_info()
-        return {
-            "query": query_info._asdict(),
-            "title": title_info._asdict(),
-        }
-
-    @classmethod
-    def parse_cache_config(cls) -> dict[str, int]:
-        return {
-            "max_size": _TITLE_PARSE_CACHE_SIZE,
-            "query_max_size": _QUERY_PARSE_CACHE_SIZE,
-            "title_max_size": _TITLE_PARSE_CACHE_SIZE,
-            "max_text_length": _PARSE_CACHE_MAX_TEXT_LENGTH,
-        }
-
-    @classmethod
-    def clear_parse_cache(cls) -> None:
-        _parse_query_cache_entry.cache_clear()
-        _parse_title_cache_entry.cache_clear()
+def first_conflict_rule(
+    query: str, title: str, diagnostics: Diagnostics | None = None
+) -> str | None:
+    """Return the first triggered rule name, or None."""
+    if not query or not title:
+        return None
+    token = _EVALUATION_CACHE.set({})
+    try:
+        return _evaluate(
+            _parse_query_cached(str(query)), _parse_title_cached(str(title)), diagnostics
+        )
+    finally:
+        _EVALUATION_CACHE.reset(token)

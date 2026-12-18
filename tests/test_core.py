@@ -35,7 +35,7 @@ from speccheck import Spec, compare, compare_many, extract
 def test_match(query, title):
     result = compare(query, title)
     assert result.status == "match"
-    assert result.compatible is True
+    assert result.is_match is True
     assert not result.conflicts
 
 
@@ -59,7 +59,7 @@ def test_match(query, title):
 )
 def test_conflict(query, title, attribute):
     r = compare(query, title)
-    assert r.compatible is False
+    assert r.has_conflict is True
     assert attribute in {c.attribute for c in r.conflicts}
     assert json.loads(json.dumps(r.to_dict()))["status"] == "conflict"
 
@@ -88,7 +88,7 @@ def test_conflict(query, title, attribute):
 def test_unknown(query, title):
     r = compare(query, title)
     assert r.status == "unknown"
-    assert r.compatible is None
+    assert r.is_unknown is True
     assert not r.conflicts
 
 
@@ -136,3 +136,20 @@ def test_input_errors():
         extract(None)
     with pytest.raises(TypeError):
         list(compare_many("1 kg", "1 kg"))
+
+
+@pytest.mark.parametrize(
+    "title,expected",
+    [
+        ("1 kg", (True, False, False)),
+        ("500 g", (False, True, False)),
+        ("coffee", (False, False, True)),
+    ],
+)
+def test_exclusive_booleans(title, expected):
+    result = compare("coffee 1 kg", title)
+    assert result == next(compare_many("coffee 1 kg", [title]))
+    data = result.to_dict()
+    for key, value in zip(("is_match", "has_conflict", "is_unknown"), expected, strict=True):
+        assert getattr(result, key) is value
+        assert data[key] is value

@@ -1,0 +1,44 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from functools import _CacheInfo
+from ._rules.parsing import (
+    _PARSE_CACHE_MAX_TEXT_LENGTH,
+    _QUERY_PARSE_CACHE_SIZE,
+    _TITLE_PARSE_CACHE_SIZE,
+    _parse_query_cache_entry,
+    _parse_title_cache_entry,
+)
+
+
+def query_parse_cache_info() -> _CacheInfo:
+    return _parse_query_cache_entry.cache_info()
+
+
+def title_parse_cache_info() -> _CacheInfo:
+    return _parse_title_cache_entry.cache_info()
+
+
+def parse_cache_stats() -> dict[str, dict[str, int | None]]:
+    query_info = query_parse_cache_info()
+    title_info = title_parse_cache_info()
+    return {
+        "query": query_info._asdict(),
+        "title": title_info._asdict(),
+    }
+
+
+def parse_cache_config() -> dict[str, int]:
+    return {
+        "max_size": _TITLE_PARSE_CACHE_SIZE,
+        "query_max_size": _QUERY_PARSE_CACHE_SIZE,
+        "title_max_size": _TITLE_PARSE_CACHE_SIZE,
+        "max_text_length": _PARSE_CACHE_MAX_TEXT_LENGTH,
+    }
+
+
+def clear_parse_cache() -> None:
+    _parse_query_cache_entry.cache_clear()
+    _parse_title_cache_entry.cache_clear()

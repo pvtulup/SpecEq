@@ -1,9 +1,8 @@
 from concurrent.futures import ThreadPoolExecutor
-from unittest.mock import patch
 
 import pytest
 
-from speccheck import ProductConflictDetector, compare, compare_many
+from speccheck import cache, compare, compare_many
 
 
 @pytest.mark.parametrize(
@@ -19,8 +18,6 @@ from speccheck import ProductConflictDetector, compare, compare_many
     ],
 )
 def test_model_rules(query, title, rule):
-    assert ProductConflictDetector.first_conflict_rule(query, title) == rule
-    assert ProductConflictDetector.conflict_flag(query, title) == 1
     assert compare(query, title).conflicts[0].attribute == rule
     assert list(compare_many(query, [title])) == [compare(query, title)]
 
@@ -42,44 +39,37 @@ def test_storage_context():
     assert compare("SSD 16 GB", "SSD 512 GB").status == "conflict"
 
 
-def test_binary_zero_is_not_a_positive_match():
-    assert ProductConflictDetector.conflict_flag("iPhone 15", "iPhone 15") == 0
-    assert compare("iPhone 15", "iPhone 15").compatible is None
+def test_missing_evidence():
+    assert compare("iPhone 15", "iPhone 15").is_unknown
 
 
 def test_strict_pack_and_storage_override():
-    assert ProductConflictDetector.conflict_flag("6 x 500 ml", "6 x 0.5 l") == 1
-    assert compare("6 x 500 ml", "6 x 0.5 l").compatible is True
-    assert ProductConflictDetector.conflict_flag("Pixel 8 256 GB", "Pixel 8 128 GB") == 0
-    assert compare("Pixel 8 256 GB", "Pixel 8 128 GB").compatible is False
+    assert compare("6 x 500 ml", "6 x 0.5 l").is_match
+    assert compare("Pixel 8 256 GB", "Pixel 8 128 GB").has_conflict
 
 
 def test_batch_diagnostics_and_deduplication():
     titles = ["DDR5", "DDR4", "DDR5", ""]
-    expected = [1, 0, 1, 0]
-    with patch.object(
-        ProductConflictDetector, "_check_parsed", wraps=ProductConflictDetector._check_parsed
-    ) as run:
-        assert ProductConflictDetector.conflict_flags("DDR4", titles) == expected
-        assert run.call_count == 2
-    results, stats = ProductConflictDetector.conflict_flags_with_diagnostics("DDR4", titles)
-    assert results == expected
+    stats = {}
+    results = list(compare_many("DDR4", titles, diagnostics=stats))
+    assert results == [compare("DDR4", title) for title in titles]
+    assert [r.has_conflict for r in results] == [True, False, True, False]
     assert stats["_ddr_conflict"]["hits"] == 1
     assert stats["_semantic_conflict"]["calls"] == 2
     assert all(s["seconds"] >= 0 for s in stats.values())
-    assert ProductConflictDetector.conflict_flags_with_diagnostics("", titles) == ([0] * 4, {})
+    assert all(r.is_unknown for r in compare_many("", titles))
 
 
 def test_separate_bounded_caches():
-    ProductConflictDetector.clear_parse_cache()
-    config = ProductConflictDetector.parse_cache_config()
-    ProductConflictDetector.conflict_flag("DDR4", "a" * (config["max_text_length"] + 1))
-    stats = ProductConflictDetector.parse_cache_stats()
+    cache.clear_parse_cache()
+    config = cache.parse_cache_config()
+    compare("DDR4", "a" * (config["max_text_length"] + 1))
+    stats = cache.parse_cache_stats()
     assert stats["title"]["currsize"] == 0
     assert stats["title"]["maxsize"] == config["title_max_size"]
     assert stats["query"]["maxsize"] == config["query_max_size"]
-    ProductConflictDetector.clear_parse_cache()
-    assert ProductConflictDetector.query_parse_cache_info().currsize == 0
+    cache.clear_parse_cache()
+    assert cache.query_parse_cache_info().currsize == 0
 
 
 def test_thread_isolation():
@@ -87,7 +77,7 @@ def test_thread_isolation():
     titles = ["DDR4", "Galaxy S24", "DDR4"]
 
     def evaluate(query):
-        return ProductConflictDetector.conflict_flags(query, titles)
+        return list(compare_many(query, titles))
 
     expected = list(map(evaluate, queries))
     with ThreadPoolExecutor(max_workers=4) as pool:

@@ -15,13 +15,13 @@ From a checkout, run `python -m pip install .`.
 from speccheck import compare
 
 result = compare("Pixel 8 256 ГБ", "Pixel 8 128 GB")
-assert result.status == "conflict"
+assert result.has_conflict
 issue = result.conflicts[0]
 print(issue.attribute, issue.expected[0].source, issue.actual[0].source)
 # storage 256 ГБ 128 GB
 
-assert compare("coffee 1 kg", "кофе 1000 г").compatible is True
-assert compare("coffee 1 kg", "coffee").compatible is None
+assert compare("coffee 1 kg", "кофе 1000 г").is_match
+assert compare("coffee 1 kg", "coffee").is_unknown
 ```
 
 | Query | Title | Status | Evidence |
@@ -36,7 +36,7 @@ assert compare("coffee 1 kg", "coffee").compatible is None
 | RTX 4060 | RTX 4060 Ti | conflict | graphics card series |
 | DDR4 | DDR5 | conflict | memory generation |
 
-## Choosing an API
+## Reading the result
 
 Use `compare` for field-level evidence and a three-way decision. It combines
 explicit unit checks with 39 ordered catalog rules. These cover phone variants,
@@ -44,30 +44,31 @@ SIM types, electronics, brands and model codes, apparel sizes, tire indices,
 optical powers, packaging and more. Contextual conflicts quote the entire pair
 and identify the rule in `Check.attribute`. The first rule to fire wins.
 
-Use `ProductConflictDetector` to flag conflicts between a query and product titles. It runs the
-ordered rules alone, including model aliases, tolerances and pack exceptions.
+Exactly one of these boolean properties is true. The same fields appear in CLI JSON.
+
+| status | is_match | has_conflict | is_unknown |
+| --- | --- | --- | --- |
+| match | True | False | False |
+| conflict | False | True | False |
+| unknown | False | False | True |
+
+Use `result.is_match` to select confirmed matches. Use `not result.has_conflict`
+to keep both matches and candidates that need review.
 
 ```python
-from speccheck import ProductConflictDetector
+from speccheck import compare_many
 
-assert ProductConflictDetector.first_conflict_rule("RTX 4060", "RTX 4060 Ti") == "series"
-assert ProductConflictDetector.conflict_flag("DDR4", "DDR5") == 1
-titles = ["DDR4", "DDR5", "DDR4"]
-flags, stats = ProductConflictDetector.conflict_flags_with_diagnostics("DDR4", titles)
-assert flags == [0, 1, 0]
-assert stats["_ddr_conflict"]["hits"] == 1
+titles = ["1 kg", "500 g", "coffee"]
+results = list(compare_many("coffee 1 kg", titles))
+assert [r.is_match for r in results] == [True, False, False]
+assert [r.has_conflict for r in results] == [False, True, False]
+assert results[2].is_unknown
 ```
 
-A flag of 1 indicates a conflict. A flag of 0 includes missing evidence.
-`first_conflict_rule` returns the triggering rule name or `None`. Use
-`conflict_flags` for ordered results without profiling. The batch API
-deduplicates titles and measures calls, hits and elapsed seconds per rule
-until the first conflict.
-
-The APIs can disagree. For example, the catalog rules interpret `6 x 500 ml`
-and `6 x 0.5 l` as different dimensions. The three-way API recognizes the pack
-and returns a match. It also distinguishes 128 GB from 256 GB on a Pixel 8
-even when the binary policy finds no conflict.
+Pass a dictionary as `compare_many(query, titles, diagnostics=stats)` to
+accumulate calls, hits and elapsed seconds for the contextual rules that run.
+Each iterator reuses the 256 most recently evaluated titles. Cache hits and
+conflicts resolved by explicit fields skip contextual rule evaluation.
 
 ### Caching
 
@@ -75,7 +76,8 @@ The process keeps separate LRU caches of parsed queries and titles. Configure
 `SPECCHECK_QUERY_PARSE_CACHE_SIZE` (512), `SPECCHECK_TITLE_PARSE_CACHE_SIZE`
 (5000) and `SPECCHECK_PARSE_CACHE_MAX_TEXT_LENGTH` (1024 characters) before
 import. Set both sizes to zero to disable retention between calls. Inspect
-`ProductConflictDetector.parse_cache_stats()` or call `ProductConflictDetector.clear_parse_cache()`.
+`speccheck.cache.parse_cache_stats()` or call `speccheck.cache.clear_parse_cache()`
+after importing `speccheck.cache`.
 
 ## Decision rules
 
@@ -85,9 +87,7 @@ import. Set both sizes to zero to disable retention between calls. Inspect
 - `unknown` covers missing fields, multiple distinct values for one field,
   and queries without recognized specifications. Keep these candidates for further review.
 
-The comparison is directional. Extra title attributes are ignored. The
-`compatible` property maps these outcomes to True, False and None.
-Use `result.compatible is False` when filtering explicit conflicts.
+The comparison is directional. Extra title attributes are ignored unless they trigger a contextual conflict.
 
 ```python
 from speccheck import compare_many, extract

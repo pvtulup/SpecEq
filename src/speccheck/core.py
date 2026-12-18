@@ -6,9 +6,10 @@ import re
 from collections.abc import Iterable, Iterator
 from dataclasses import asdict, dataclass
 from decimal import Context, Decimal, localcontext
+from functools import lru_cache
 from typing import Literal
 
-from ._rules.engine import ProductConflictDetector
+from ._rules.engine import Diagnostics, first_conflict_rule
 
 Status = Literal["match", "conflict", "unknown"]
 
@@ -35,8 +36,19 @@ class Result:
     checks: tuple[Check, ...]
 
     @property
-    def compatible(self) -> bool | None:
-        return {"match": True, "conflict": False, "unknown": None}[self.status]
+    def is_match(self) -> bool:
+        """All recognized requirements match and no conflict was detected."""
+        return self.status == "match"
+
+    @property
+    def has_conflict(self) -> bool:
+        """At least one explicit or contextual conflict was detected."""
+        return self.status == "conflict"
+
+    @property
+    def is_unknown(self) -> bool:
+        """The available evidence cannot establish a match or conflict."""
+        return self.status == "unknown"
 
     @property
     def conflicts(self) -> tuple[Check, ...]:
@@ -45,7 +57,9 @@ class Result:
     def to_dict(self) -> dict[str, object]:
         return {
             "status": self.status,
-            "compatible": self.compatible,
+            "is_match": self.is_match,
+            "has_conflict": self.has_conflict,
+            "is_unknown": self.is_unknown,
             "checks": [asdict(c) for c in self.checks],
         }
 
@@ -166,7 +180,9 @@ def _ambiguous_storage(text: str, title: str, left: Spec, right: Spec) -> bool:
     return Decimal(small.value) <= 32 and Decimal(large.value) >= 64 and "/" not in small.source
 
 
-def _compare(text: str, query: dict[str, list[Spec]], title: str) -> Result:
+def _compare(
+    text: str, query: dict[str, list[Spec]], title: str, diagnostics: Diagnostics | None = None
+) -> Result:
     candidate = _group(extract(title))
     checks = []
     for attr, expected in query.items():
@@ -180,7 +196,7 @@ def _compare(text: str, query: dict[str, list[Spec]], title: str) -> Result:
                 status = "unknown"
         checks.append(Check(attr, status, tuple(expected), tuple(actual)))
     if not any(c.status == "conflict" for c in checks):
-        rule = ProductConflictDetector.first_conflict_rule(text, title)
+        rule = first_conflict_rule(text, title, diagnostics)
         if (
             rule == "measure"
             and ("mass" in query or "volume" in query)
@@ -215,10 +231,17 @@ def compare(query: str, title: str) -> Result:
     return _compare(query, _group(extract(query)), title)
 
 
-def compare_many(query: str, titles: Iterable[str]) -> Iterator[Result]:
+def compare_many(
+    query: str, titles: Iterable[str], *, diagnostics: Diagnostics | None = None
+) -> Iterator[Result]:
     """Parse the query once, then stream results in input order."""
     if isinstance(titles, str):
         raise TypeError("titles must be an iterable of strings, not a string")
     parsed = _group(extract(query))
+
+    @lru_cache(maxsize=256)
+    def evaluate(title: str) -> Result:
+        return _compare(query, parsed, title, diagnostics)
+
     for title in titles:
-        yield _compare(query, parsed, title)
+        yield evaluate(title)

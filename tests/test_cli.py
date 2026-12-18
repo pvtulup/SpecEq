@@ -19,7 +19,9 @@ def test_pair():
     result = cli("compare", "чай 1 кг", "чай 500 г")
     assert result.returncode == 0
     data = json.loads(result.stdout)
-    assert data["compatible"] is False
+    assert data["has_conflict"] is True
+    assert data["is_match"] is False
+    assert data["is_unknown"] is False
     assert data["checks"][0]["expected"][0]["source"] == "1 кг"
 
 
