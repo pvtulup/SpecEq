@@ -12,7 +12,8 @@ Use it after retrieval, before ranking or manual review.
 
 ## Quick start
 
-Install with `python -m pip install speccheck` or run `python -m pip install .` from a checkout.
+Install with `python -m pip install product-speccheck` or run `python -m pip install .` from a checkout.
+The Python import and command-line executable are both named `speccheck`.
 
 ```python
 from speccheck import compare
@@ -67,8 +68,8 @@ recognized specifications agree, not a guarantee of identical SKUs.
 Install only the optional backend you use.
 
 ```console
-python -m pip install "speccheck[pandas]"
-python -m pip install "speccheck[polars]"
+python -m pip install "product-speccheck[pandas]"
+python -m pip install "product-speccheck[polars]"
 ```
 
 Both functions accept eager DataFrames from either library. Use
