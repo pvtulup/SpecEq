@@ -1,4 +1,6 @@
-# SpecCheck
+# SkuFit
+
+**Because similar doesn't mean compatible.**
 
 Explain specification and model mismatches between a shopping query and a product title.
 Pure Python 3.10+, no runtime dependencies. Selected terms in English, Russian,
@@ -6,17 +8,17 @@ German, Spanish and Polish.
 
 **[Roadmap](#roadmap)** · [Product cards](#compare-product-cards) · [Pandas and Polars](#pandas-and-polars)
 
-A search engine can rank a 128 GB phone highly for a 256 GB query. SpecCheck
+A search engine can rank a 128 GB phone highly for a 256 GB query. SkuFit
 shows which requested fields disagree and quotes the evidence for each decision.
 Use it after retrieval, before ranking or manual review.
 
 ## Quick start
 
-Install with `python -m pip install product-speccheck` or run `python -m pip install .` from a checkout.
-The Python import and command-line executable are both named `speccheck`.
+Install with `python -m pip install skufit` or run `python -m pip install .` from a checkout.
+The Python import and command-line executable are both named `skufit`.
 
 ```python
-from speccheck import compare
+from skufit import compare
 
 result = compare("Pixel 8 256 ГБ", "Pixel 8 128 GB")
 assert result.has_conflict
@@ -47,7 +49,7 @@ directions. Reversing the inputs preserves the decision and swaps the evidence
 in `expected` (left) and `actual` (right).
 
 ```python
-from speccheck import compare_products
+from skufit import compare_products
 
 a = "Apple iPhone 15 Pro 256GB Natural Titanium"
 b = "Смартфон Apple iPhone 15 Pro 256 ГБ Titanium"
@@ -68,8 +70,8 @@ recognized specifications agree, not a guarantee of identical SKUs.
 Install only the optional backend you use.
 
 ```console
-python -m pip install "product-speccheck[pandas]"
-python -m pip install "product-speccheck[polars]"
+python -m pip install "skufit[pandas]"
+python -m pip install "skufit[polars]"
 ```
 
 Both functions accept eager DataFrames from either library. Use
@@ -79,7 +81,7 @@ preserving row order, source columns and the pandas index.
 
 ```python
 import pandas as pd
-from speccheck.integrations import compare_dataframe
+from skufit.integrations import compare_dataframe
 
 df = pd.DataFrame(
     {
@@ -93,7 +95,7 @@ assert out["status"].tolist() == ["match", "conflict", "unknown"]
 
 ```python
 import polars as pl
-from speccheck.integrations import compare_product_dataframe
+from skufit.integrations import compare_product_dataframe
 
 cards = pl.DataFrame(
     {
@@ -116,7 +118,7 @@ a Cartesian product or require conversion between DataFrame libraries.
 ## Shopping requirements
 
 ```python
-from speccheck import compare
+from skufit import compare
 
 assert compare("от 500 г до 1 кг", "750 g").is_match
 assert compare("128 или 256 ГБ", "512 GB").has_conflict
@@ -153,7 +155,7 @@ Use `result.is_match` to select confirmed matches. Use `not result.has_conflict`
 to keep both matches and candidates that need review.
 
 ```python
-from speccheck import compare_many
+from skufit import compare_many
 
 titles = ["1 kg", "500 g", "coffee"]
 results = list(compare_many("coffee 1 kg", titles))
@@ -170,11 +172,11 @@ conflicts resolved by explicit fields skip contextual rule evaluation.
 ### Caching
 
 The process keeps separate LRU caches of parsed queries and titles. Configure
-`SPECCHECK_QUERY_PARSE_CACHE_SIZE` (512), `SPECCHECK_TITLE_PARSE_CACHE_SIZE`
-(5000) and `SPECCHECK_PARSE_CACHE_MAX_TEXT_LENGTH` (1024 characters) before
+`SKUFIT_QUERY_PARSE_CACHE_SIZE` (512), `SKUFIT_TITLE_PARSE_CACHE_SIZE`
+(5000) and `SKUFIT_PARSE_CACHE_MAX_TEXT_LENGTH` (1024 characters) before
 import. Set both sizes to zero to disable retention between calls. Inspect
-`speccheck.cache.parse_cache_stats()` or call `speccheck.cache.clear_parse_cache()`
-after importing `speccheck.cache`.
+`skufit.cache.parse_cache_stats()` or call `skufit.cache.clear_parse_cache()`
+after importing `skufit.cache`.
 
 ## Decision rules
 
@@ -187,7 +189,7 @@ after importing `speccheck.cache`.
 The comparison is directional. Extra title attributes are ignored unless they trigger a contextual conflict.
 
 ```python
-from speccheck import compare_many, extract
+from skufit import compare_many, extract
 
 titles = ["8/128 GB", "8/256 GB", "phone"]
 print([r.status for r in compare_many("256 GB", titles)])
@@ -218,7 +220,7 @@ for JSON serialization.
 
 ### Scope and limitations
 
-SpecCheck checks recognized fields only. Two unrelated products with the same
+SkuFit checks recognized fields only. Two unrelated products with the same
 capacity can match. Model and accessory rules cover selected families only.
 Model-only queries with no detected conflict can return unknown. A small
 unlabelled memory capacity may be RAM instead of storage. Arbitrary logical
@@ -231,9 +233,9 @@ automatically discarding results.
 ## Command line
 
 ```console
-speccheck compare "6 x 500 ml" "3 x 1 L"
-speccheck products "SSD 1 TB" "HDD 1 TB"
-speccheck batch examples/pairs.csv
+skufit compare "6 x 500 ml" "3 x 1 L"
+skufit products "SSD 1 TB" "HDD 1 TB"
+skufit batch examples/pairs.csv
 ```
 
 The first two commands print JSON. Batch mode reads UTF-8 CSV with a header

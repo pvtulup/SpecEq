@@ -7,7 +7,7 @@ import pytest
 
 def cli(*args):
     return subprocess.run(
-        [sys.executable, "-m", "speccheck", *args],
+        [sys.executable, "-m", "skufit", *args],
         capture_output=True,
         encoding="utf-8",
         errors="replace",

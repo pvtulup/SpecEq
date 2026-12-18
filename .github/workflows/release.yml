@@ -1,4 +1,4 @@
-name: Build and publish SpecCheck
+name: Build and publish SkuFit
 
 on:
   workflow_dispatch:
@@ -10,7 +10,7 @@ on:
         default: false
 
 concurrency:
-  group: speccheck-pypi
+  group: skufit-pypi
   cancel-in-progress: false
 
 permissions:
@@ -36,7 +36,7 @@ jobs:
           python -m pip install "$wheel[pandas,polars]"
           python -m pip check
           python -I -m pytest -q
-          speccheck batch examples/pairs.csv
+          skufit batch examples/pairs.csv
       - uses: actions/upload-artifact@v4
         with:
           name: python-package
@@ -49,7 +49,7 @@ jobs:
     if: inputs.publish && github.ref == 'refs/heads/main'
     environment:
       name: pypi
-      url: https://pypi.org/project/product-speccheck/
+      url: https://pypi.org/project/skufit/
     permissions:
       id-token: write
     runs-on: ubuntu-latest

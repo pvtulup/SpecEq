@@ -11,7 +11,7 @@ from .products import compare_products
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(prog="speccheck", description=__doc__)
+    parser = argparse.ArgumentParser(prog="skufit", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     pair = commands.add_parser("compare", help="compare two strings")
     pair.add_argument("query")

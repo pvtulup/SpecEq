@@ -2,6 +2,8 @@
 
 ## 0.3.0 (alpha)
 
+- Rename the distribution, CLI and Python namespace to `skufit`. Use the `SKUFIT_` prefix for cache settings.
+
 - Add symmetric product title comparisons in Python and the products CLI command.
 - Add optional pandas and Polars integrations for query and product pairs.
 - Move the milestone roadmap into the README. Catalog comparisons precede custom rules.
