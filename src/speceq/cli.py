@@ -7,12 +7,18 @@ import sys
 from pathlib import Path
 
 from .core import compare
+from .normalization import normalize
+from .parsing import parse
 from .products import compare_products
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(prog="speceq", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("parse", help="extract structured product data as JSON").add_argument(
+        "text"
+    )
+    commands.add_parser("normalize", help="standardize a product title").add_argument("text")
     pair = commands.add_parser("compare", help="compare two strings")
     pair.add_argument("query")
     pair.add_argument("title")
@@ -24,6 +30,12 @@ def main() -> int:
     if args_encoding := getattr(sys.stdout, "reconfigure", None):
         args_encoding(encoding="utf-8")
     args = parser.parse_args()
+    if args.command == "normalize":
+        print(normalize(args.text))
+        return 0
+    if args.command == "parse":
+        print(json.dumps(parse(args.text).to_dict(), ensure_ascii=False, indent=2))
+        return 0
     if args.command in ("compare", "products"):
         decision = (
             compare(args.query, args.title)

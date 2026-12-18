@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 (unreleased)
+
+- Add offline title normalization and structured product parsing in Python and the CLI.
+- Separate device and accessory identities and distinguish RAM, storage and graphics memory.
+- Expand the roadmap through the public benchmark and optional machine learning experiments.
+
 ## 0.3.0 (alpha)
 
 - Rename the distribution, CLI and Python namespace to `speceq`. Use the `SPECEQ_` prefix for cache settings.

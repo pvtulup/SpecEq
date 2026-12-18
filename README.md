@@ -2,11 +2,11 @@
 
 **Because similar doesn't mean compatible.**
 
-Explain specification and model mismatches between a shopping query and a product title.
+Normalize product titles, extract specifications and explain mismatches in e-commerce search and catalogs.
 Pure Python 3.10+, no runtime dependencies. Selected terms in English, Russian,
 German, Spanish and Polish.
 
-**[Installation](#installation)** · [Quick start](#quick-start) · [Product cards](#compare-product-cards) · [Pandas and Polars](#pandas-and-polars) · [Roadmap](#roadmap)
+**[Installation](#installation)** · [Quick start](#quick-start) · [Parsing](#parse-and-normalize) · [Product cards](#compare-product-cards) · [Pandas and Polars](#pandas-and-polars) · [Roadmap](#roadmap)
 
 A search engine can rank a 128 GB phone highly for a 256 GB query. SpecEq
 shows which requested fields disagree and quotes the evidence for each decision.
@@ -62,6 +62,48 @@ assert compare("coffee 1 kg", "coffee").is_unknown
 | iPhone 15 Pro | iPhone 15 Pro Max | conflict | phone variant |
 | RTX 4060 | RTX 4060 Ti | conflict | graphics card series |
 | DDR4 | DDR5 | conflict | memory generation |
+
+## Parse and normalize
+
+These APIs require **0.4.0 or later**. To try them before release, run
+`python -m pip install -e .` from the repository root.
+
+```python
+from speceq import normalize, parse
+
+title = "Айфон15про 256гб черн."
+assert normalize(title) == "iPhone 15 Pro 256 GB Black"
+phone = parse(title)
+assert (phone.brand, phone.model) == ("Apple", "iPhone 15 Pro")
+assert (phone.storage, phone.color) == ("256 GB", "black")
+
+case = parse("Case for Apple iPhone 15 Pro")
+assert case.category == "accessory"
+assert case.compatible_with == phone.model
+assert case.brand is None
+
+pc = parse("ASUS TUF Gaming 15.6 FHD Ryzen 7 7735HS 16GB DDR5 SSD 1TB RTX 4060 8GB")
+assert (pc.ram, pc.storage, pc.vram) == ("16 GB", "1000 GB", "8 GB")
+assert pc.get("gpu") == "RTX 4060"
+assert pc.get("diagonal") == "15.6 in"
+```
+
+`normalize(text)` standardizes whitespace, selected brand spellings, colors,
+model suffixes and units. Keyboard layout corrections require an exact vocabulary
+match. Display units are preserved where possible. For example, `0,5 литра`
+becomes `0.5 L` and `parse("0,5 литра").get("volume")` returns `"500 ml"`.
+
+`parse(text)` returns an immutable `Product`. It keeps `original`, `normalized`,
+`category`, `brand`, `model`, `series`, `compatible_with` and a tuple of `specs`.
+Each spec quotes the **normalized** title. Use `extract(text)` for evidence in
+the original input. The comparison APIs still operate on their supplied inputs.
+
+Use `get(field)` for one exact value. Missing fields, conflicting values and
+constraints such as `at least 128 GB` return `None`. Inspect `specs` for the
+individual values and operators or serialize everything with `to_dict()`.
+The built-in vocabulary focuses on phones, cases and computer hardware.
+Inferred brands and categories are hints. Unknown brands and ambiguous memory
+labels may need catalog-specific review. All rules run offline.
 
 ## Compare product cards
 
@@ -251,26 +293,43 @@ automatically discarding results.
 ```console
 speceq compare "6 x 500 ml" "3 x 1 L"
 speceq products "SSD 1 TB" "HDD 1 TB"
+speceq normalize "Айфон15про 256гб"
+speceq parse "Samsung Galaxy S24 8/256 GB"
 speceq batch examples/pairs.csv
 ```
 
-The first two commands print JSON. Batch mode reads UTF-8 CSV with a header
+`normalize` prints plain text. `parse`, `compare` and `products` print JSON.
+Batch mode reads UTF-8 CSV with a header
 containing `query,title` and streams one JSON object per row with the CSV line
 number. A conflict is a valid result. Input errors exit with code 2.
 Earlier rows may already have been written when a malformed row is encountered.
 
 ## Roadmap
 
-The current version is **0.3.0** (alpha). Versions below track engineering milestones.
+Versions track engineering milestones. The core stays usable offline without model downloads.
 
 | Milestone | Status | Goal and completion criteria |
 | --- | --- | --- |
 | 0.1 · Core | Implemented | Explain match, conflict and unknown outcomes through Python, CLI and CSV. Run 39 ordered catalog rules. |
 | 0.2 · Search requirements | Implemented | Recognize ranges, limits, alternatives, accessory models, exclusions, colors, materials, condition, selected shoe sizes and terms in five languages. |
 | 0.3 · Catalog comparison | Implemented | Compare two titles symmetrically. Support optional pandas and Polars integrations with missing-value, order and index tests. |
-| 0.4 · Custom rules | Next | Register a field, units and tolerance without editing built-in rules. Report invalid configuration by field. |
-| 0.5 · Training data | Planned | Generate reproducible hard negatives, record the changed field and verify the resulting conflict. |
+| 0.4 · Parsing and normalization | In development | Ship Python and CLI support for title cleanup, structured fields, memory roles and evidence. Test repeated normalization and ambiguous inputs. |
+| 0.5 · Product relationships | Next | Distinguish identical items, variants, accessories and unrelated items. Keep uncertain pairs explicit. |
+| 0.6 · Custom rules and policies | Planned | Register fields, aliases, units and tolerances. Validate configurations and explain which policy produced a decision. |
+| 0.7 · Dataset audit and generation | Planned | Flag suspect labels and generate reproducible hard negatives with a verified field change. |
+| 0.8 · Search filtering and reranking | Planned | Filter or reorder candidates by explicit constraints. Measure relevant items lost and preserve input order on ties. |
+| 0.9 · Performance | Planned | Publish reproducible latency, memory and throughput results for individual titles and batches. |
 | 1.0 · Stable release | Planned | Publish a 5,000-pair independent benchmark with held-out families, per-category precision, recall, F1, unknown rate and throughput. Ship a demo, versioned docs and a verified PyPI package. |
+
+### Longer-term directions
+
+| Target | Question to validate |
+| --- | --- |
+| 1.1 · Domain extensions | Can independently installed rule packs handle specialist categories such as tires and footwear? |
+| 1.2 · Catalog quality | Can we flag missing fields, impossible values and disagreements between titles and structured data? |
+| 1.3 · Compatibility | Does a specific accessory or replacement part fit the target device under documented rules? |
+| 1.4 · Multilingual knowledge base | Can contributors maintain versioned aliases, translations and regional units with per-language tests? |
+| 2.0 · Optional machine learning | Can a small CPU classifier resolve unknown categories or relationships on held-out families while preserving explicit conflicts? Measure accuracy, coverage, latency and memory against rules alone. |
 
 ### Validation before 1.0
 

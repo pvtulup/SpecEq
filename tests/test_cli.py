@@ -15,6 +15,19 @@ def cli(*args):
     )
 
 
+def test_title_commands():
+    title = "Айфон15про 256гб"
+    clean = cli("normalize", title)
+    assert clean.returncode == 0
+    assert clean.stdout.strip() == "iPhone 15 Pro 256 GB"
+    parsed = cli("parse", title)
+    assert parsed.returncode == 0
+    data = json.loads(parsed.stdout)
+    assert data["original"] == title
+    assert data["normalized"] == clean.stdout.strip()
+    assert data["attributes"]["storage"] == "256 GB"
+
+
 def test_pair():
     result = cli("compare", "чай 1 кг", "чай 500 г")
     assert result.returncode == 0
