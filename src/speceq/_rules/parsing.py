@@ -81,14 +81,15 @@ _PARSE_CACHE_MAX_TEXT_LENGTH = _bounded_env_int(
 _T = TypeVar("_T")
 
 
-_EVALUATION_CACHE: ContextVar[dict[tuple[str, str], object] | None] = ContextVar(
+Features = dict[tuple[object, str], object]
+_EVALUATION_CACHE: ContextVar[Features | None] = ContextVar(
     "speceq_evaluation_cache",
     default=None,
 )
 
 
 def _memoized_for_evaluation(
-    namespace: str,
+    namespace: object,
     text: str,
     factory: Callable[[str], _T],
 ) -> _T:
@@ -127,20 +128,34 @@ class Parsed:
 
 
 def _norm_text(text: str) -> str:
+    return _memoized_for_evaluation("normalized", text, _normalize)
+
+
+def _normalize(text: str) -> str:
     s = str(text).lower().replace("ё", "е").translate(_DASHES)
     s = s.replace("\u2063", " ").replace("\u00a0", " ")
-    s = re.sub(r"\b(?:пл[еэ]йстейшн|playstatio)(?=\s*5\b)", "playstation", s)
-    s = re.sub(r"\b(20\d{2})[,;]\s*(\d{2})(?=\s*(?:\"|дюйм|inch))", r"\1 \2", s)
-    s = re.sub(r"(?<![\dxх])(\d{1,3})\s+(\d{3})(?=\s*(?:г|гр|g)\b)", r"\1\2", s)
-    s = re.sub(r"(?<!\d)(\d)\s+(\d{2})(?=\s*(?:л|l)\b)", r"\1.\2", s)
-    s = re.sub(r"(?<!\d)(\d)\s+(\d)(?=\s*(?:v|в)\b)", r"\1.\2", s)
-    s = re.sub(r"(?<!\d)(1[1-8])\s+(\d)(?=\s*(?:\"|дюйм|inch))", r"\1.\2", s)
-    s = re.sub(r"(?<=\d)\s*[xх]\s*(?=\d)", "x", s)
-    s = re.sub(r"(?<=\d)\s*/\s*(?=\d)", "/", s)
-    s = re.sub(r"(?<=\d)\s*\+\s*(?=\d)", "+", s)
-    s = re.sub(r"(?<=[a-zа-я])\s*-\s*(?=\d)", "-", s)
-    s = re.sub(r"(?<=\d)\s*-\s*(?=[a-zа-я])", "-", s)
-    s = re.sub(r"(?<=[a-zа-я0-9])\s*-\s*(?=(?:версия|version|edition)\b)", " ", s)
+    if "пл" in s or "playstatio" in s:
+        s = re.sub(r"\b(?:пл[еэ]йстейшн|playstatio)(?=\s*5\b)", "playstation", s)
+    if "20" in s and ("," in s or ";" in s):
+        s = re.sub(r"\b(20\d{2})[,;]\s*(\d{2})(?=\s*(?:\"|дюйм|inch))", r"\1 \2", s)
+    if "г" in s or "g" in s:
+        s = re.sub(r"(?<![\dxх])(\d{1,3})\s+(\d{3})(?=\s*(?:г|гр|g)\b)", r"\1\2", s)
+    if "л" in s or "l" in s:
+        s = re.sub(r"(?<!\d)(\d)\s+(\d{2})(?=\s*(?:л|l)\b)", r"\1.\2", s)
+    if "v" in s or "в" in s:
+        s = re.sub(r"(?<!\d)(\d)\s+(\d)(?=\s*(?:v|в)\b)", r"\1.\2", s)
+    if '"' in s or "дюйм" in s or "inch" in s:
+        s = re.sub(r"(?<!\d)(1[1-8])\s+(\d)(?=\s*(?:\"|дюйм|inch))", r"\1.\2", s)
+    if "x" in s or "х" in s:
+        s = re.sub(r"(?<=\d)\s*[xх]\s*(?=\d)", "x", s)
+    if "/" in s:
+        s = re.sub(r"(?<=\d)\s*/\s*(?=\d)", "/", s)
+    if "+" in s:
+        s = re.sub(r"(?<=\d)\s*\+\s*(?=\d)", "+", s)
+    if "-" in s:
+        s = re.sub(r"(?<=[a-zа-я])\s*-\s*(?=\d)", "-", s)
+        s = re.sub(r"(?<=\d)\s*-\s*(?=[a-zа-я])", "-", s)
+        s = re.sub(r"(?<=[a-zа-я0-9])\s*-\s*(?=(?:версия|version|edition)\b)", " ", s)
     if "масло" in s:
         s = re.sub(
             r"\b(0|5|10|15|20|25)\s*[wв]\s*-?\s*(8|12|16|20|30|40|50|60)(?!\d)", r"\1w-\2", s

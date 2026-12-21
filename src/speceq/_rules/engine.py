@@ -33,6 +33,7 @@ from .measurements import (
 )
 from .parsing import (
     _EVALUATION_CACHE,
+    Features,
     Parsed,
     _parse_query_cached,
     _parse_title_cached,
@@ -142,7 +143,12 @@ def _evaluate(q: Parsed, t: Parsed, diagnostics: Diagnostics | None = None) -> s
 
 
 def first_conflict_rule(
-    query: str, title: str, diagnostics: Diagnostics | None = None, *, products: bool = False
+    query: str,
+    title: str,
+    diagnostics: Diagnostics | None = None,
+    *,
+    products: bool = False,
+    query_features: Features | None = None,
 ) -> str | None:
     """Return the first triggered rule name, or None."""
     if not query or not title:
@@ -151,10 +157,16 @@ def first_conflict_rule(
         # Both inputs are catalog titles. The caller shares one evaluation
         # cache across the forward and reverse checks.
         return _evaluate(_parse_title_cached(query), _parse_title_cached(title), diagnostics)
-    token = _EVALUATION_CACHE.set({})
+    # Keep only features of the current normalized query across batch rows.
+    # Masking (e.g. tolerance) can change the query between candidates.
+    q = _parse_query_cached(str(query))
+    features = query_features.copy() if query_features else {}
+    token = _EVALUATION_CACHE.set(features)
     try:
-        return _evaluate(
-            _parse_query_cached(str(query)), _parse_title_cached(str(title)), diagnostics
-        )
+        result = _evaluate(q, _parse_title_cached(str(title)), diagnostics)
+        if query_features is not None:
+            query_features.clear()
+            query_features.update({k: v for k, v in features.items() if k[1] == q.text})
+        return result
     finally:
         _EVALUATION_CACHE.reset(token)

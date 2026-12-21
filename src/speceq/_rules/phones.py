@@ -5,6 +5,8 @@ from .parsing import Parsed, _memoized_for_evaluation
 
 
 def _phone_iphone_uncached(text: str) -> tuple[str, str, tuple[str, ...]] | None:
+    if "phone" not in text:
+        return None
     if re.search(r"\biphone\s+duo\b", text, re.I):
         return ("iphone", "duo", ())
     m = re.search(r"\biphone\s*([0-9]{1,2})([eе])\b", text, re.I)
@@ -53,16 +55,19 @@ def _phone_iphone(text: str) -> tuple[str, str, tuple[str, ...]] | None:
 
 
 def _phone_galaxy_uncached(text: str) -> tuple[str, str, tuple[str, ...]] | None:
-    text = re.sub(r"\bsansuang\b", "samsung", text, flags=re.I)
+    if "uang" in text:
+        text = re.sub(r"\bsansuang\b", "samsung", text, flags=re.I)
+    if "galaxy" not in text and "samsung" not in text:
+        return None
     if "buds" in text or re.search(r"\btab\b", text):
         return None
     flip = re.search(r"\bgalaxy\b.{0,20}?\bz\s+f(?:li|il)p\s*(\d+)\s*(fe)?\b", text, re.I)
-    if flip and ("galaxy" in text or "samsung" in text):
+    if flip:
         return ("galaxy", f"zflip{flip.group(1)}", tuple(x for x in (flip.group(2),) if x))
     explicit = re.search(
         r"\bgalaxy\b.{0,18}?\b([asm]\s*-?\s*\d{2})(?:\s*(fe|ultra|plus|\+))?", text, re.I
     )
-    if explicit and ("galaxy" in text or "samsung" in text):
+    if explicit:
         model = re.sub(r"[^a-z0-9]", "", explicit.group(1).lower())
         suffixes = []
         if explicit.group(2):
@@ -71,10 +76,10 @@ def _phone_galaxy_uncached(text: str) -> tuple[str, str, tuple[str, ...]] | None
             )
         return ("galaxy", model, tuple(sorted(set(suffixes))))
     combined = re.search(r"\b([asm]\d{2})(fe|ultra|plus)\b", text, re.I)
-    if combined and ("galaxy" in text or "samsung" in text):
+    if combined:
         return ("galaxy", combined.group(1).lower(), (combined.group(2).lower(),))
     m = re.search(r"\b(?:galaxy\s*)?([asm]\s*-?\s*\d{2})(?:\s*(fe|ultra|plus|\+))?", text, re.I)
-    if not m or ("galaxy" not in text and "samsung" not in text):
+    if not m:
         return None
     model = re.sub(r"[^a-z0-9]", "", m.group(1).lower())
     suffixes = []

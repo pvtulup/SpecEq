@@ -13,6 +13,7 @@ from ._constraints import constraint_status
 from ._policy import Policy, Tolerance
 from ._quantities import BUILTIN, UnitTable, extract_quantities, phone_memory
 from ._rules.engine import Diagnostics, first_conflict_rule
+from ._rules.parsing import Features, _memoized_for_evaluation
 from ._spec import Spec, Status
 
 
@@ -86,7 +87,11 @@ def extract(text: str) -> tuple[Spec, ...]:
 
 
 def _extract(text: str, table: UnitTable) -> tuple[Spec, ...]:
-    return extract_quantities(text, table) + tuple(attributes(text))
+    # In product comparisons the raw title and its normalized form often
+    # coincide. Share immutable specs only for the same unit table and text.
+    return _memoized_for_evaluation(
+        table, text, lambda raw: extract_quantities(raw, table) + tuple(attributes(raw))
+    )
 
 
 def _group(specs: tuple[Spec, ...]) -> dict[str, list[Spec]]:
@@ -146,6 +151,7 @@ def _compare(
     *,
     policy: Policy,
     candidate: dict[str, list[Spec]] | None = None,
+    query_features: Features | None = None,
 ) -> Result:
     symmetric = candidate is not None
     if candidate is None:
@@ -222,7 +228,11 @@ def _compare(
             return raw.strip()
 
         rule = first_conflict_rule(
-            context(text, query), context(title, candidate), diagnostics, products=symmetric
+            context(text, query),
+            context(title, candidate),
+            diagnostics,
+            products=symmetric,
+            query_features=query_features,
         )
         if (
             rule == "measure"
@@ -293,10 +303,13 @@ def _compare_many(
     if isinstance(titles, str):
         raise TypeError("titles must be an iterable of strings, not a string")
     parsed = _comparison_fields(query, policy)
+    query_features: Features = {}
 
     @lru_cache(maxsize=256)
     def evaluate(title: str) -> Result:
-        return _compare(query, parsed, title, diagnostics, policy=policy)
+        return _compare(
+            query, parsed, title, diagnostics, policy=policy, query_features=query_features
+        )
 
     for title in titles:
         yield evaluate(title)

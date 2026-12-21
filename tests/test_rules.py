@@ -82,3 +82,45 @@ def test_thread_isolation():
     expected = list(map(evaluate, queries))
     with ThreadPoolExecutor(max_workers=4) as pool:
         assert list(pool.map(evaluate, queries)) == expected
+
+
+def test_batch_only_reuses_query_features(monkeypatch):
+    from speceq._rules import semantic
+    from speceq._rules.parsing import _EVALUATION_CACHE
+
+    seen = []
+    original = semantic._semantic_query_context_uncached
+
+    def track(query):
+        seen.append(query.text)
+        return original(query)
+
+    monkeypatch.setattr(semantic, "_semantic_query_context_uncached", track)
+    for _ in range(2):
+        stream = compare_many("DDR4", ["DDR4 memory", "DDR5", "DDR3"])
+        assert next(stream).has_conflict is False
+        assert _EVALUATION_CACHE.get() is None
+        assert all(r.has_conflict for r in stream)
+    assert seen == ["ddr4", "ddr4"]
+
+
+def test_batch_masked_query_and_distinct_candidates():
+    query = "Monitor 23.8 inch DDR4"
+    titles = ["Monitor 24 inch DDR5", "Monitor DDR4", "23.8 inch DDR5", "24 inch DDR4"]
+    opts = {"tolerance": {"diagonal": 0.2}}
+    assert list(compare_many(query, titles, **opts)) == [compare(query, t, **opts) for t in titles]
+
+
+def test_series_prefilter_preserves_unicode_and_overlapping_rules():
+    from speceq._rules.series import _series_sig
+
+    assert _series_sig("aırpods pro 2") == _series_sig("airpods pro 2") != []
+    assert _series_sig("ſpeedway 4") == _series_sig("speedway 4") != []
+    names = [name for name, _ in _series_sig("redmi watch 3 lite")]
+    assert names == ["watch", "redmi_watch"]
+
+
+def test_phone_prefilter_keeps_case_insensitive_alias():
+    from speceq._rules.phones import _phone_galaxy
+
+    assert _phone_galaxy("ſansuang s23") == ("galaxy", "s23", ())

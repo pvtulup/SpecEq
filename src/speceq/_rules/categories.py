@@ -93,15 +93,19 @@ def _count_conflict(q: Parsed, t: Parsed) -> bool:
         and not counts(t.text, r"пак\w*|шт|штук")
     ):
         return True
-    for unit in (
-        r"предм\w*",
-        r"перс\w*",
-        r"капсул\w*",
-        r"лезви\w*",
-        r"рулон\w*",
-        r"табл\w*",
-        r"ящик\w*",
+    folded = q.text.casefold()
+    for stem in (
+        "предм",
+        "перс",
+        "капсул",
+        "лезви",
+        "рулон",
+        "табл",
+        "ящик",
     ):
+        if stem not in folded:
+            continue
+        unit = stem + r"\w*"
         qv = counts(q.text, unit)
         if unit == r"капсул\w*":
             qv = [
