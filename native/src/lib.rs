@@ -1,0 +1,38 @@
+use pyo3::exceptions::PyValueError;
+use pyo3::prelude::*;
+use regex::{RegexSet, RegexSetBuilder};
+
+#[pyclass(frozen)]
+struct PatternSet(RegexSet);
+
+#[pymethods]
+impl PatternSet {
+    #[new]
+    fn new(patterns: Vec<String>) -> PyResult<Self> {
+        // Below U+0530 only ASCII decimal digits occur. Avoid expanding
+        // Unicode digit classes in every repeated model-number expression.
+        RegexSetBuilder::new(patterns.iter().map(|p| p.replace(r"\d", "[0-9]")))
+            .case_insensitive(true)
+            .build()
+            .map(Self)
+            .map_err(|e| PyValueError::new_err(e.to_string()))
+    }
+
+    fn matches(&self, text: &str) -> Vec<usize> {
+        // Python re.I treats dotted and dotless I differently from Rust;
+        // Python also accepts four additional whitespace controls. Defer
+        // rare scripts to Python to avoid Unicode-version differences.
+        if text.chars().any(|c| {
+            matches!(c, 'İ' | 'ı' | '\u{1c}'..='\u{1f}')
+                || (c > '\u{052f}' && !('\u{2000}'..='\u{206f}').contains(&c))
+        }) {
+            return (0..self.0.len()).collect();
+        }
+        self.0.matches(text).into_iter().collect()
+    }
+}
+
+#[pymodule]
+fn speceq_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PatternSet>()
+}

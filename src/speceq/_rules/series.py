@@ -1,6 +1,8 @@
 import re
+from collections.abc import Callable
 from functools import lru_cache
 
+from .._native import prefilter
 from .parsing import _CYR_TO_LAT_IN_CODES, Parsed, _memoized_for_evaluation, _to_float
 from .phones import _IMPLICIT_MODEL_VARIANTS
 
@@ -129,13 +131,22 @@ def _series_patterns() -> tuple[tuple[str, str, re.Pattern[str]], ...]:
     )
 
 
+@lru_cache(maxsize=1)
+def _series_filter() -> Callable[[str], list[int]] | None:
+    return prefilter(prefix or rx.pattern for _, prefix, rx in _series_patterns())
+
+
 def _series_sig_uncached(text: str) -> list[tuple[str, tuple[str, ...]]]:
-    # Inputs are normalized lowercase. Preserve re.I's special Unicode matches.
-    folded = text.casefold().replace("ı", "i")
+    patterns = _series_patterns()
+    candidates = _series_filter()
+    if candidates is None:
+        # Preserve re.I's special Unicode matches in the literal prefix check.
+        folded = text.casefold().replace("ı", "i")
+        selected = (row for row in patterns if not row[1] or row[1] in folded)
+    else:
+        selected = (patterns[i] for i in candidates(text))
     sigs: list[tuple[str, tuple[str, ...]]] = []
-    for name, prefix, pattern in _series_patterns():
-        if prefix and prefix not in folded:
-            continue
+    for name, _, pattern in selected:
         for m in pattern.finditer(text):
             vals = tuple(g or "" for g in m.groups())
             if name == "bambu_printer":

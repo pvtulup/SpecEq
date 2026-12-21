@@ -1,0 +1,14 @@
+[package]
+name = "speceq-native"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[lib]
+name = "speceq_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.27", features = ["abi3-py310", "extension-module", "generate-import-lib"] }
+regex = "1"

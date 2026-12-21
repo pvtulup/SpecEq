@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from ._attributes import _DEVICE
 from ._attributes import _PATTERNS as _ATTRIBUTE_PATTERNS
 from ._identifiers import _CODE, identifiers
+from ._native import prefilter
 from ._policy import Policy, Tolerance, build_units
 from ._quantities import UnitTable, phone_memory
 from ._rules.brands import _extract_brands
@@ -33,6 +34,16 @@ _CATEGORIES = {
     "headphones": r"headphones|наушники",
 }
 _PATTERNS = {k: re.compile(rf"\b(?:{v})\b", re.I) for k, v in _CATEGORIES.items()}
+_CATEGORY_ITEMS = tuple(_PATTERNS.items())
+_category_filter = prefilter(_CATEGORIES.values())
+
+
+def _category_patterns(text: str) -> Iterable[tuple[str, re.Pattern[str]]]:
+    if _category_filter is None:
+        return _CATEGORY_ITEMS
+    return (_CATEGORY_ITEMS[i] for i in _category_filter(text))
+
+
 _SSD_MODEL = re.compile(
     r"\b(?:[89]\d0(?:\s*(?:pro|evo(?:\s*plus)?|qvo))?|sn\d{3,4}x?)\b(?!\s*(?:gb|гб|tb|тб|mb/s|мб/с))",
     re.I,
@@ -291,7 +302,7 @@ def _parse(text: str, parser: Parser) -> Product:
         _FOR.split(text, maxsplit=1)[0] if accessory else text
     )
     accessory = accessory or "accessory" in custom_categories
-    categories = {k for k, v in _PATTERNS.items() if v.search(title)}
+    categories = {k for k, v in _category_patterns(title) if v.search(title)}
     category: str | None
     category_alias = _unique(custom_categories)
     if category_alias in _PATTERNS:

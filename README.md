@@ -505,6 +505,24 @@ installed. Optionally add `--csv pairs.csv` for a UTF-8 file with `query,title`
 columns. The script reports the first pass after clearing parse caches and
 the median of five subsequent passes, excluding CSV loading.
 
+### Optional Rust acceleration
+
+The development checkout can use a separate PyO3 extension for series, category
+and attribute detection. Rust scans for candidates in bulk. Python verifies
+each match in rule order and preserves the original evidence. The extension
+adds startup time and memory, so benchmark it on your own catalog.
+
+To build from the repository root with a stable Rust toolchain and a linker, run
+
+```bash
+python -m pip install . ./native
+python benchmarks/throughput.py
+```
+
+Set `SPECEQ_DISABLE_NATIVE=1` before starting Python to compare the same
+installation in pure Python mode. The standard package works without a
+compiler. The extension is currently available only from source.
+
 ## Decision rules
 
 - `match` means every extracted query field has one matching value in the title.

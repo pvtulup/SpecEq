@@ -3,6 +3,7 @@
 import re
 from collections.abc import Iterator
 
+from ._native import prefilter
 from ._spec import Spec, Status
 
 _TERMS = {
@@ -61,10 +62,22 @@ _ANY_ATTRIBUTE = re.compile(
 )
 
 
+_GROUPS = (*_PATTERNS.items(), ("shoe_size", _SIZE))
+_candidates = prefilter(["|".join(terms.values()) for terms in _TERMS.values()] + [_SIZE.pattern])
+
+
 def attributes(text: str) -> Iterator[Spec]:
-    if not _ANY_ATTRIBUTE.search(text):
-        return
-    for attr, pattern in _PATTERNS.items():
+    if _candidates is None:
+        if not _ANY_ATTRIBUTE.search(text):
+            return
+        groups = _GROUPS
+    else:
+        groups = tuple(_GROUPS[i] for i in _candidates(text))
+    for attr, pattern in groups:
+        if attr == "shoe_size":
+            for m in pattern.finditer(text):
+                yield Spec("shoe_size", m[2].replace(",", "."), m[1].upper(), m[0])
+            continue
         for m in pattern.finditer(text):
             value = tuple(_TERMS[attr])[int(str(m.lastgroup)[1:])]
             if value == "new" and re.match(r"\s+balance\b", text[m.end() :], re.I):
@@ -79,10 +92,8 @@ def attributes(text: str) -> Iterator[Spec]:
             if attr == "accessory" and not _DEVICE.search(text):
                 continue
             yield Spec(attr, value, "", m[0])
-    if _PATTERNS["accessory"].search(text):
-        yield from device_specs(text)
-    for m in _SIZE.finditer(text):
-        yield Spec("shoe_size", m[2].replace(",", "."), m[1].upper(), m[0])
+        if attr == "accessory" and pattern.search(text):
+            yield from device_specs(text)
 
 
 def device_specs(text: str) -> Iterator[Spec]:

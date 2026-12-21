@@ -13,7 +13,15 @@ from ._rules.parsing import _EVALUATION_CACHE, _norm_text
 from ._rules.series import _series_sig
 from ._spec import Spec
 from .core import Check, Result, _compare, _comparison_fields, _result
-from .parsing import _MULTI_TARGET, _PATTERNS, _SSD_MODEL, Parser, Product, _default, _split_bundle
+from .parsing import (
+    _MULTI_TARGET,
+    _SSD_MODEL,
+    Parser,
+    Product,
+    _category_patterns,
+    _default,
+    _split_bundle,
+)
 
 Relation = Literal[
     "same", "variant", "related", "accessory", "bundle", "incompatible", "unrelated", "unknown"
@@ -170,7 +178,9 @@ def _fields(text: str, policy: Policy, parser: Parser) -> dict[str, list[Spec]]:
             for name, parts in sigs
         ]
     categories = [
-        Spec("category", name, "", m[0]) for name, rx in _PATTERNS.items() if (m := rx.search(text))
+        Spec("category", name, "", m[0])
+        for name, rx in _category_patterns(text)
+        if (m := rx.search(text))
     ]
     if devices and "accessory" not in fields:
         categories = [Spec("category", "phone", "", devices[0].source)]
