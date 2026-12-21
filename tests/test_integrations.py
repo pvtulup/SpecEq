@@ -51,6 +51,7 @@ def test_product_schema(lib):
     out = compare_product_dataframe(frame)
     assert list(out["relation"]) == ["unknown", "variant"]
     assert list(out["differences"]) == ["", "color"]
+    assert list(out["relation_reason"]) == ["Missing input.", "Same model, different color."]
     with pytest.raises(ValueError, match="relation"):
         compare_product_dataframe(out)
     empty = compare_product_dataframe(lib.DataFrame({"left": [], "right": []}))

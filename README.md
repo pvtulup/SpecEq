@@ -170,7 +170,7 @@ recognized specifications agree, not a guarantee of identical SKUs.
 ### Product relationships
 
 In the **0.5 development version**, `compare_products()` returns a
-`ProductResult` with the usual specification checks and two additional fields.
+`ProductResult` with the usual specification checks and three additional fields.
 Install from the checkout with `python -m pip install -e .` to try it.
 
 ```python
@@ -179,6 +179,7 @@ from speceq import compare_products
 pair = compare_products("iPhone 15 128GB", "iPhone 15 256GB")
 assert pair.has_conflict
 assert pair.relation == "variant"
+assert pair.relation_reason == "Same model, different storage."
 assert pair.differences == ["storage"]
 
 pair = compare_products("SSD 1 TB", "SSD 1000 GB")
@@ -187,7 +188,8 @@ assert pair.relation == "unknown"
 ```
 
 `status` describes specification agreement. `relation` estimates how the
-listings are connected. Both are symmetric. `differences` lists the names
+listings are connected. Both are symmetric. `relation_reason` explains the
+decision in English. Use `relation` for branching. `differences` lists the names
 of confirmed conflicting checks in sorted order. Missing fields are excluded.
 The same values are included in `to_dict()` and `speceq products` JSON.
 
@@ -205,6 +207,39 @@ These are rule-based suggestions for review. Model recognition covers selected
 phones and computer hardware. SKU candidates can be manufacturer codes shared
 by different listings. Accessory checks compare model names only and cannot
 verify physical fit. Two cases for the same phone can be different products.
+
+#### Identifier priority
+
+The strongest identifier present on both sides takes priority for identity.
+
+1. **GTIN** includes EAN and UPC. Use a labeled, uninterrupted number.
+   SpecEq checks the length and [GS1 check digit](https://ref.gs1.org/standards/genspecs/10.0.0/#page=410)
+   and compares 14-digit representations. This does not verify registration.
+2. **MPN** includes `P/N`, `Part No.` and `Part Number`. Letter case is ignored.
+3. **SKU** includes `артикул` and `арт.`. Case and leading zeros matter.
+   Only use SKU matches within a shared catalog namespace.
+
+Codes must contain a digit. Invalid barcodes are ignored. Multiple distinct
+codes at the deciding level give `unknown`. A weaker code cannot override a
+disagreement. Different codes can still describe variants of one model.
+Matching GTIN or MPN with conflicting product details gives `unknown` for review.
+An accessory and its target are checked separately before identity matching.
+
+```python
+from speceq import compare_products
+
+pair = compare_products("EAN 4006381333931 SKU 01", "GTIN 04006381333931 SKU 02")
+assert pair.relation == "same"
+assert pair.relation_reason == "Matching GTIN."
+
+pair = compare_products("MPN AB-12 128GB", "P/N ab-12 256GB")
+assert pair.relation == "unknown"
+assert pair.relation_reason == "Matching MPN conflicts with storage."
+```
+
+Only the relationship calculation separates labeled codes from the titles.
+The original specification checks still see the full input, so `status` and
+`differences` can reflect code differences even when a stronger identifier matches.
 
 ## Pandas and Polars
 
@@ -245,7 +280,7 @@ assert out["spec_relation"].to_list() == ["unrelated", "same"]
 ```
 
 Both adapters add `status`, `is_match`, `has_conflict`, `is_unknown` and
-`reason`. Starting in 0.5, product comparisons also add `relation` and
+`reason`. Starting in 0.5, product comparisons also add `relation`, `relation_reason` and
 `differences` (comma-separated names, empty for no conflicts).
 Reasons list conflicting or unresolved fields, or
 `insufficient_evidence` when nothing was recognized. Matches have a null reason.
@@ -395,7 +430,7 @@ Versions track engineering milestones. The core stays usable offline without mod
 | 0.2 · Search requirements | Implemented | Recognize ranges, limits, alternatives, accessory models, exclusions, colors, materials, condition, selected shoe sizes and terms in five languages. |
 | 0.3 · Catalog comparison | Implemented | Compare two titles symmetrically. Support optional pandas and Polars integrations with missing-value, order and index tests. |
 | 0.4 · Parsing and normalization | Implemented | Parse titles, memory roles and candidate SKUs. Support local dictionaries and streaming batches. Test repeated normalization and ambiguous inputs. |
-| 0.5 · Product relationships | In development | Infer seven symmetric relationships and report confirmed differences in Python, CLI and DataFrames. Review ambiguous models and accessory targets. |
+| 0.5 · Product relationships | In development | Explain seven symmetric relationships, prioritize identifiers and report confirmed differences in Python, CLI and DataFrames. Review ambiguous models and accessory targets. |
 | 0.6 · Custom rules and policies | Planned | Register fields, aliases, units and tolerances. Validate configurations and explain which policy produced a decision. |
 | 0.7 · Dataset audit and generation | Planned | Flag suspect labels and generate reproducible hard negatives with a verified field change. |
 | 0.8 · Search filtering and reranking | Planned | Filter or reorder candidates by explicit constraints. Measure relevant items lost and preserve input order on ties. |

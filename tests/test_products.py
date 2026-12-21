@@ -61,4 +61,5 @@ def test_products_cli():
     )
     assert json.loads(out)["has_conflict"] is True
     assert json.loads(out)["relation"] == "unrelated"
+    assert json.loads(out)["relation_reason"] == "Different product categories."
     assert json.loads(out)["differences"] == ["category"]

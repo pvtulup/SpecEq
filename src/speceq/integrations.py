@@ -24,7 +24,7 @@ def _rows(
             or not left.strip()
             or not right.strip()
         ):
-            extra = ("unknown", "") if evaluate is compare_products else ()
+            extra = ("unknown", "", "Missing input.") if evaluate is compare_products else ()
             yield "unknown", False, False, True, "missing_input", *extra
             continue
         result = cached(left, right)
@@ -33,7 +33,7 @@ def _rows(
             fields = [c.attribute for c in result.checks if c.status == result.status]
             reason = ",".join(fields) or "insufficient_evidence"
         extra = (
-            (result.relation, ",".join(result.differences))
+            (result.relation, ",".join(result.differences), result.relation_reason)
             if isinstance(result, ProductResult)
             else ()
         )
@@ -49,7 +49,9 @@ def _append(df: _Frame, left: str, right: str, prefix: str, evaluate: _Compare) 
     else:
         raise TypeError("expected an eager pandas or polars DataFrame")
     frame: Any = df
-    additional = ("relation", "differences") if evaluate is compare_products else ()
+    additional = (
+        ("relation", "differences", "relation_reason") if evaluate is compare_products else ()
+    )
     names = [prefix + field for field in (*_OUTPUT, *additional)]
     columns = list(frame.columns)
     for key in (left, right):

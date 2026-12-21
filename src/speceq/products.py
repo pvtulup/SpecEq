@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from ._attributes import device_specs
+from ._identifiers import identifiers
 from ._rules.brands import _extract_brands
 from ._rules.parsing import _norm_text
 from ._rules.series import _series_sig
@@ -22,6 +23,7 @@ class ProductResult(Result):
     """Specification checks plus a symmetric prediction about the two listings."""
 
     relation: Relation
+    relation_reason: str = ""
 
     @property
     def differences(self) -> list[str]:
@@ -29,7 +31,12 @@ class ProductResult(Result):
         return [check.attribute for check in self.conflicts]
 
     def to_dict(self) -> dict[str, object]:
-        return {**super().to_dict(), "relation": self.relation, "differences": self.differences}
+        return {
+            **super().to_dict(),
+            "relation": self.relation,
+            "relation_reason": self.relation_reason,
+            "differences": self.differences,
+        }
 
 
 _VARIANT_FIELDS = {"color", "storage", "ram", "vram", "material", "shoe_size"}
@@ -47,50 +54,81 @@ def _family(model: str) -> str:
     return re.split(r"\d", _key(model), maxsplit=1)[0]
 
 
-def _relation(a: Product, b: Product, result: Result) -> Relation:
+def _relation(
+    a: Product, b: Product, result: Result, left: dict[str, set[str]], right: dict[str, set[str]]
+) -> tuple[Relation, str]:
     if any(
         p.category in {"phone", "accessory"} and _MULTI_TARGET.search(p.normalized) for p in (a, b)
     ):
-        return "unknown"
-    if "accessory" in (a.category, b.category):
-        if a.category == b.category:
-            # A common target does not identify a particular case or protector.
-            return "unknown"
+        return "unknown", "Multiple possible target models."
+    if (a.category == "accessory") != (b.category == "accessory"):
         accessory, device = (a, b) if a.category == "accessory" else (b, a)
         target = accessory.compatible_with
         if not target or device.category != "phone" or not device.model:
-            return "unknown"
-        return "accessory" if _key(target) == _key(device.model) else "incompatible"
+            return "unknown", "Missing accessory target or device model."
+        if _key(target) == _key(device.model):
+            return "accessory", f"Accessory targets {target}."
+        return "incompatible", f"Accessory targets {target} instead of {device.model}."
 
-    if a.category and b.category and a.category != b.category:
-        return "unrelated"
-    if a.category and b.category and a.brand and b.brand and a.brand != b.brand:
+    # Compare like with like. A weaker identifier cannot overrule a stronger one.
+    kind = ""
+    matched = False
+    for name in ("GTIN", "MPN", "SKU"):
+        if len(left.get(name, ())) > 1 or len(right.get(name, ())) > 1:
+            return "unknown", f"Multiple {name} values in one title."
+        if name in left and name in right:
+            kind, matched = name, left[name] == right[name]
+            break
+
+    model_a, model_b = a.model or a.compatible_with, b.model or b.compatible_with
+    different_model = bool(model_a and model_b and _key(model_a) != _key(model_b))
+    different_brand = bool(a.brand and b.brand and a.brand != b.brand)
+    different_category = bool(a.category and b.category and a.category != b.category)
+    conflicts = {c.attribute for c in result.conflicts}
+    if conflicts == {"measure"} and a.category == "phone" and a.storage and b.storage:
+        conflicts = {k for k in ("ram", "storage") if a.get(k) != b.get(k)} or conflicts
+    if (
+        matched
+        and kind != "SKU"
+        and (conflicts or different_model or different_brand or different_category)
+    ):
+        fields = ", ".join(sorted(conflicts)) or (
+            "model" if different_model else "brand" if different_brand else "category"
+        )
+        return "unknown", f"Matching {kind} conflicts with {fields}."
+    if different_category:
+        return "unrelated", "Different product categories."
+    if different_brand:
+        if not (a.category and b.category):
+            return "unknown", "Different brands without confirmed product categories."
         if {a.brand, b.brand} <= {"Xiaomi", "Redmi", "POCO"}:
-            return "unknown"
-        return "unrelated"
-    consistent = all(c.status == "match" or c.attribute == "identity" for c in result.checks)
+            return "unknown", "Brand and sub-brand may overlap."
+        return "unrelated", "Different brands."
     if any(s.operator != "eq" for p in (a, b) for s in p.specs):
-        return "unknown"
+        return "unknown", "A constraint or alternative leaves the configuration open."
+    if matched and not conflicts and not different_model:
+        return "same", f"Matching {kind}."
+    if a.category == b.category == "accessory":
+        return "unknown", "The target alone cannot identify an accessory."
+    consistent = all(c.status == "match" or c.attribute == "identity" for c in result.checks)
+    if a.model and b.model:
+        if different_model:
+            if a.category == b.category and _family(a.model) == _family(b.model):
+                return "related", "Different models in the same family."
+            return "unknown", "No shared model family established."
+        if conflicts and conflicts <= _VARIANT_FIELDS:
+            return "variant", f"Same model, different {', '.join(sorted(conflicts))}."
+    if kind and not matched:
+        return "unknown", f"Different {kind} values."
     if not a.model or not b.model:
         if a.sku and a.sku == b.sku and not (a.model or b.model) and consistent:
-            return "same"
-        return "unknown"
-    if _key(a.model) != _key(b.model):
-        if a.category == b.category and _family(a.model) == _family(b.model):
-            return "related"
-        return "unknown"
-    conflicts = {c.attribute for c in result.conflicts}
-    if conflicts and conflicts <= _VARIANT_FIELDS:
-        return "variant"
-    # The legacy comparator reports unitless phone pairs as a generic measure.
-    if conflicts == {"measure"} and a.category == "phone" and a.storage and b.storage:
-        if (a.ram, a.storage) != (b.ram, b.storage):
-            return "variant"
+            return "same", "Matching inferred product code."
+        return "unknown", "No shared model or identifier."
     if a.sku and b.sku and a.sku != b.sku:
-        return "unknown"
+        return "unknown", "Different inferred product codes."
     if consistent and all(a.get(k) == b.get(k) for k in _VARIANT_FIELDS):
-        return "same"
-    return "unknown"
+        return "same", "Same model and consistent specifications."
+    return "unknown", "Model matches but specifications are incomplete or inconsistent."
 
 
 def _fields(text: str) -> dict[str, list[Spec]]:
@@ -122,7 +160,7 @@ def _fields(text: str) -> dict[str, list[Spec]]:
     return fields
 
 
-def compare_products(left: str, right: str) -> ProductResult:
+def _compare_fields(left: str, right: str) -> Result:
     """Compare two title strings. Reversing them swaps evidence but preserves status."""
     a, b = _fields(left), _fields(right)
     forward = _compare(left, a, right, candidate=b)
@@ -140,5 +178,14 @@ def compare_products(left: str, right: str) -> ProductResult:
     detail = checks.keys() - {"category", "brand", "color", "condition"}
     if not model and ("category" not in checks or not detail):
         checks["identity"] = Check("identity", "unknown", (), ())
-    result = _result([checks[k] for k in sorted(checks)])
-    return ProductResult(result.status, result.checks, _relation(parse(left), parse(right), result))
+    return _result([checks[k] for k in sorted(checks)])
+
+
+def compare_products(left: str, right: str) -> ProductResult:
+    """Keep original specification evidence and explain the symmetric relationship."""
+    result = _compare_fields(left, right)
+    a, left_ids = identifiers(left)
+    b, right_ids = identifiers(right)
+    evidence = result if (a, b) == (left, right) else _compare_fields(a, b)
+    relation, reason = _relation(parse(a), parse(b), evidence, left_ids, right_ids)
+    return ProductResult(result.status, result.checks, relation, reason)

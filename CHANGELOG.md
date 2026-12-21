@@ -2,6 +2,8 @@
 
 ## 0.5.0 (in development)
 
+- Explain product decisions in `relation_reason` in Python, CLI and product DataFrames. Compare labeled GTIN, MPN and SKU values in priority order.
+
 - Extend `compare_products()` and the products CLI with symmetric relationships and confirmed differences. Existing specification checks and query comparisons are unchanged.
 - Add `relation` and `differences` columns to product comparisons in pandas and Polars. Use `prefix=` if these names already exist.
 
