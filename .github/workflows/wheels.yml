@@ -24,6 +24,8 @@ jobs:
             policy: musllinux_1_2
           - os: windows-latest
             target: x86_64-pc-windows-msvc
+          - os: windows-11-arm
+            target: aarch64-pc-windows-msvc
           - os: macos-latest
             target: universal2-apple-darwin
     steps:
@@ -33,6 +35,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+          architecture: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
+      - if: matrix.os == 'windows-11-arm'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-pc-windows-msvc
+          components: rustfmt
       - run: cargo fmt --manifest-path native/Cargo.toml --check
       - run: python -m pip install "maturin==1.16.0" pytest twine
       - if: runner.os == 'Linux'
@@ -42,7 +50,9 @@ jobs:
           export PATH="$(python -c 'import pathlib, ziglang; print(pathlib.Path(ziglang.__file__).parent)'):$PATH"
           maturin build --locked --release --zig --target ${{ matrix.target }} --compatibility ${{ matrix.policy }} --out dist -i python3.13
       - if: runner.os == 'Windows'
-        run: maturin build --release --locked --out dist -i python
+        run: maturin build --release --locked --out dist -i python --target ${{ matrix.target }}
+      - if: matrix.os == 'windows-11-arm'
+        run: python -c "import sysconfig; assert sysconfig.get_platform() == 'win-arm64'"
       - if: runner.os == 'macOS'
         run: |
           rustup target add x86_64-apple-darwin aarch64-apple-darwin

@@ -9,6 +9,11 @@ on:
         type: boolean
         default: false
 
+      windows_arm64_only:
+        description: Add just the Windows ARM64 wheel to an existing release
+        type: boolean
+        default: false
+
 concurrency:
   group: speceq-pypi
   cancel-in-progress: false
@@ -60,7 +65,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: speceq-*
+          pattern: ${{ inputs.windows_arm64_only && 'speceq-aarch64-pc-windows-msvc' || 'speceq-*' }}
           merge-multiple: true
           path: dist/
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1

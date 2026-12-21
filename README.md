@@ -526,7 +526,7 @@ Standard CPython 3.10–3.14 wheels are built for the following platforms.
 | --- | --- |
 | Linux (glibc 2.28+) | x86-64, ARM64 |
 | Alpine Linux (musl 1.2+) | x86-64, ARM64 |
-| Windows | x86-64 |
+| Windows | x86-64, ARM64 |
 | macOS | Intel, Apple Silicon |
 
 Use a current pip version so Alpine can select the musllinux wheel.
