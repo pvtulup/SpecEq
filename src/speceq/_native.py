@@ -12,6 +12,9 @@ except ImportError:
 
 
 class Plan(Protocol):
+    complete: bool
+    hit: int | None
+
     def resolve(self, checks: tuple[object, ...], query: object, title: object) -> int | None: ...
 
 

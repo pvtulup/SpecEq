@@ -26,6 +26,7 @@ from .categories import (
     _wiper_conflict,
 )
 from .codes import _generic_code_conflict, _known_brand_code_conflict, _shared_context_code_conflict
+from .facts import Tables, available, facts
 from .measurements import (
     _dimension_conflict,
     _diopter_conflict,
@@ -126,7 +127,12 @@ _NAMES = tuple(
 )
 _engine_type = getattr(_backend, "RuleEngine", None)
 engine = (
-    _engine_type(list(_NAMES), _DDR_GENERATION_RX.pattern, list(_WEAR_CONTEXT_STEMS))
+    _engine_type(
+        list(_NAMES),
+        _DDR_GENERATION_RX.pattern,
+        list(_WEAR_CONTEXT_STEMS),
+        *([Tables] if available else []),
+    )
     if _engine_type
     else None
 )
@@ -138,19 +144,29 @@ def _evaluate(
 ) -> str | None:
     """Preserve the pack exception and the first conflict in declaration order."""
     if diagnostics is None:
-        if _same_pack_weight_product(q, t):
-            return None
         plan: Plan | None = None
         if engine is not None:
             # Masks and context-sensitive normalization can change either input.
-            if prepared is not None and prepared[0] == q.text and prepared[1] == t.text:
+            if (
+                prepared is not None
+                and prepared[0] == (q.raw if available else q.text)
+                and prepared[1] == (t.raw if available else t.text)
+            ):
                 plan = prepared[2]
             else:
                 try:
-                    plan = engine.plan(q.text, t.text)
-                except UnicodeEncodeError:
+                    plan = (
+                        engine.evaluate(facts(q), facts(t))
+                        if available
+                        else engine.plan(q.text, t.text)
+                    )
+                except (ValueError, OverflowError):
                     pass
-        if plan is not None:
+        if plan is not None and available and plan.complete:
+            return _NAMES[plan.hit] if plan.hit is not None else None
+        if _same_pack_weight_product(q, t):
+            return None
+        if plan is not None and not available:
             hit = plan.resolve(_CONFLICT_CHECKS, q, t)
             return _NAMES[hit] if hit is not None else None
         for i, check in enumerate(_CONFLICT_CHECKS):
@@ -189,6 +205,17 @@ def first_conflict_rule(
     """Return the first triggered rule name, or None."""
     if not query or not title:
         return None
+    if (
+        available
+        and engine is not None
+        and diagnostics is None
+        and prepared is not None
+        and prepared[0] == query
+        and prepared[1] == title
+        and prepared[2].complete
+    ):
+        hit = prepared[2].hit
+        return _NAMES[hit] if hit is not None else None
     if products:
         # Both inputs are catalog titles. The caller shares one evaluation
         # cache across the forward and reverse checks.

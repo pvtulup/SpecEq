@@ -21,7 +21,15 @@ from ._quantities import (
     phone_memory,
 )
 from ._rules.engine import Diagnostics, engine, first_conflict_rule
-from ._rules.parsing import Features, _memoized_for_evaluation, _norm_text
+from ._rules.facts import available, facts, required_features
+from ._rules.parsing import (
+    Features,
+    Parsed,
+    _memoized_for_evaluation,
+    _norm_text,
+    _parse_query_cached,
+    _parse_title_cached,
+)
 from ._spec import Spec, Status
 
 
@@ -124,10 +132,12 @@ def _ambiguous_storage(text: str, title: str, left: Spec, right: Spec) -> bool:
 
 
 def _comparison_fields(
-    text: str, policy: Policy, row: BatchRow | None = None
+    text: str, policy: Policy, row: BatchRow | None = None, source: Parsed | None = None
 ) -> dict[str, list[Spec]]:
     if row is None:
         specs = _extract(text, policy.table)
+    elif source is not None and source.batch_specs is not None and source.raw == text:
+        specs = source.batch_specs
     else:
         readings = row[2]
         specs = (
@@ -136,6 +146,10 @@ def _comparison_fields(
             else tuple(Spec(*reading) for reading in readings)
         )
         specs += tuple(attributes(text, row[3]))
+        # Keep immutable built-in evidence with the bounded title cache.
+        # Whitespace and policy-dependent phone masking must not leak between calls.
+        if source is not None and source.raw == text:
+            source.batch_specs = specs
     if "/" in text and policy.memory and _PHONE.search(text):
         device = _DEVICE.search(text)
         end = device.end() if device else -1
@@ -173,10 +187,11 @@ def _compare(
     query_features: Features | None = None,
     row: BatchRow | None = None,
     normalized: str = "",
+    source: Parsed | None = None,
 ) -> Result:
     symmetric = candidate is not None
     if candidate is None:
-        candidate = _comparison_fields(title, policy, row)
+        candidate = _comparison_fields(title, policy, row, source)
     checks = []
     masked = set(policy.ignore)
     # Legacy code rules lowercase symbols, losing the distinction between
@@ -328,6 +343,7 @@ def _compare_many(
     query_features: Features = {}
 
     batch: dict[str, BatchRow] = {}
+    sources: dict[str, Parsed] = {}
     normalized = ""
 
     @lru_cache(maxsize=256)
@@ -340,6 +356,7 @@ def _compare_many(
             policy=policy,
             query_features=query_features,
             row=batch.get(title),
+            source=sources.get(title),
             normalized=normalized,
         )
 
@@ -356,15 +373,29 @@ def _compare_many(
         for title in titles:
             yield evaluate(title)
         return
-    normalized = _norm_text(query)
+    normalized = query.strip() if available else _norm_text(query)
     for start in range(0, len(titles), BLOCK_SIZE):
         block = titles[start : start + BLOCK_SIZE]
         batch.clear()
+        sources.clear()
         if all(type(t) is str for t in block):
             unique = list(dict.fromkeys(block))
             try:
-                rows = engine.batch(normalized, unique, _scanner, _candidates.index)
-            except UnicodeEncodeError:
+                if available:
+                    q = _parse_query_cached(normalized)
+                    needs = required_features(q)
+                    sources = {t: _parse_title_cached(t.strip()) for t in unique}
+                    rows = engine.batch(
+                        facts(q),
+                        unique,
+                        [facts(p, needs) for p in sources.values()],
+                        _scanner,
+                        _candidates.index,
+                    )
+                else:
+                    rows = engine.batch(normalized, unique, _scanner, _candidates.index)
+            except (ValueError, OverflowError):
+                # Retry lazily so an invalid later title cannot fail an earlier row.
                 pass
             else:
                 batch.update(zip(unique, rows, strict=True))

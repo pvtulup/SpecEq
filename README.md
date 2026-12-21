@@ -513,10 +513,14 @@ normalization, model codes, tokenization, built-in numeric units and filtering
 patterns for series, categories and attributes. The scanner uses fixed-point
 arithmetic and preserves source text. Python handles Unicode normalization,
 unsupported spellings, custom conversions, ranges, packs and ambiguous
-measurements. The Rust engine preserves rule priority, evaluates text rules
-such as DDR generation, display resolution and subscription duration, and
-calls back into Python for checks that still need parsed evidence.
-The extension adds startup time and memory, so benchmark it on your own catalog.
+measurements. Native 0.5 evaluates all 39 ordered conflict rules on immutable
+title features. The first matching rule wins. Python still prepares features,
+applies explicit comparison policies and builds results. Diagnostics and
+titles outside the supported character set use the Python rules.
+
+The bounded title cache also holds native features and built-in batch specs.
+This benefits repeated searches. A single pass over new titles can take longer
+and use more memory, so measure both workloads on your catalog.
 
 To build from the repository root with a stable Rust toolchain and a linker, run
 
@@ -528,13 +532,16 @@ python benchmarks/throughput.py
 With native 0.4 or later, `parse_many()` and `compare_many()` process plain
 lists and tuples of at least 32 items in blocks of up to 256, in input order.
 Rayon runs normalization for parsing, or numeric extraction, attribute
-filtering and rule planning for comparisons, outside the GIL. Result assembly
-and Python callbacks stay on the calling thread. Iterators remain lazy.
+filtering and rule evaluation for comparisons, outside the GIL. Native 0.4
+only evaluates a subset of rules in Rust. Iterators remain lazy.
 Comparisons with custom units use the sequential path.
 
 The pool defaults to four workers capped by available CPUs. Set
 `SPECEQ_THREADS=1` before starting Python for a single-threaded baseline.
 Run the benchmark in a new process for each thread count.
+Use `python benchmarks/throughput.py --batch` to time six warm queries
+through `compare_many()`. With native 0.5 it also times the Rust batch
+call with features prepared in advance, including binding overhead.
 
 Set `SPECEQ_DISABLE_NATIVE=1` before starting Python to compare the same
 installation in pure Python mode. The standard package works without a

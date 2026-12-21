@@ -89,6 +89,19 @@ def _paper_layers(text: str) -> set[int]:
     return _memoized_for_evaluation("paper_layers", text, _paper_layers_uncached)
 
 
+def _paper_formats(text: str) -> set[str]:
+    return {
+        m.group(1)
+        for m in re.finditer(r"(?<![a-zа-я0-9])[aа]\s*([0-6])(?![a-zа-я0-9])", text, re.I)
+    }
+
+
+def _paper_sheets(text: str) -> set[int]:
+    vals = {int(x) for x in re.findall(r"(?<!\d)(\d{2,4})\s*лист(?:ов|а)?\b", text, re.I)}
+    vals.update(int(x) for x in re.findall(r"(?<!\d)(\d{2,4})\s*л\b(?!\s*/)", text, re.I))
+    return vals
+
+
 def _paper_conflict(q: Parsed, t: Parsed) -> bool:
     if "туалетн" in q.text and "бумаг" in q.text:
         q_layers = _paper_layers(q.text)
@@ -97,37 +110,28 @@ def _paper_conflict(q: Parsed, t: Parsed) -> bool:
     if not any(w in (q.text + " " + t.text) for w in ("бумага", "лист", "принтер", "cartblank")):
         return False
 
-    def formats(text: str) -> set[str]:
-        return {
-            m.group(1)
-            for m in re.finditer(r"(?<![a-zа-я0-9])[aа]\s*([0-6])(?![a-zа-я0-9])", text, re.I)
-        }
-
-    def sheets(text: str) -> set[int]:
-        vals = {int(x) for x in re.findall(r"(?<!\d)(\d{2,4})\s*лист(?:ов|а)?\b", text, re.I)}
-        vals.update(int(x) for x in re.findall(r"(?<!\d)(\d{2,4})\s*л\b(?!\s*/)", text, re.I))
-        return vals
-
-    q_formats = formats(q.text)
-    t_formats = formats(t.text)
+    q_formats = _paper_formats(q.text)
+    t_formats = _paper_formats(t.text)
     if q_formats and t_formats and q_formats.isdisjoint(t_formats):
         return True
-    q_sheets = sheets(q.text)
-    t_sheets = sheets(t.text)
+    q_sheets = _paper_sheets(q.text)
+    t_sheets = _paper_sheets(t.text)
     return bool(q_sheets and t_sheets and q_sheets.isdisjoint(t_sheets))
 
 
-def _model_suffix_conflict(q: Parsed, t: Parsed) -> bool:
-    def suffix_models(text: str) -> set[tuple[str, str]]:
-        vals = set()
-        for m in re.finditer(r"\b([a-zа-я]*\d{2,5}[a-zа-я]*)\s+(se)\b", text, re.I):
-            vals.add((_code_norm(m.group(1)), m.group(2).lower()))
-        return vals
+def _suffix_models(text: str) -> set[tuple[str, str]]:
+    vals = set()
+    for m in re.finditer(r"\b([a-zа-я]*\d{2,5}[a-zа-я]*)\s+(se)\b", text, re.I):
+        vals.add((_code_norm(m.group(1)), m.group(2).lower()))
+    return vals
 
-    q_models = suffix_models(q.text)
+
+def _model_suffix_conflict(q: Parsed, t: Parsed) -> bool:
+
+    q_models = _suffix_models(q.text)
     if not q_models:
         return False
-    t_models = suffix_models(t.text)
+    t_models = _suffix_models(t.text)
     for code, suffix in q_models:
         if (code, suffix) in t_models:
             continue

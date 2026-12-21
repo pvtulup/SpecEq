@@ -7,6 +7,7 @@ from functools import lru_cache
 from typing import TypeVar, cast
 
 from .._native import _backend, prefilter, tokenize
+from .._spec import Spec
 
 _DASHES = str.maketrans(
     {
@@ -127,6 +128,8 @@ class Parsed:
     diopters: list[float] = field(default_factory=list)
     codes: set[str] = field(default_factory=set)
     sim: str = "unknown"
+    batch_specs: tuple[Spec, ...] | None = field(default=None, repr=False, compare=False)
+    native_facts: tuple[int, object] | None = field(default=None, repr=False, compare=False)
 
 
 def _norm_text(text: str) -> str:

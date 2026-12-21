@@ -641,24 +641,23 @@ def _size_token_conflict(q: Parsed, t: Parsed) -> bool:
     )
 
 
+def _tv_values(text: str) -> list[int]:
+    out = [int(x) for x in re.findall(r"(?<!\d)([2-9]\d)\s*(?:\"|дюйм)", text, re.I)]
+    out.extend(
+        int(x)
+        for x in re.findall(r"(?:телевизор|tv|монитор).{0,24}?(?<!\d)([2-9]\d)(?!\d)", text, re.I)
+    )
+    return [v for v in out if 20 <= v <= 98]
+
+
 def _explicit_tv_diagonal_conflict(q: Parsed, t: Parsed) -> bool:
     if _is_tv_box(q.text) or _is_tv_box(t.text):
         return False
     if not any(w in (q.text + " " + t.text) for w in ("телевизор", "tv", "монитор")):
         return False
 
-    def vals(text: str) -> list[int]:
-        out = [int(x) for x in re.findall(r"(?<!\d)([2-9]\d)\s*(?:\"|дюйм)", text, re.I)]
-        out.extend(
-            int(x)
-            for x in re.findall(
-                r"(?:телевизор|tv|монитор).{0,24}?(?<!\d)([2-9]\d)(?!\d)", text, re.I
-            )
-        )
-        return [v for v in out if 20 <= v <= 98]
-
-    q_vals = vals(q.text)
-    t_vals = vals(t.text)
+    q_vals = _tv_values(q.text)
+    t_vals = _tv_values(t.text)
     return bool(q_vals and t_vals and set(q_vals).isdisjoint(t_vals))
 
 

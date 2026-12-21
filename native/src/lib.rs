@@ -38,6 +38,7 @@ impl PatternSet {
 
 #[pymodule]
 fn speceq_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<engine::Facts>()?;
     m.add_class::<engine::RuleEngine>()?;
     m.add_class::<codes::Codes>()?;
     m.add_class::<normalize::Normalizer>()?;

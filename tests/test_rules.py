@@ -85,8 +85,10 @@ def test_thread_isolation():
 
 
 def test_batch_only_reuses_query_features(monkeypatch):
-    from speceq._rules import semantic
+    from speceq._rules import engine, semantic
     from speceq._rules.parsing import _EVALUATION_CACHE
+
+    monkeypatch.setattr(engine, "engine", None)
 
     seen = []
     original = semantic._semantic_query_context_uncached
@@ -97,7 +99,6 @@ def test_batch_only_reuses_query_features(monkeypatch):
 
     monkeypatch.setattr(semantic, "_semantic_query_context_uncached", track)
     for _ in range(2):
-        # Include semantic context so the native planner also needs this feature.
         stream = compare_many("Ryzen DDR4", ["Ryzen DDR4 memory", "DDR5", "DDR3"])
         assert next(stream).has_conflict is False
         assert _EVALUATION_CACHE.get() is None

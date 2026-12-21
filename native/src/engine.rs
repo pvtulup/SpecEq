@@ -1,47 +1,48 @@
-//! Evaluate text-only rules without the GIL. The plan retains undecided
-//! Python checks in their original order, up to the first proven conflict.
+//! Ordered rule evaluation. Workers only borrow immutable Rust evidence.
+macro_rules! rx {
+    ($pattern:literal) => {{
+        static RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+        RE.get_or_init(|| {
+            regex::Regex::new(&$pattern.replace(r"\d", "[0-9]")).expect("static pattern")
+        })
+    }};
+}
+mod categories;
+mod facts;
+mod identifiers;
+mod measures;
+mod models;
+mod semantic;
 use crate::{
     compile,
     scan::{Quantities, Reading},
     supported_title, PatternSet,
 };
-use pyo3::{prelude::*, types::PyTuple};
+use categories::*;
+pub use facts::Facts;
+use facts::*;
+use identifiers::*;
+use measures::*;
+use models::*;
+use pyo3::prelude::*;
 use rayon::{prelude::*, ThreadPool, ThreadPoolBuilder};
 use regex::Regex;
 use std::sync::OnceLock;
 
 #[pyclass(frozen)]
 struct Plan {
-    pending: Vec<usize>,
+    #[pyo3(get)]
+    complete: bool,
     #[pyo3(get)]
     hit: Option<usize>,
-}
-
-#[pymethods]
-impl Plan {
-    // All Python callbacks stay on the caller's thread, preserving ContextVar
-    // state, short-circuiting and exception order. Workers only use Rust data.
-    fn resolve(
-        &self,
-        checks: &Bound<'_, PyTuple>,
-        q: &Bound<'_, PyAny>,
-        t: &Bound<'_, PyAny>,
-    ) -> PyResult<Option<usize>> {
-        for &i in &self.pending {
-            if checks.get_item(i)?.call1((q, t))?.is_truthy()? {
-                return Ok(Some(i));
-            }
-        }
-        Ok(self.hit)
-    }
 }
 
 type Row = (String, Plan, Option<Vec<Reading>>, Vec<usize>);
 
 static POOL: OnceLock<Option<(u32, ThreadPool)>> = OnceLock::new();
 
-pub fn map_rows<T: Send, F: Fn(&str) -> T + Sync>(rows: &[String], f: F) -> Vec<T> {
-    let sequential = || rows.iter().map(|s| f(s)).collect();
+pub fn map_rows<R: Sync, T: Send, F: Fn(&R) -> T + Sync>(rows: &[R], f: F) -> Vec<T> {
+    let sequential = || rows.iter().map(&f).collect();
     if rows.len() < 32 {
         return sequential();
     }
@@ -63,7 +64,7 @@ pub fn map_rows<T: Send, F: Fn(&str) -> T + Sync>(rows: &[String], f: F) -> Vec<
     });
     match pool {
         Some((pid, p)) if *pid == std::process::id() => {
-            p.install(|| rows.par_iter().map(|s| f(s)).collect())
+            p.install(|| rows.par_iter().map(&f).collect())
         }
         _ => sequential(),
     }
@@ -75,6 +76,7 @@ fn any(text: &str, terms: &[&str]) -> bool {
 
 #[pyclass(frozen)]
 pub struct RuleEngine {
+    tables: Tables,
     order: Vec<String>,
     ddr: Regex,
     resolution: Regex,
@@ -84,7 +86,6 @@ pub struct RuleEngine {
     camera: Regex,
     cartridge: Regex,
     semantic: Regex,
-    phone: Regex,
     count: Regex,
     wear: Vec<String>,
     month: Regex,
@@ -195,58 +196,120 @@ impl RuleEngine {
                 .any(|&x| b.iter().any(|&y| (x - y).abs() <= 0.05_f64.max(x * 0.02)))
     }
 
-    fn build(&self, q: &str, t: &str) -> Plan {
+    fn build(&self, a: &Facts, b: &Facts) -> Plan {
+        let q = a.text.as_str();
+        let t = b.text.as_str();
         if !supported_title(q) || !supported_title(t) {
             return Plan {
-                pending: (0..self.order.len()).collect(),
+                complete: false,
                 hit: None,
             };
         }
         let either = |words: &[&str]| any(q, words) || any(t, words);
-        let mut pending = Vec::with_capacity(16);
+        if either(&["чипс", "палоч", "bombbar"])
+            && !a.f.counts.is_empty()
+            && a.f.counts.iter().any(|n| b.f.counts.contains(n))
+            && overlap("weight", &a.f.weights, &b.f.weights)
+        {
+            return Plan {
+                complete: true,
+                hit: None,
+            };
+        }
         let tv = either(&["телевизор", "монитор", "tv"]);
         for (i, key) in self.order.iter().enumerate() {
-            // Some(false) is a definitive negative. None needs parsed evidence.
             let verdict = match key.as_str() {
-                "ddr" => Some(
+                "semantic" => {
+                    (!q.is_ascii()
+                        || self.semantic.is_match(q)
+                        || any(t, &["держатель", "телевизор"]))
+                        && semantic::conflict(a, b, &self.tables)
+                }
+                "sim" => sim(a, b),
+                "phone" => a.f.phones.iter().any(Option::is_some) && phone(a, b, &self.tables),
+                "series" => series(a, b, &self.tables),
+                "ddr" => {
                     q.contains("ddr")
                         && t.contains("ddr")
-                        && disjoint(&self.generations(q), &self.generations(t)),
-                ),
-                "resolution" => Some(
+                        && disjoint(&self.generations(q), &self.generations(t))
+                }
+                "resolution" => {
                     tv && q.contains('k')
                         && t.contains('k')
                         && disjoint(
                             &values(&self.resolution, q, true),
                             &values(&self.resolution, t, true),
-                        ),
-                ),
-                "ratio" if q.matches(':').count() <= 1 && t.matches(':').count() <= 1 => Some(
-                    q.contains(':')
-                        && t.contains(':')
-                        && disjoint(
-                            &values(&self.ratio, q, false),
-                            &values(&self.ratio, t, false),
-                        ),
-                ),
-                "oil" => Some(
+                        )
+                }
+                "ratio" => {
+                    if q.matches(':').count() <= 1 && t.matches(':').count() <= 1 {
+                        q.contains(':')
+                            && t.contains(':')
+                            && disjoint(
+                                &values(&self.ratio, q, false),
+                                &values(&self.ratio, t, false),
+                            )
+                    } else {
+                        disjoint(&a.f.ratios, &b.f.ratios)
+                    }
+                }
+                "paper" => {
+                    (q.contains("туалетн") || either(&["бумага", "лист", "принтер", "cartblank"]))
+                        && paper(a, b)
+                }
+                "model_suffix" => q.contains("se") && suffix(a, b),
+                "slash_model" => {
+                    (q.contains('/') && t.contains('/'))
+                        && (!(a.tv_box() && b.tv_box())
+                            && a.tokens
+                                .iter()
+                                .any(|s| s.chars().count() >= 4 && !digits(s) && b.token(s))
+                            && disjoint(&a.f.slash, &b.f.slash))
+                }
+                "tire" => tire(a, b),
+                "tire_index" => {
+                    !a.tires.is_empty() && !b.tires.is_empty() && disjoint(&indices(q), &indices(t))
+                }
+                "oil" => {
                     q.contains('w')
                         && t.contains('w')
-                        && disjoint(&values(&self.oil, q, false), &values(&self.oil, t, false)),
-                ),
-                "subscription" => Some(
+                        && disjoint(&values(&self.oil, q, false), &values(&self.oil, t, false))
+                }
+                "diopter" => differing(&a.diopters, &b.diopters, 0.01),
+                "dimension" => dimension(a, b),
+                "measure" => measure(a, b),
+                "context_dimension" => {
+                    (any(
+                        q,
+                        &["коврик", "ковер", "простын", "зеркало", "кофр", "телескоп"],
+                    )) && context_dimension(a, b)
+                }
+                "drill_bit" => {
+                    (q.contains("сверло") && t.contains("сверло"))
+                        && differing(&a.f.drill.0, &b.f.drill.1, 0.05)
+                }
+                "size" => {
+                    (self.wear.iter().any(|s| q.contains(s)))
+                        && (disjoint(&a.f.wear.0, &b.f.wear.0)
+                            || disjoint(&a.f.wear.1, &b.f.wear.1))
+                }
+                "thread" => (any(q, &["кран", "bugatti", "муфтов"])) && thread(q, t),
+                "bike_tire" => {
+                    (q.contains("покрыш") && q.contains("велосипед"))
+                        && matches!((&a.f.bike, &b.f.rim), (Some((x, y)), Some((u, v))) if x != u || (y - v).abs() > 0.03)
+                }
+                "diameter" => {
+                    (q.contains("диаметр") && t.contains("диаметр"))
+                        && differing(&diameters(a), &diameters(b), 0.05)
+                }
+                "wiper" => {
+                    (any(q, &["aerotwin", "дворник"]) || t.contains("стеклоочист")) && wiper(a, b)
+                }
+                "subscription" => {
                     either(&["подпис", "плюс", "сберпрайм", "premier", "окко"])
-                        && disjoint(&self.months(q), &self.months(t)),
-                ),
-                "size_token" => Some(
-                    either(&["салфет", "полотен", "одеж", "перчат", "подгуз"])
-                        && disjoint(&self.sizes(q), &self.sizes(t)),
-                ),
-                "current" => Some(
-                    either(&["заряд", "аккумулятор", "volat", "ибп"])
-                        && self.current_conflict(q, t),
-                ),
-                "ram_kit" => Some(
+                        && disjoint(&self.months(q), &self.months(t))
+                }
+                "ram_kit" => {
                     q.contains('x')
                         && either(&["оператив", "память", "ram", "ddr", "dimm", "kingston"])
                         && {
@@ -256,81 +319,78 @@ impl RuleEngine {
                                 && numbers(&self.capacity, t)
                                     .iter()
                                     .any(|size| wanted.contains(size))
-                        },
-                ),
-                "category_requirement" => Some(self.category(q, t)),
-                "filter_cartridge" => Some(
+                        }
+                }
+                "explicit_weight" => {
+                    (any(
+                        q,
+                        &[
+                            "киноа",
+                            "корм",
+                            "рис",
+                            "греч",
+                            "сахар",
+                            "мука",
+                            "чипс",
+                            "печенье",
+                            "воблер",
+                        ],
+                    )) && explicit_weight(a, b)
+                }
+                "current" => {
+                    either(&["заряд", "аккумулятор", "volat", "ибп"]) && self.current_conflict(q, t)
+                }
+                "pack_count" => (any(q, &["шт", "уп", "порц", "линз", "x", "х"])) && pack(a, b),
+                "size_token" => {
+                    either(&["салфет", "полотен", "одеж", "перчат", "подгуз"])
+                        && disjoint(&self.sizes(q), &self.sizes(t))
+                }
+                "explicit_tv_diagonal" => {
+                    (tv) && (!a.tv_box() && !b.tv_box() && disjoint(&a.f.tv, &b.f.tv))
+                }
+                "furniture_size" => {
+                    (either(&["тумба", "шкаф", "стол", "полка"])) && furniture(a, b)
+                }
+                "category_requirement" => self.category(q, t),
+                "filter_cartridge" => {
                     either(&["аквафор"])
                         && any(q, &["кристалл", "crystal", "eco", "h pro"])
-                        && self.cartridge.is_match(t),
-                ),
+                        && self.cartridge.is_match(t)
+                }
+                "count" => (self.count.is_match(q)) && count(a, b),
+                "brand" => brand(a, b, &self.tables),
+                "same_brand_model" => same_brand(a, b, &self.tables),
+                "generic_code" => generic(a, b, &self.tables),
+                "known_brand_code" => known(a, b, &self.tables),
+                "shared_context_code" => shared(a, b, &self.tables),
                 _ => {
-                    let needed = match key.as_str() {
-                        "semantic" => {
-                            !q.is_ascii()
-                                || self.semantic.is_match(q)
-                                || any(t, &["держатель", "телевизор"])
-                        }
-                        "phone" => self.phone.is_match(q) && self.phone.is_match(t),
-                        "paper" => {
-                            q.contains("туалетн")
-                                || either(&["бумага", "лист", "принтер", "cartblank"])
-                        }
-                        "model_suffix" => q.contains("se"),
-                        "slash_model" => q.contains('/') && t.contains('/'),
-                        "context_dimension" => any(
-                            q,
-                            &["коврик", "ковер", "простын", "зеркало", "кофр", "телескоп"],
-                        ),
-                        "drill_bit" => q.contains("сверло") && t.contains("сверло"),
-                        "size" => self.wear.iter().any(|s| q.contains(s)),
-                        "thread" => any(q, &["кран", "bugatti", "муфтов"]),
-                        "bike_tire" => q.contains("покрыш") && q.contains("велосипед"),
-                        "diameter" => q.contains("диаметр") && t.contains("диаметр"),
-                        "wiper" => any(q, &["aerotwin", "дворник"]) || t.contains("стеклоочист"),
-                        "explicit_weight" => any(
-                            q,
-                            &[
-                                "киноа",
-                                "корм",
-                                "рис",
-                                "греч",
-                                "сахар",
-                                "мука",
-                                "чипс",
-                                "печенье",
-                                "воблер",
-                            ],
-                        ),
-                        "pack_count" => any(q, &["шт", "уп", "порц", "линз", "x", "х"]),
-                        "explicit_tv_diagonal" => tv,
-                        "furniture_size" => either(&["тумба", "шкаф", "стол", "полка"]),
-                        "count" => self.count.is_match(q),
-                        _ => true,
-                    };
-                    if needed {
-                        pending.push(i);
+                    return Plan {
+                        complete: false,
+                        hit: None,
                     }
-                    None
                 }
             };
-            if verdict == Some(true) {
+            if verdict {
                 return Plan {
-                    pending,
+                    complete: true,
                     hit: Some(i),
                 };
             }
         }
-        Plan { pending, hit: None }
+        Plan {
+            complete: true,
+            hit: None,
+        }
     }
 }
 
 #[pymethods]
 impl RuleEngine {
     #[new]
-    fn new(order: Vec<String>, ddr: &str, wear: Vec<String>) -> PyResult<Self> {
+    fn new(order: Vec<String>, ddr: &str, wear: Vec<String>, tables: Tables) -> PyResult<Self> {
         Ok(Self {
             order,
+            tables,
             wear,
             ddr: compile(ddr)?,
             month: compile(r"(\d{1,2})\s*(?:мес(?:яц(?:ев|а)?)?|month|months)\b")?,
@@ -352,10 +412,6 @@ impl RuleEngine {
                 "earbuds|tv box|silk|macbook|sacd|jbl|watch|amd|edifier|baseus|",
                 "tcl",
             ))?,
-            phone: compile(concat!(
-                "iphone|galaxy|samsung|sansuang|pixel|iqoo|one|realme|poco|",
-                "redmi|honor|vivo|cmf|nothing",
-            ))?,
             count: compile(concat!(
                 "в|in|день|дня|дней|day|smartbar|батончик|туалетн|лезви|",
                 "ветмедин|дезодорант|акс|axe|чипс|нори|чай|пакет|предм|перс|",
@@ -364,29 +420,33 @@ impl RuleEngine {
         })
     }
 
-    fn plan(&self, query: &str, title: &str) -> Plan {
+    fn evaluate(&self, query: &Facts, title: &Facts) -> Plan {
         self.build(query, title)
     }
-
     fn batch(
         &self,
         py: Python<'_>,
-        query: String,
+        query: &Facts,
         titles: Vec<String>,
+        facts: Vec<Py<Facts>>,
         quantities: &Quantities,
         attributes: &PatternSet,
-    ) -> Vec<Row> {
-        py.detach(|| {
-            map_rows(&titles, |title| {
-                let text = title.trim().to_lowercase().replace('ё', "е");
-                let plan = self.build(&query, &text);
+    ) -> PyResult<Vec<Row>> {
+        if titles.len() != facts.len() {
+            return Err(pyo3::exceptions::PyValueError::new_err(
+                "inconsistent batch lengths",
+            ));
+        }
+        let rows: Vec<_> = titles.iter().zip(facts.iter().map(|p| p.get())).collect();
+        Ok(py.detach(|| {
+            map_rows(&rows, |(title, data)| {
                 (
-                    text,
-                    plan,
+                    data.raw.clone(),
+                    self.build(query, data),
                     quantities.scan(title),
                     attributes.matches(title),
                 )
             })
-        })
+        }))
     }
 }

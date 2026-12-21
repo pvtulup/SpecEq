@@ -195,8 +195,14 @@ def test_rust_rule_verdict(query, title, rule):
     from speceq._rules.parsing import _parse
 
     q, t = _parse(query), _parse(title)
+    from speceq._rules.facts import available, facts
+
     index = _NAMES.index(rule)
     assert _CONFLICT_CHECKS[index](q, t)
+    if available:
+        assert engine.evaluate(facts(q), facts(t)).hit == index
+        assert engine.evaluate(facts(q), facts(q)).hit is None
+        return
     assert engine.plan(q.text, t.text).hit == index
     assert engine.plan(q.text, q.text).hit is None
 
@@ -234,3 +240,85 @@ def test_batch_errors_remain_lazy():
             next(stream)
         with pytest.raises(TypeError):
             next(stream)
+
+
+@pytest.mark.skipif(not hasattr(_native._backend, "Facts"), reason="requires native 0.5")
+@pytest.mark.parametrize(
+    ("rule", "query", "title"),
+    [
+        ("semantic", "рюкзак", "сумка"),
+        ("sim", "eSIM + eSIM", "SIM + eSIM"),
+        ("phone", "iPhone 14", "iPhone 15"),
+        ("series", "Ryzen 5 5600", "Ryzen 5 7600"),
+        ("paper", "бумага A4", "бумага A3"),
+        ("model_suffix", "наушники 123 SE", "наушники 123"),
+        ("slash_model", "ноутбук 8/16", "ноутбук 8/32"),
+        ("tire", "205/55 R16", "205/55 R17"),
+        ("tire_index", "205/55 R16 91V", "205/55 R16 94H"),
+        ("diopter", "линзы -2.00", "линзы -3.50"),
+        ("dimension", "ковер 160x200 см", "ковер 180x240 см"),
+        ("measure", "кабель 2 м", "кабель 3 м"),
+        ("context_dimension", "коврик 40x60 см", "коврик 50x70 см"),
+        ("drill_bit", "сверло 5", "сверло 6 мм"),
+        ("size", "куртка размер 46", "куртка размер 48"),
+        ("thread", "кран 1/2", "кран 3/4 дюйм"),
+        ("bike_tire", "покрышка велосипед 26x2.1", "26-2.3"),
+        ("diameter", "диаметр 22 мм", "диаметр 24 мм"),
+        ("wiper", "дворник 400 мм 550 мм", "дворник 400 мм 600 мм"),
+        ("explicit_weight", "рис 500 г", "рис 800 г"),
+        ("pack_count", "линзы 30 шт", "линзы 10 шт"),
+        ("explicit_tv_diagonal", "TV 55", "TV 65"),
+        ("furniture_size", "стол 120 см", "стол 150 см"),
+        ("count", "абонемент 30 дней", "абонемент 60 дней"),
+        ("brand", "Samsung 1234", "Bosch 1234"),
+        ("same_brand_model", "Bosch WAT1234", "Bosch WAT5678"),
+        ("generic_code", "ABC1234", "ABC5678"),
+        ("known_brand_code", "Bosch WAT1234", "Bosch WAT5678"),
+        ("shared_context_code", "деталь ABC1234", "деталь ABC5678"),
+    ],
+)
+def test_native_context_rule(rule, query, title):
+    from speceq._rules.engine import (
+        _CONFLICT_CHECKS,
+        _DDR_GENERATION_RX,
+        _NAMES,
+        _WEAR_CONTEXT_STEMS,
+        engine,
+    )
+    from speceq._rules.facts import Tables, facts
+    from speceq._rules.parsing import _parse
+
+    # Isolate each predicate even when another rule would win on priority.
+    single = type(engine)([rule], _DDR_GENERATION_RX.pattern, list(_WEAR_CONTEXT_STEMS), Tables)
+    q, t = _parse(query), _parse(title)
+    check = _CONFLICT_CHECKS[_NAMES.index(rule)]
+    assert check(q, t)
+    for a, b in [(q, t), (t, q), (q, q)]:
+        result = single.evaluate(facts(a), facts(b))
+        assert result.complete
+        assert result.hit == (0 if check(a, b) else None)
+
+
+def test_native_batch_reuses_titles_across_queries_and_masks():
+    from speceq._rules.engine import first_conflict_rule
+
+    titles = [
+        f"{label} номер {i}"
+        for i in range(10)
+        for label in ["Ryzen 5 7600", "куртка размер 46", "Pixel 7", "iPhone 15/128", "кофе 250 г"]
+    ]
+    clear_parse_cache()
+    for query in [
+        "DDR4",
+        "Ryzen 5 5600",
+        "куртка размер 48",
+        "Pixel 8",
+        "iPhone 15 256GB",
+        "кофе 500 г",
+    ]:
+        options = dict(ignore="color", tolerance={"mass": 0.2})
+        expected = list(compare_many(query, titles, diagnostics={}, **options))
+        assert list(compare_many(query, titles, **options)) == expected
+        assert [first_conflict_rule(t, query, products=True) for t in titles] == [
+            first_conflict_rule(t, query, {}, products=True) for t in titles
+        ]
