@@ -3,7 +3,7 @@
 **Because similar doesn't mean compatible.**
 
 Normalize product titles, extract specifications and explain mismatches in e-commerce search and catalogs.
-Pure Python 3.10+, no runtime dependencies. Selected terms in English, Russian,
+Python 3.10+, no required third-party runtime dependencies. Selected terms in English, Russian,
 German, Spanish and Polish.
 
 **[Installation](#installation)** · [Quick start](#quick-start) · [Parsing](#parse-and-normalize) · [Product cards](#compare-product-cards) · [Pandas and Polars](#pandas-and-polars) · [Roadmap](#roadmap)
@@ -19,6 +19,11 @@ Install [SpecEq from PyPI](https://pypi.org/project/speceq/) with Python 3.10 or
 ```bash
 python -m pip install speceq
 ```
+
+The current PyPI release (0.6.0) is pure Python. Starting with the planned
+0.6.1 release, the same command will install a wheel with Rust acceleration
+on supported platforms. No compiler, separate package or code changes are
+needed. See [Rust acceleration](#rust-acceleration) for the build targets.
 
 For [DataFrame support](#pandas-and-polars), choose the command for your setup.
 
@@ -514,54 +519,25 @@ installed. Optionally add `--csv pairs.csv` for a UTF-8 file with `query,title`
 columns. The script reports the first pass after clearing parse caches and
 the median of five subsequent passes, excluding CSV loading.
 
-### Optional Rust acceleration
+### Rust acceleration
 
-The optional PyO3 extension accelerates normalization, model codes,
-tokenization, numeric units and conflict detection. With native 0.6 or later,
+The release workflow targets standard CPython 3.10–3.14 on Windows x64,
+Linux x86-64 with glibc 2.28 or newer, and macOS on Intel and Apple Silicon.
+The platform wheels bundle the extension. A universal Python wheel remains
+available when a compatible platform wheel is missing.
+
 `compare_many()` prepares the query once in Python. Rayon workers process
 raw titles outside the GIL, extracting attributes, quantities, ranges,
 dimensions and model variants. They check explicit requirements and
 evaluate up to 39 ordered conflict rules, stopping at the first conflict.
+The extension reuses identical frozen checks and results within each block,
+preserving the exact source text. Creating Python objects requires the GIL.
 
-With native 0.7, Rust builds the public `Result`, `Check` and `Spec` objects
-directly from the worker output. It reuses identical frozen checks and
-results within each block, including the exact source text in the comparison.
-On standard CPython, allocating Python objects still requires the GIL.
-Native 0.6 returns intermediate rows for Python to assemble.
-
-The bounded title cache stores native evidence for reuse across queries.
-`clear_parse_cache()` releases these entries as well. Cache size and title
-length limits apply separately to the Python and native caches.
-
-To build from the repository root with a stable Rust toolchain and a linker, run
-
-```bash
-python -m pip install . ./native
-python benchmarks/throughput.py
-```
-
-With native 0.4 or later, `parse_many()` and `compare_many()` process plain
-lists and tuples of at least 32 items in blocks of up to 256, in input order.
-`parse_many()` parallelizes normalization. Iterators remain lazy.
-Custom units and diagnostics use the sequential comparison path.
+Plain lists and tuples of at least 32 items are processed in blocks of up
+to 256, in input order. `parse_many()` parallelizes normalization. Iterators
+remain lazy. Custom units and diagnostics use the sequential comparison path.
 Some inputs, including ambiguous phone models and unsupported Unicode
 characters, use the Python comparator for individual rows.
-
-Native 0.8 supports free-threaded CPython. To use it, build the extension
-in a free-threaded environment (tested with Python 3.14t) using the same
-install command above. Verify the interpreter after importing SpecEq and
-any other extensions used by your application.
-
-```bash
-python -c "import sys, speceq, speceq_native; print(sys._is_gil_enabled())"
-python benchmarks/throughput.py --batch --callers 4
-```
-
-On 3.14t, `False` means the GIL is disabled. Compare with
-`python -X gil=1 benchmarks/throughput.py --batch --callers 4` in the same
-environment. The caller threads run independent queries against one catalog
-and share the Rayon pool. A single query still builds Python results on its
-calling thread.
 
 The pool defaults to four workers capped by available CPUs. Set
 `SPECEQ_THREADS=1` before starting Python for a single-threaded baseline.
@@ -574,8 +550,8 @@ Each title has a unique SKU and the same color. The separate native timing
 measures the raw batch call, including conversion to intermediate rows.
 
 Set `SPECEQ_DISABLE_NATIVE=1` before starting Python to compare the same
-installation in pure Python mode. The standard package works without a
-compiler. The extension is currently available only from source.
+installation in pure Python mode. Add `--callers 4` to the batch benchmark
+to measure four independent queries sharing one Rayon pool.
 
 ## Decision rules
 
@@ -694,6 +670,17 @@ ruff format --check .
 mypy src
 python -m build
 twine check --strict dist/*
+```
+
+Hatchling builds the portable Python distribution. To build a local
+platform wheel with Rust, use a stable Rust toolchain and a linker, then run
+the following commands in the repository root.
+
+```console
+python -m pip install "maturin>=1.8,<2"
+maturin build --release --locked --out dist -i python
+python -m pip install --no-index --find-links dist --force-reinstall speceq
+python -c "from speceq import speceq_native; print(speceq_native.__file__)"
 ```
 
 The tests use synthetic examples. Regression tests measure expected behavior on

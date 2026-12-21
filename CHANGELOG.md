@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1 (unreleased)
+
+- Bundle Rust acceleration in platform wheels for standard CPython. Keep the portable Python wheel and existing API.
+- Process supported batches in parallel and cache long titles separately. Reuse category checks across queries.
+
 ## 0.6.0
 
 - Report applied settings in Python and JSON, and accept a configured parser in both DataFrame adapters.

@@ -39,13 +39,17 @@ jobs:
           speceq batch examples/pairs.csv
       - uses: actions/upload-artifact@v4
         with:
-          name: python-package
+          name: speceq-python
           path: dist/
           if-no-files-found: error
           retention-days: 7
 
+  native:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/wheels.yml
+
   publish:
-    needs: build
+    needs: [build, native]
     if: inputs.publish && github.ref == 'refs/heads/main'
     environment:
       name: pypi
@@ -56,6 +60,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: python-package
+          pattern: speceq-*
+          merge-multiple: true
           path: dist/
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1

@@ -4,7 +4,6 @@ import argparse
 import csv
 import os
 import platform
-import sys
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from importlib.metadata import version
@@ -171,7 +170,6 @@ def main():
     )
     print("SPECEQ_THREADS", os.getenv("SPECEQ_THREADS", "default"))
     if args.batch:
-        print("GIL enabled", getattr(sys, "_is_gil_enabled", lambda: True)())
         batch_benchmark(titles, args.runs, args.callers)
         return
     print("Items/s: first pass after clearing parse caches, then median of", args.runs, "repeats")

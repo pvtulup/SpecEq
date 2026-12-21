@@ -270,7 +270,7 @@ impl Batch {
             dimensions(self, &mut p)?;
             self.units(&mut p, &mut f)?;
         }
-        Some(Facts { base: p, f })
+        Some(Facts::from_parts(p, f))
     }
 }
 

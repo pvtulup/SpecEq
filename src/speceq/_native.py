@@ -5,10 +5,16 @@ from collections.abc import Callable, Iterable
 from importlib import import_module
 from typing import Protocol, TypeGuard
 
-try:
-    _backend = None if os.getenv("SPECEQ_DISABLE_NATIVE") == "1" else import_module("speceq_native")
-except ImportError:
-    _backend = None
+_backend = None
+if os.getenv("SPECEQ_DISABLE_NATIVE") != "1":
+    try:
+        _backend = import_module(".speceq_native", __package__)
+    except ImportError:
+        # Standalone builds from the native/ development project.
+        try:
+            _backend = import_module("speceq_native")
+        except ImportError:
+            pass
 
 
 class Plan(Protocol):

@@ -36,9 +36,7 @@ impl PatternSet {
     }
 }
 
-// Classes are frozen. Workers share Rust data through OnceLock, and
-// Python objects are accessed only while attached to the interpreter.
-#[pymodule(gil_used = false)]
+#[pymodule]
 fn speceq_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<engine::Facts>()?;
     m.add_class::<engine::Batch>()?;

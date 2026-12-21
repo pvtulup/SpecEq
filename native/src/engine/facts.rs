@@ -58,8 +58,59 @@ pub struct Features {
     pub formats: Vec<String>,
     pub sheets: Vec<u32>,
 }
+// These substring tests are shared by all comparisons involving this text.
+// Keep them beside the parsed evidence to avoid rescanning long titles.
+pub(super) struct Hints {
+    pub supported: bool,
+    pub snack: bool,
+    pub screen: bool,
+    pub paper: bool,
+    pub subscription: bool,
+    pub memory: bool,
+    pub current: bool,
+    pub size: bool,
+    pub furniture: bool,
+    pub filter: bool,
+}
+
+impl Facts {
+    pub(super) fn from_parts(base: Parsed, f: Features) -> Self {
+        let text = &base.text;
+        static TERMS: OnceLock<regex::RegexSet> = OnceLock::new();
+        let terms = TERMS.get_or_init(|| {
+            regex::RegexSet::new([
+                "чипс|палоч|bombbar",                    // snack
+                "телевизор|монитор|tv",                  // screen
+                "бумага|лист|принтер|cartblank",         // paper
+                "подпис|плюс|сберпрайм|premier|окко",    // subscription
+                "оператив|память|ram|ddr|dimm|kingston", // memory
+                "заряд|аккумулятор|volat|ибп",           // current
+                "салфет|полотен|одеж|перчат|подгуз",     // size
+                "тумба|шкаф|стол|полка",                 // furniture
+                "аквафор",                               // filter
+            ])
+            .expect("static category patterns")
+        });
+        let hits = terms.matches(text);
+        let hints = Hints {
+            supported: supported_title(text),
+            snack: hits.matched(0),
+            screen: hits.matched(1),
+            paper: hits.matched(2),
+            subscription: hits.matched(3),
+            memory: hits.matched(4),
+            current: hits.matched(5),
+            size: hits.matched(6),
+            furniture: hits.matched(7),
+            filter: hits.matched(8),
+        };
+        Self { base, f, hints }
+    }
+}
+
 #[pyclass(frozen)]
 pub struct Facts {
+    pub(super) hints: Hints,
     pub base: Parsed,
     pub f: Features,
 }
@@ -77,7 +128,7 @@ impl Facts {
                 "invalid model features",
             ));
         }
-        Ok(Self { base, f })
+        Ok(Self::from_parts(base, f))
     }
 }
 impl std::ops::Deref for Facts {

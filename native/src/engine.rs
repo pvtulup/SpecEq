@@ -201,14 +201,13 @@ impl RuleEngine {
     fn build(&self, a: &Facts, b: &Facts) -> Plan {
         let q = a.text.as_str();
         let t = b.text.as_str();
-        if !supported_title(q) || !supported_title(t) {
+        if !a.hints.supported || !b.hints.supported {
             return Plan {
                 complete: false,
                 hit: None,
             };
         }
-        let either = |words: &[&str]| any(q, words) || any(t, words);
-        if either(&["чипс", "палоч", "bombbar"])
+        if (a.hints.snack || b.hints.snack)
             && !a.f.counts.is_empty()
             && a.f.counts.iter().any(|n| b.f.counts.contains(n))
             && overlap("weight", &a.f.weights, &b.f.weights)
@@ -218,7 +217,7 @@ impl RuleEngine {
                 hit: None,
             };
         }
-        let tv = either(&["телевизор", "монитор", "tv"]);
+        let tv = a.hints.screen || b.hints.screen;
         for (i, key) in self.order.iter().enumerate() {
             let verdict = match key.as_str() {
                 "semantic" => {
@@ -256,8 +255,7 @@ impl RuleEngine {
                     }
                 }
                 "paper" => {
-                    (q.contains("туалетн") || either(&["бумага", "лист", "принтер", "cartblank"]))
-                        && paper(a, b)
+                    (q.contains("туалетн") || (a.hints.paper || b.hints.paper)) && paper(a, b)
                 }
                 "model_suffix" => q.contains("se") && suffix(a, b),
                 "slash_model" => {
@@ -308,20 +306,18 @@ impl RuleEngine {
                     (any(q, &["aerotwin", "дворник"]) || t.contains("стеклоочист")) && wiper(a, b)
                 }
                 "subscription" => {
-                    either(&["подпис", "плюс", "сберпрайм", "premier", "окко"])
+                    (a.hints.subscription || b.hints.subscription)
                         && disjoint(&self.months(q), &self.months(t))
                 }
                 "ram_kit" => {
-                    q.contains('x')
-                        && either(&["оператив", "память", "ram", "ddr", "dimm", "kingston"])
-                        && {
-                            let wanted = numbers(&self.kit, q);
-                            !wanted.is_empty()
-                                && numbers(&self.kit, t).is_empty()
-                                && numbers(&self.capacity, t)
-                                    .iter()
-                                    .any(|size| wanted.contains(size))
-                        }
+                    q.contains('x') && (a.hints.memory || b.hints.memory) && {
+                        let wanted = numbers(&self.kit, q);
+                        !wanted.is_empty()
+                            && numbers(&self.kit, t).is_empty()
+                            && numbers(&self.capacity, t)
+                                .iter()
+                                .any(|size| wanted.contains(size))
+                    }
                 }
                 "explicit_weight" => {
                     (any(
@@ -339,23 +335,18 @@ impl RuleEngine {
                         ],
                     )) && explicit_weight(a, b)
                 }
-                "current" => {
-                    either(&["заряд", "аккумулятор", "volat", "ибп"]) && self.current_conflict(q, t)
-                }
+                "current" => (a.hints.current || b.hints.current) && self.current_conflict(q, t),
                 "pack_count" => (any(q, &["шт", "уп", "порц", "линз", "x", "х"])) && pack(a, b),
                 "size_token" => {
-                    either(&["салфет", "полотен", "одеж", "перчат", "подгуз"])
-                        && disjoint(&self.sizes(q), &self.sizes(t))
+                    (a.hints.size || b.hints.size) && disjoint(&self.sizes(q), &self.sizes(t))
                 }
                 "explicit_tv_diagonal" => {
                     (tv) && (!a.tv_box() && !b.tv_box() && disjoint(&a.f.tv, &b.f.tv))
                 }
-                "furniture_size" => {
-                    (either(&["тумба", "шкаф", "стол", "полка"])) && furniture(a, b)
-                }
+                "furniture_size" => (a.hints.furniture || b.hints.furniture) && furniture(a, b),
                 "category_requirement" => self.category(q, t),
                 "filter_cartridge" => {
-                    either(&["аквафор"])
+                    (a.hints.filter || b.hints.filter)
                         && any(q, &["кристалл", "crystal", "eco", "h pro"])
                         && self.cartridge.is_match(t)
                 }
