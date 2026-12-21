@@ -507,10 +507,11 @@ the median of five subsequent passes, excluding CSV loading.
 
 ### Optional Rust acceleration
 
-The development checkout can use a separate PyO3 extension for series, category
-and attribute detection. Rust scans for candidates in bulk. Python verifies
-each match in rule order and preserves the original evidence. The extension
-adds startup time and memory, so benchmark it on your own catalog.
+The development checkout can use a separate PyO3 extension for tokenization,
+built-in numeric units and filtering patterns for series, categories and
+attributes. The scanner uses fixed-point arithmetic and preserves source text.
+Python handles custom conversions, ranges, packs and ambiguous measurements.
+The extension adds startup time and memory, so benchmark it on your own catalog.
 
 To build from the repository root with a stable Rust toolchain and a linker, run
 

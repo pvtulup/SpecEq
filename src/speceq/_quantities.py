@@ -1,8 +1,9 @@
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from decimal import Context, Decimal, localcontext
 
-from ._constraints import extract_constraints
+from ._constraints import _ANY, _PREFIX, _RANGE, extract_constraints
+from ._native import _backend
 from ._spec import Spec
 
 _NUM = r"\d{1,9}(?:[.,]\d{1,6})?"
@@ -60,6 +61,37 @@ _RAM = r"(?:ram|озу)"
 _COUNT = re.compile(rf"{_START}(\d{{1,5}})\s*(?:шт(?:ук[аи]?)?|pcs|pieces)(?!\w)", re.I)
 
 
+_Scan = Callable[[str], list[tuple[str, str, str, str]] | None]
+
+
+def _make_scanner() -> _Scan | None:
+    scanner = getattr(_backend, "Quantities", None)
+    if scanner is None:
+        return None
+    # Reserve constraints, packs, dimensions, tires, oil grades, memory
+    # pairs and RAM context for the ordered Python parser.
+    prefix = "|".join(_PREFIX.values())
+    complex_form = (
+        rf"(?:{prefix})\s*[0-9]"
+        rf"|[0-9]\s*(?:(?:{BUILTIN.units})\s*)?(?:{_RANGE}|{_ANY}|до|do|[xх×*/])\s*[0-9]"
+        rf"|[0-9]\s*(?:w\s*[-–‑]?\s*[0-9]|шт|pcs|pieces)|{_RAM}"
+    )
+    number = _NUM.replace(r"\d", "[0-9]")
+    amount = rf"(?P<num>{number})\s*(?P<unit>{BUILTIN.units})"
+    units = {}
+    for key, (attr, unit, factor) in BUILTIN.lookup.items():
+        numerator, denominator = factor.as_integer_ratio()
+        milli, remainder = divmod(numerator * 1000, denominator)
+        if remainder:
+            return None
+        units[key] = (attr, unit, milli)
+    scan: _Scan = scanner(complex_form, amount, units).scan
+    return scan
+
+
+_scan = _make_scanner()
+
+
 def _scale(value: str, multiplier: int | Decimal) -> str:
     # Custom factors may have more significant digits than the input.
     precision = 28 if isinstance(multiplier, int) else 15 + len(multiplier.as_tuple().digits)
@@ -84,6 +116,13 @@ def extract_quantities(text: str, table: UnitTable = BUILTIN) -> tuple[Spec, ...
     """Return recognized values, normalized units and exact matching substrings."""
     if not isinstance(text, str):
         raise TypeError("expected a string")
+    if table is BUILTIN and _scan is not None:
+        try:
+            readings = _scan(text)
+        except UnicodeEncodeError:
+            readings = None
+        if readings is not None:
+            return tuple(Spec(*reading) for reading in readings)
     if not re.search(r"\d", text):
         return ()
     specs: list[Spec] = []

@@ -1,3 +1,4 @@
+mod scan;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use regex::{RegexSet, RegexSetBuilder};
@@ -34,5 +35,7 @@ impl PatternSet {
 
 #[pymodule]
 fn speceq_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_function(wrap_pyfunction!(scan::tokenize, m)?)?;
+    m.add_class::<scan::Quantities>()?;
     m.add_class::<PatternSet>()
 }

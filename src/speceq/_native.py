@@ -25,3 +25,6 @@ def prefilter(patterns: Iterable[str]) -> Callable[[str], list[int]] | None:
             return list(range(len(guards)))
 
     return candidates
+
+
+tokenize: Callable[[str], tuple[list[str], str] | None] | None = getattr(_backend, "tokenize", None)

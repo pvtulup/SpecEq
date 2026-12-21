@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import TypeVar, cast
 
+from .._native import prefilter, tokenize
+
 _DASHES = str.maketrans(
     {
         "\u2010": "-",
@@ -168,6 +170,17 @@ def _normalize(text: str) -> str:
 
 def _tokens(text: str) -> list[str]:
     return [m.group(0).replace(",", ".") for m in _WORD_RE.finditer(text)]
+
+
+def _tokenize(text: str) -> tuple[list[str], str]:
+    if tokenize is not None:
+        try:
+            result = tokenize(text)
+            if result is not None:
+                return result
+        except UnicodeEncodeError:
+            pass
+    return _tokens(text), _compact(text)
 
 
 def _compact(text: str) -> str:
@@ -483,10 +496,18 @@ def _tv_box_generation(text: str) -> str:
     return match.group(1) if match else ""
 
 
-def _extract_measures(text: str) -> dict[str, list[Measure]]:
-    measures: dict[str, list[Measure]] = {}
-    _extract_memory_pairs(text, measures)
+# Necessary markers for the three groups below. Keep all groups enabled
+# when the optional scanner cannot classify the text.
+_measure_candidates = prefilter(
+    [
+        r"[/+]|(?:gb|гб)\s*[,;]|128|256|512|1024|1000|2048",
+        r"[-/]",
+        r"ram|озу|оператив|ddr|ssd|hdd|rtx|geforce|radeon|rx",
+    ]
+)
 
+
+def _measure_ranges(text: str, measures: dict[str, list[Measure]]) -> None:
     for m in _MEASURE_RANGE_RX.finditer(text):
         unit = m.group(3).lower()
         synthetic = f"{m.group(1)} {unit} {m.group(2)} {unit}"
@@ -505,6 +526,15 @@ def _extract_measures(text: str) -> dict[str, list[Measure]]:
     ):
         _add(measures, "voltage", _to_float(m.group(1)), "v", "range")
         _add(measures, "voltage", _to_float(m.group(2)), "v", "range")
+
+
+def _extract_measures(text: str) -> dict[str, list[Measure]]:
+    measures: dict[str, list[Measure]] = {}
+    groups = _measure_candidates(text) if _measure_candidates else (0, 1, 2)
+    if 0 in groups:
+        _extract_memory_pairs(text, measures)
+    if 1 in groups:
+        _measure_ranges(text, measures)
 
     for m in _MEASURE_UNIT_RX.finditer(text):
         val = _to_float(m.group(1))
@@ -653,14 +683,15 @@ def _extract_measures(text: str) -> dict[str, list[Measure]]:
     for m in re.finditer(r"\bплотност\w*\s*(\d{1,3})(?![\d.,])", text, re.I):
         _add(measures, "density", float(m.group(1)), "g/m2", "density_word")
 
-    # Contextual memory written as "ram 16" or "ssd 512" without a unit.
-    for kind, rx in _MEASURE_CONTEXT_PATTERNS:
-        for m in rx.finditer(text):
-            if kind == "vram" and re.match(r"\s*(?:ssd|hdd)\b", text[m.end() : m.end() + 8]):
-                continue
-            _add(measures, kind, float(m.group(1)), "gb", "context")
-    for m in re.finditer(r"\b(?:ssd|hdd)\s*(\d)\s*(?:tb|тб)\b", text, re.I):
-        _add(measures, "storage", float(m.group(1)) * 1024.0, "gb", "context")
+    if 2 in groups:
+        # Contextual memory written as "ram 16" or "ssd 512" without a unit.
+        for kind, rx in _MEASURE_CONTEXT_PATTERNS:
+            for m in rx.finditer(text):
+                if kind == "vram" and re.match(r"\s*(?:ssd|hdd)\b", text[m.end() : m.end() + 8]):
+                    continue
+                _add(measures, kind, float(m.group(1)), "gb", "context")
+        for m in re.finditer(r"\b(?:ssd|hdd)\s*(\d)\s*(?:tb|тб)\b", text, re.I):
+            _add(measures, "storage", float(m.group(1)) * 1024.0, "gb", "context")
 
     # Common bare capacities in short category queries: "ssd 1 тб" is handled above,
     # "ssd 60gb" above; "масло моторное 10" should mean a 10 litre canister.
@@ -1111,7 +1142,7 @@ def _sim_kind(text: str) -> str:
 
 def _parse(text: str) -> Parsed:
     norm = _norm_text(text)
-    toks = _tokens(norm)
+    toks, compact = _tokenize(norm)
     measures = _extract_measures(norm)
     m_combo = re.search(r"(?<!\d)(\d+)\s*метр\w*\s*(\d+)\s*сантиметр", norm)
     if m_combo:
@@ -1199,7 +1230,7 @@ def _parse(text: str) -> Parsed:
     return Parsed(
         raw=text,
         text=norm,
-        compact=_compact(norm),
+        compact=compact,
         tokens=toks,
         token_set=set(toks),
         measures=measures,
