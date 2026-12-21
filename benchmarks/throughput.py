@@ -4,7 +4,9 @@ import argparse
 import csv
 import os
 import platform
+import sys
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from importlib.metadata import version
 from statistics import median
 from time import perf_counter
@@ -22,7 +24,7 @@ def examples():
         yield "Galaxy S24", f"Case for Galaxy S24 SKU C{i}"
 
 
-def batch_benchmark(titles, runs):
+def batch_benchmark(titles, runs, callers):
     """Measure the public API and the native batch stage separately."""
     from speceq import _native
     from speceq._rules.engine import engine
@@ -49,6 +51,18 @@ def batch_benchmark(titles, runs):
             times.append(perf_counter() - start)
         print(f"{name:20} {count / median(times):9.0f}", flush=True)
 
+    def simultaneous(label, queries, items):
+        def scan(q):
+            deque(compare_many(q, items), maxlen=0)
+
+        # Keep the same twelve scans for every level of concurrency.
+        with ThreadPoolExecutor(callers) as pool:
+
+            def concurrent():
+                deque(pool.map(scan, queries * 2), maxlen=0)
+
+            report(f"{label} x{callers}", concurrent, count=2 * len(queries) * len(items))
+
     def public():
         for q in queries:
             deque(compare_many(q, titles), maxlen=0)
@@ -60,6 +74,8 @@ def batch_benchmark(titles, runs):
     report("compare_many cold", first_query, cold=True, count=len(titles))
     clear_parse_cache()
     report("compare_many warm", public)
+    if callers:
+        simultaneous("catalog", queries, titles)
     # Exercise result construction with two checks per row. Every title is
     # unique, even when the visible evidence can be reused within a block.
     for repeated in (True, False):
@@ -72,6 +88,8 @@ def batch_benchmark(titles, runs):
             deque(compare_many("SSD 256 GB black", items), maxlen=0)
 
         report("repeated specs" if repeated else "distinct specs", evidence, count=len(items))
+    if callers:
+        simultaneous("distinct specs", [f"SSD {128 * i} GB black" for i in range(1, 7)], items)
     if not hasattr(_native._backend, "Facts"):
         return
     from speceq._rules.facts import facts
@@ -127,7 +145,10 @@ def main():
     parser.add_argument(
         "--batch", action="store_true", help="time cold and warm queries and the native batch stage"
     )
+    parser.add_argument("--callers", type=int, default=0, help="also time concurrent --batch scans")
     args = parser.parse_args()
+    if args.callers < 0 or (args.callers and not args.batch):
+        parser.error("--callers requires --batch and a nonnegative count")
     if args.runs < 1:
         parser.error("--runs must be positive")
     if args.csv:
@@ -150,7 +171,8 @@ def main():
     )
     print("SPECEQ_THREADS", os.getenv("SPECEQ_THREADS", "default"))
     if args.batch:
-        batch_benchmark(titles, args.runs)
+        print("GIL enabled", getattr(sys, "_is_gil_enabled", lambda: True)())
+        batch_benchmark(titles, args.runs, args.callers)
         return
     print("Items/s: first pass after clearing parse caches, then median of", args.runs, "repeats")
     for name, n, generate in [

@@ -22,11 +22,15 @@ def title_parse_cache_info() -> _CacheInfo:
 
 
 def parse_cache_stats() -> dict[str, dict[str, int | None]]:
+    from . import _batch
+
     query_info = query_parse_cache_info()
     title_info = title_parse_cache_info()
     return {
         "query": query_info._asdict(),
         "title": title_info._asdict(),
+        "native_title": _batch._cached.cache_info()._asdict(),
+        "native_long_title": _batch._long_cached.cache_info()._asdict(),
     }
 
 
@@ -43,5 +47,6 @@ def clear_parse_cache() -> None:
     from . import _batch
 
     _batch._cached.cache_clear()
+    _batch._long_cached.cache_clear()
     _parse_query_cache_entry.cache_clear()
     _parse_title_cache_entry.cache_clear()

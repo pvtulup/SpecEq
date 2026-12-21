@@ -1,13 +1,16 @@
 """Verify complete native rows and Python fallbacks with the same public queries."""
 
+import os
 import pickle
+import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, replace
 
 import pytest
 
 from speceq import Check, Result, Spec, _batch, compare_many, core
-from speceq.cache import clear_parse_cache
+from speceq.cache import clear_parse_cache, parse_cache_config, parse_cache_stats
 
 pytestmark = pytest.mark.skipif(not _batch.available, reason="requires native 0.6")
 
@@ -59,7 +62,11 @@ def test_cache_is_bounded_and_reset():
     list(compare_many("DDR4", titles))
     before = _batch._cached.cache_info()
     list(compare_many("DDR5", titles))
-    assert _batch._cached.cache_info().hits > before.hits
+    limit = parse_cache_config()["max_text_length"]
+    eligible = sum(len(t) <= limit for t in titles)
+    assert before.currsize == min(eligible, before.maxsize or 0)
+    if eligible and before.currsize == eligible:
+        assert _batch._cached.cache_info().hits > before.hits
     clear_parse_cache()
     assert _batch._cached.cache_info().currsize == 0
 
@@ -120,3 +127,50 @@ def test_projected_results_preserve_exact_evidence_and_public_types(query, monke
         for check in result.checks:
             assert type(check) is Check
             assert all(type(s) is Spec for s in check.expected + check.actual)
+
+
+@pytest.mark.skipif(not _batch._LONG_SIZE, reason="long cache disabled")
+def test_long_titles_use_separate_bounded_cache():
+    clear_parse_cache()
+    short = _batch.title("DDR4")
+    title = "A" * _batch._LONG_LIMIT
+    first = _batch.title(title)
+    assert _batch.title(title) is first
+    assert _batch.title(title + "x") is not _batch.title(title + "x")
+    for i in range(_batch._LONG_SIZE):
+        _batch.title(str(i) + "b" * 1025)
+    assert parse_cache_stats()["native_long_title"]["currsize"] == _batch._LONG_SIZE
+    assert _batch.title(title) is not first
+    assert _batch.title("DDR4") is short
+    clear_parse_cache()
+    assert parse_cache_stats()["native_long_title"]["currsize"] == 0
+
+
+@pytest.mark.parametrize(
+    "env", [{"SPECEQ_TITLE_PARSE_CACHE_SIZE": "0"}, {"SPECEQ_PARSE_CACHE_MAX_TEXT_LENGTH": "1024"}]
+)
+def test_explicit_limits_prevent_long_title_retention(env):
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+from speceq import _batch
+assert _batch.available
+text = 'x' * 1025
+assert _batch.title(text) is not _batch.title(text)
+""",
+        ],
+        env={**os.environ, **env},
+        check=True,
+    )
+
+
+def test_concurrent_long_titles_keep_the_original_text():
+    titles = ["Galaxy S24 " + "black " * 180 + str(i) for i in range(32)]
+    queries = ["Galaxy S23", "Galaxy S24", "black", "white"]
+    reference = [list(compare_many(q, titles, diagnostics={})) for q in queries]
+    clear_parse_cache()
+    with ThreadPoolExecutor(4) as pool:
+        results = list(pool.map(lambda q: list(compare_many(q, titles)), queries * 3))
+    assert results == reference * 3

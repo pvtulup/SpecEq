@@ -499,6 +499,14 @@ import. Set both sizes to zero to disable retention between calls. Inspect
 `speceq.cache.parse_cache_stats()` or call `speceq.cache.clear_parse_cache()`
 after importing `speceq.cache`.
 
+For native `compare_many()`, a separate LRU keeps up to 64 titles of
+1,025–4,096 characters by default. Its capacity is capped at one sixteenth
+of the title cache size, rounded down. Longer titles are processed in full
+without retaining their native evidence. Setting
+`SPECEQ_PARSE_CACHE_MAX_TEXT_LENGTH` explicitly disables the extra LRU and
+uses your limit for all titles. Check `native_title` and `native_long_title`
+in `parse_cache_stats()` for hits, misses and entry counts.
+
 Product comparisons use the title cache for both inputs and share intermediate
 rule results only within one pair. To measure local throughput, run
 `python benchmarks/throughput.py` from a checkout with the desired version
@@ -518,8 +526,8 @@ evaluate up to 39 ordered conflict rules, stopping at the first conflict.
 With native 0.7, Rust builds the public `Result`, `Check` and `Spec` objects
 directly from the worker output. It reuses identical frozen checks and
 results within each block, including the exact source text in the comparison.
-Allocating Python objects still requires the GIL. Native 0.6 returns
-intermediate rows for Python to assemble.
+On standard CPython, allocating Python objects still requires the GIL.
+Native 0.6 returns intermediate rows for Python to assemble.
 
 The bounded title cache stores native evidence for reuse across queries.
 `clear_parse_cache()` releases these entries as well. Cache size and title
@@ -538,6 +546,22 @@ lists and tuples of at least 32 items in blocks of up to 256, in input order.
 Custom units and diagnostics use the sequential comparison path.
 Some inputs, including ambiguous phone models and unsupported Unicode
 characters, use the Python comparator for individual rows.
+
+Native 0.8 supports free-threaded CPython. To use it, build the extension
+in a free-threaded environment (tested with Python 3.14t) using the same
+install command above. Verify the interpreter after importing SpecEq and
+any other extensions used by your application.
+
+```bash
+python -c "import sys, speceq, speceq_native; print(sys._is_gil_enabled())"
+python benchmarks/throughput.py --batch --callers 4
+```
+
+On 3.14t, `False` means the GIL is disabled. Compare with
+`python -X gil=1 benchmarks/throughput.py --batch --callers 4` in the same
+environment. The caller threads run independent queries against one catalog
+and share the Rayon pool. A single query still builds Python results on its
+calling thread.
 
 The pool defaults to four workers capped by available CPUs. Set
 `SPECEQ_THREADS=1` before starting Python for a single-threaded baseline.

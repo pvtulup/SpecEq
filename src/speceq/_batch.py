@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from typing import Any, NamedTuple
 
@@ -24,10 +25,23 @@ def _cached(text: str) -> Any:
     return _title(text)
 
 
+# Keep occasional descriptions out of the ordinary title LRU. An explicit
+# length limit remains a hard ceiling, including when retention is disabled.
+_LONG_LIMIT = 4_096 if "SPECEQ_PARSE_CACHE_MAX_TEXT_LENGTH" not in os.environ else 0
+_LONG_SIZE = min(64, p._TITLE_PARSE_CACHE_SIZE // 16) if _LONG_LIMIT else 0
+
+
+@lru_cache(maxsize=_LONG_SIZE)
+def _long_cached(text: str) -> Any:
+    return _title(text)
+
+
 def title(text: str) -> Any:
-    if len(text) > p._PARSE_CACHE_MAX_TEXT_LENGTH:
-        return _title(text)
-    return _cached(text)
+    if len(text) <= p._PARSE_CACHE_MAX_TEXT_LENGTH:
+        return _cached(text)
+    if _LONG_SIZE and len(text) <= _LONG_LIMIT:
+        return _long_cached(text)
+    return _title(text)
 
 
 @lru_cache(maxsize=1)

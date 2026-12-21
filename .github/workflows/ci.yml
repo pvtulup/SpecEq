@@ -49,12 +49,15 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
+        python: ['3.13', '3.14t']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.13'
+          python-version: ${{ matrix.python }}
       - run: cargo fmt --manifest-path native/Cargo.toml --check
       - run: python -m pip install . ./native pytest
       - run: python -c "from speceq._native import _backend; assert _backend is not None"
+      - if: matrix.python == '3.14t'
+        run: python -c "import sys, speceq_native; assert not sys._is_gil_enabled()"
       - run: python -m pytest -q
