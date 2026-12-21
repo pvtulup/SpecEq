@@ -310,6 +310,55 @@ Blank, null or non-string inputs give `unknown` with `missing_input`. Use
 rows in Python, caching up to 256 repeated pairs per call. They do not generate
 a Cartesian product or require conversion between DataFrame libraries.
 
+## Comparison settings
+
+Available in the **0.6 development version**. Install with
+`python -m pip install -e .` from the checkout. The same optional keywords work
+with `compare`, `compare_many`, `compare_products`, `compare_dataframe` and
+`compare_product_dataframe`.
+
+```python
+from speceq import compare, compare_products
+
+pair = compare_products(
+    "Monitor 23.8 inch Black",
+    "Monitor 24 inch White",
+    ignore=["color"],
+    tolerance={"diagonal": 0.2},
+    required=["diagonal"],
+)
+assert pair.is_match and pair.differences == []
+assert compare("coffee 1 kg", "coffee 995 g", tolerance={"mass": 5}).is_match
+assert compare("coffee", "coffee", required=["mass"]).is_unknown
+assert compare_products("iPhone 15", "iPhone 15", required=["storage"]).is_unknown
+```
+
+- `ignore` removes fields from the checks. Product relationships use the same
+  settings, so two color variants can count as `same` when color is ignored.
+  Model and identifier checks remain active. Ignoring all available evidence gives `unknown`.
+- `tolerance` accepts an inclusive absolute difference between two single exact
+  values after unit conversion. Limits, ranges and alternatives keep their usual
+  meaning. A pack total is skipped when a component is ignored or accepted by
+  tolerance, unless the total has its own tolerance or is required.
+- `required` requires a field in the candidate for search and on both sides for
+  product comparisons. A missing or ambiguous value gives `unknown`. An explicit
+  conflict still wins. An ignored field cannot be required or given a tolerance.
+
+Use the following numeric fields and units for all three settings.
+
+| Fields | Unit |
+| --- | --- |
+| `diagonal` | inches |
+| `mass`, `total_mass` | g |
+| `volume`, `total_volume` | ml |
+| `storage`, `ram` | GB |
+| `battery`, `frequency`, `power`, `count` | mAh, Hz, W, pieces respectively |
+
+`ignore` and `required` also accept `color`, `material`, `condition`, `grade`,
+`caffeine`, `sugar`, `shoe_size`, `tire`, `dimensions` and `viscosity`.
+Pass one field name or an iterable of names. Unknown fields, conflicting
+settings and negative or non-finite tolerances raise an error.
+
 ## Shopping requirements
 
 ```python
@@ -430,6 +479,7 @@ automatically discarding results.
 ```console
 speceq compare "6 x 500 ml" "3 x 1 L"
 speceq products "SSD 1 TB" "HDD 1 TB"
+speceq products "Monitor 23.8 inch Black" "Monitor 24 inch White" --ignore color --tolerance diagonal=0.2 --required diagonal
 speceq normalize "Айфон15про 256гб"
 speceq parse "Samsung Galaxy S24 8/256 GB"
 speceq batch examples/pairs.csv
@@ -452,7 +502,7 @@ Versions track engineering milestones. The core stays usable offline without mod
 | 0.3 · Catalog comparison | Implemented | Compare two titles symmetrically. Support optional pandas and Polars integrations with missing-value, order and index tests. |
 | 0.4 · Parsing and normalization | Implemented | Parse titles, memory roles and candidate SKUs. Support local dictionaries and streaming batches. Test repeated normalization and ambiguous inputs. |
 | 0.5 · Product relationships | Implemented | Explain eight symmetric relationships, prioritize identifiers and compare bundles, condition and grades. Flag ambiguous targets in Python, CLI and DataFrames. |
-| 0.6 · Custom rules and policies | Next | Register fields, aliases, units and tolerances. Validate configurations and explain which policy produced a decision. |
+| 0.6 · Custom rules and policies | In development | Ignore fields, require evidence and configure absolute tolerances. Next, support custom fields, aliases and units. |
 | 0.7 · Dataset audit and generation | Planned | Flag suspect labels and generate reproducible hard negatives with a verified field change. |
 | 0.8 · Search filtering and reranking | Planned | Filter or reorder candidates by explicit constraints. Measure relevant items lost and preserve input order on ties. |
 | 0.9 · Performance | Planned | Publish reproducible latency, memory and throughput results for individual titles and batches. |

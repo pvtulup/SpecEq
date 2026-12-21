@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass, replace
 from ._attributes import _DEVICE
 from ._attributes import _PATTERNS as _ATTRIBUTE_PATTERNS
 from ._identifiers import _CODE, identifiers
+from ._quantities import phone_memory
 from ._rules.brands import _extract_brands
 from ._rules.phones import _phone_galaxy
 from ._spec import Spec
@@ -268,12 +269,7 @@ def _specs(text: str, category: str | None, model: str | None) -> tuple[Spec, ..
         for m in _INCH.finditer(text):
             result.append(Spec("diagonal", m[1].replace(",", "."), "in", m[1]))
     if category == "phone" and not any(s.attribute in {"ram", "storage"} for s in result):
-        for m in re.finditer(r"(?<![\w/])(\d{1,2})/(64|128|256|512|1024)(?![\w/])", text):
-            if m.end(1) != model_end:
-                if m[1] not in {"4", "6", "8", "12", "16", "24"}:
-                    continue
-                result.append(Spec("ram", m[1], "GB", m[0]))
-            result.append(Spec("storage", m[2], "GB", m[0]))
+        result.extend(phone_memory(text, model_end))
     return tuple(result)
 
 

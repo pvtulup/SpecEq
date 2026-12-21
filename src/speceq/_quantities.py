@@ -44,6 +44,18 @@ def _scale(value: str, multiplier: int) -> str:
         return format(number.normalize(), "f")
 
 
+def phone_memory(text: str, model_end: int = -1) -> list[Spec]:
+    """Read unitless RAM/storage pairs in a phone context."""
+    specs = []
+    for m in re.finditer(r"(?<![\w/])(\d{1,2})/(64|128|256|512|1024)(?![\w/])", text):
+        if m.end(1) != model_end:
+            if m[1] not in {"4", "6", "8", "12", "16", "24"}:
+                continue
+            specs.append(Spec("ram", m[1], "GB", m[0]))
+        specs.append(Spec("storage", m[2], "GB", m[0]))
+    return specs
+
+
 def extract_quantities(text: str) -> tuple[Spec, ...]:
     """Return recognized values, normalized units and exact matching substrings."""
     if not isinstance(text, str):

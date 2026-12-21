@@ -38,6 +38,43 @@ def test_pair():
     assert data["checks"][0]["expected"][0]["source"] == "1 кг"
 
 
+def test_comparison_options(tmp_path):
+    pair = cli(
+        "products",
+        "Monitor 23.8 inch black",
+        "Monitor 24 inch white",
+        "--ignore",
+        "color",
+        "--tolerance",
+        "diagonal=0.2",
+        "--required",
+        "diagonal",
+    )
+    assert pair.returncode == 0
+    assert json.loads(pair.stdout)["is_match"]
+    path = tmp_path / "pairs.csv"
+    path.write_text("query,title\ncoffee 1kg,coffee 998g\ncoffee,coffee\n", encoding="utf-8")
+    batch = cli("batch", str(path), "--tolerance", "mass=2", "--required", "mass")
+    assert batch.returncode == 0
+    assert [json.loads(row)["status"] for row in batch.stdout.splitlines()] == ["match", "unknown"]
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["--tolerance", "mass=oops"],
+        ["--ignore", "typo"],
+        ["--tolerance", "mass=-1"],
+        ["--ignore", "mass", "--required", "mass"],
+        ["--tolerance", "mass=1", "--tolerance", "mass=2"],
+    ],
+)
+def test_bad_options(args):
+    result = cli("compare", "1kg", "998g", *args)
+    assert result.returncode == 2
+    assert "Traceback" not in result.stderr
+
+
 def test_csv(tmp_path):
     path = tmp_path / "data.csv"
     path.write_text('query,title\n"0,5 л",500 ml\n1kg,tea\n', encoding="utf-8-sig")

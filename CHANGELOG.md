@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0 (in development)
+
+- Add optional `ignore`, `tolerance` and `required` settings to query, batch, product and DataFrame comparisons and the CLI.
+- Validate field names and absolute deviations before evaluating a batch. Keep the existing defaults.
+
 ## 0.5.0
 
 - Identify simple phone bundles, distinguish open-box and like-new offers, compare Grade A/B/C labels and defer ambiguous target models.

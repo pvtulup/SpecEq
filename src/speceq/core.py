@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Iterator
-from dataclasses import asdict, dataclass
-from decimal import Decimal
+from dataclasses import asdict, dataclass, replace
+from decimal import Context, Decimal, localcontext
 from functools import lru_cache
 
-from ._attributes import attributes, size_status
+from ._attributes import _DEVICE, attributes, size_status
 from ._constraints import constraint_status
-from ._quantities import extract_quantities
+from ._policy import Policy, Tolerance
+from ._quantities import extract_quantities, phone_memory
 from ._rules.engine import Diagnostics, first_conflict_rule
 from ._spec import Spec, Status
 
@@ -83,18 +84,60 @@ def _ambiguous_storage(text: str, title: str, left: Spec, right: Spec) -> bool:
     return Decimal(small.value) <= 32 and Decimal(large.value) >= 64 and "/" not in small.source
 
 
+def _comparison_fields(text: str, policy: Policy) -> dict[str, list[Spec]]:
+    specs = extract(text)
+    if "/" in text and policy.memory and _PHONE.search(text):
+        device = _DEVICE.search(text)
+        end = device.end() if device else -1
+        if not any(s.attribute in {"ram", "storage"} for s in specs):
+            specs += tuple(phone_memory(text, end))
+        if device and text[end:].startswith("/"):
+            # Mask only the capacity in "iPhone 15/256", never the model number.
+            pair = next(
+                (
+                    s.source
+                    for s in specs
+                    if s.attribute == "storage"
+                    and "/" in s.source
+                    and text.startswith(s.source, device.start(2))
+                ),
+                None,
+            )
+            if pair:
+                specs = tuple(
+                    replace(s, source=pair.split("/", 1)[1]) if s.source == pair else s
+                    for s in specs
+                    if not (s.attribute == "ram" and s.source == pair)
+                )
+    return _group(specs)
+
+
 def _compare(
     text: str,
     query: dict[str, list[Spec]],
     title: str,
     diagnostics: Diagnostics | None = None,
     *,
+    policy: Policy,
     candidate: dict[str, list[Spec]] | None = None,
 ) -> Result:
+    symmetric = candidate is not None
     if candidate is None:
-        candidate = _group(extract(title))
+        candidate = _comparison_fields(title, policy)
     checks = []
+    masked = set(policy.ignore)
     for attr, expected in query.items():
+        if attr in policy.ignore:
+            continue
+        # A pack total is derived from the count and amount. Do not compare it
+        # a second time after relaxing a component unless explicitly requested.
+        if (
+            attr.startswith("total_")
+            and attr not in policy.required
+            and attr not in policy.tolerance
+        ):
+            if {"count", attr.removeprefix("total_")} & masked:
+                continue
         actual = candidate.get(attr, [])
         left = {s.value for s in expected}
         right = {s.value for s in actual}
@@ -107,13 +150,27 @@ def _compare(
             status = "match" if left == right else "conflict"
             if attr == "storage" and _ambiguous_storage(text, title, expected[0], actual[0]):
                 status = "unknown"
+            elif status == "conflict" and attr in policy.tolerance:
+                with localcontext(Context(prec=32)):
+                    delta = abs(Decimal(expected[0].value) - Decimal(actual[0].value))
+                if delta <= policy.tolerance[attr]:
+                    status = "match"
+                    masked.add(attr)
         checks.append(Check(attr, status, tuple(expected), tuple(actual)))
+    for attr in sorted(policy.required - query.keys()):
+        actual = candidate.get(attr, [])
+        if symmetric and actual:
+            continue  # The reverse comparison reports the missing side.
+        present = len({s.value for s in actual}) == 1 and all(s.operator == "eq" for s in actual)
+        checks.append(Check(attr, "match" if present else "unknown", (), tuple(actual)))
     if not any(c.status == "conflict" for c in checks):
         # Equality checks on raw range endpoints can override valid constraints.
         def context(raw: str, fields: dict[str, list[Spec]]) -> str:
             for values in fields.values():
                 for spec in values:
-                    if spec.operator != "eq" or spec.attribute == "shoe_size":
+                    if spec.attribute in masked and not spec.attribute.startswith("total_"):
+                        raw = re.sub(r"(?<!\w)" + re.escape(spec.source) + r"(?!\w)", " ", raw)
+                    elif spec.operator != "eq" or spec.attribute == "shoe_size":
                         raw = raw.replace(spec.source, " ")
             return raw.strip()
 
@@ -151,22 +208,40 @@ def _result(checks: list[Check]) -> Result:
     return Result(verdict, tuple(checks))
 
 
-def compare(query: str, title: str) -> Result:
+def compare(
+    query: str,
+    title: str,
+    *,
+    ignore: Iterable[str] | None = None,
+    tolerance: Tolerance | None = None,
+    required: Iterable[str] | None = None,
+) -> Result:
     """Compare only attributes requested by the query. Missing evidence is unknown."""
-    return _compare(query, _group(extract(query)), title)
+    return _compare_query(query, title, Policy(ignore, tolerance, required))
+
+
+def _compare_query(query: str, title: str, policy: Policy) -> Result:
+    return _compare(query, _comparison_fields(query, policy), title, policy=policy)
 
 
 def compare_many(
-    query: str, titles: Iterable[str], *, diagnostics: Diagnostics | None = None
+    query: str,
+    titles: Iterable[str],
+    *,
+    diagnostics: Diagnostics | None = None,
+    ignore: Iterable[str] | None = None,
+    tolerance: Tolerance | None = None,
+    required: Iterable[str] | None = None,
 ) -> Iterator[Result]:
     """Parse the query once, then stream results in input order."""
     if isinstance(titles, str):
         raise TypeError("titles must be an iterable of strings, not a string")
-    parsed = _group(extract(query))
+    policy = Policy(ignore, tolerance, required)
+    parsed = _comparison_fields(query, policy)
 
     @lru_cache(maxsize=256)
     def evaluate(title: str) -> Result:
-        return _compare(query, parsed, title, diagnostics)
+        return _compare(query, parsed, title, diagnostics, policy=policy)
 
     for title in titles:
         yield evaluate(title)

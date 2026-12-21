@@ -1,16 +1,18 @@
 """Symmetric comparison of product listing titles."""
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Literal
 
 from ._attributes import device_specs
 from ._identifiers import identifiers
+from ._policy import Policy, Tolerance
 from ._rules.brands import _extract_brands
 from ._rules.parsing import _norm_text
 from ._rules.series import _series_sig
 from ._spec import Spec
-from .core import Check, Result, _compare, _group, _result, extract
+from .core import Check, Result, _compare, _comparison_fields, _result
 from .parsing import _MULTI_TARGET, _PATTERNS, _SSD_MODEL, Product, _split_bundle, parse
 
 Relation = Literal[
@@ -51,8 +53,20 @@ def _family(model: str) -> str:
 
 
 def _relation(
-    a: Product, b: Product, result: Result, left: dict[str, set[str]], right: dict[str, set[str]]
+    a: Product,
+    b: Product,
+    result: Result,
+    left: dict[str, set[str]],
+    right: dict[str, set[str]],
+    policy: Policy,
 ) -> tuple[Relation, str]:
+    missing = [
+        c.attribute
+        for c in result.checks
+        if c.attribute in policy.required and c.status == "unknown"
+    ]
+    if missing and not result.has_conflict:
+        return "unknown", f"Missing or ambiguous required fields: {', '.join(missing)}."
     if any(
         p.category in {"phone", "accessory"} and _MULTI_TARGET.search(p.normalized) for p in (a, b)
     ):
@@ -61,6 +75,7 @@ def _relation(
         len({s.value for s in p.specs if s.attribute == field}) > 1
         for p in (a, b)
         for field in ("condition", "grade")
+        if field not in policy.ignore
     ):
         return "unknown", "Multiple condition or grade labels in one title."
     if (a.category == "accessory") != (b.category == "accessory"):
@@ -106,7 +121,9 @@ def _relation(
         if {a.brand, b.brand} <= {"Xiaomi", "Redmi", "POCO"}:
             return "unknown", "Brand and sub-brand may overlap."
         return "unrelated", "Different brands."
-    if any(s.operator != "eq" for p in (a, b) for s in p.specs):
+    if any(
+        s.operator != "eq" and s.attribute not in policy.ignore for p in (a, b) for s in p.specs
+    ):
         return "unknown", "A constraint or alternative leaves the configuration open."
     if matched and not conflicts and not different_model:
         return "same", f"Matching {kind}."
@@ -130,13 +147,20 @@ def _relation(
         return "unknown", "No shared model or identifier."
     if a.sku and b.sku and a.sku != b.sku:
         return "unknown", "Different inferred product codes."
-    if consistent and all(a.get(k) == b.get(k) for k in _VARIANT_FIELDS):
+    allowed = policy.ignore | {
+        c.attribute
+        for c in result.checks
+        if c.attribute in policy.tolerance and c.status == "match"
+    }
+    if consistent and all(a.get(k) == b.get(k) for k in _VARIANT_FIELDS - allowed):
+        if any(a.get(k) != b.get(k) for k in allowed):
+            return "same", "Same model under the selected comparison settings."
         return "same", "Same model and consistent specifications."
     return "unknown", "Model matches but specifications are incomplete or inconsistent."
 
 
-def _fields(text: str) -> dict[str, list[Spec]]:
-    fields = _group(extract(text))
+def _fields(text: str, policy: Policy) -> dict[str, list[Spec]]:
+    fields = _comparison_fields(text, policy)
     devices = list(device_specs(text))
     if devices:
         fields["device"] = devices
@@ -164,13 +188,13 @@ def _fields(text: str) -> dict[str, list[Spec]]:
     return fields
 
 
-def _compare_fields(left: str, right: str) -> Result:
+def _compare_fields(left: str, right: str, policy: Policy) -> Result:
     """Compare two title strings. Reversing them swaps evidence but preserves status."""
     left, left_bundle = _split_bundle(left)
     right, right_bundle = _split_bundle(right)
-    a, b = _fields(left), _fields(right)
-    forward = _compare(left, a, right, candidate=b)
-    reverse = _compare(right, b, left, candidate=a)
+    a, b = _fields(left, policy), _fields(right, policy)
+    forward = _compare(left, a, right, candidate=b, policy=policy)
+    reverse = _compare(right, b, left, candidate=a, policy=policy)
     checks = {c.attribute: c for c in forward.checks}
     if left_bundle or right_bundle:
         equal = [s.value for s in left_bundle] == [s.value for s in right_bundle]
@@ -192,11 +216,22 @@ def _compare_fields(left: str, right: str) -> Result:
     return _result([checks[k] for k in sorted(checks)])
 
 
-def compare_products(left: str, right: str) -> ProductResult:
+def compare_products(
+    left: str,
+    right: str,
+    *,
+    ignore: Iterable[str] | None = None,
+    tolerance: Tolerance | None = None,
+    required: Iterable[str] | None = None,
+) -> ProductResult:
     """Keep original specification evidence and explain the symmetric relationship."""
-    result = _compare_fields(left, right)
+    return _compare_products(left, right, Policy(ignore, tolerance, required))
+
+
+def _compare_products(left: str, right: str, policy: Policy) -> ProductResult:
+    result = _compare_fields(left, right, policy)
     a, left_ids = identifiers(left)
     b, right_ids = identifiers(right)
-    evidence = result if (a, b) == (left, right) else _compare_fields(a, b)
-    relation, reason = _relation(parse(a), parse(b), evidence, left_ids, right_ids)
+    evidence = result if (a, b) == (left, right) else _compare_fields(a, b, policy)
+    relation, reason = _relation(parse(a), parse(b), evidence, left_ids, right_ids, policy)
     return ProductResult(result.status, result.checks, relation, reason)
