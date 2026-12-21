@@ -173,3 +173,64 @@ def test_native_codes_match_python(monkeypatch):
     codes = [rules._extract_codes(t) for t in titles]
     monkeypatch.setattr(rules, "_code_scanner", None)
     assert codes == [rules._extract_codes(t) for t in titles]
+
+
+@pytest.mark.parametrize(
+    "query,title,rule",
+    [
+        ("DDR4", "DDR5", "ddr"),
+        ("TV 4K", "TV 8K", "resolution"),
+        ("16:9", "4:3", "ratio"),
+        ("5W-30", "5W-40", "oil"),
+        ("подписка 1 год", "подписка 6 месяцев", "subscription"),
+        ("перчатки XL", "перчатки S", "size_token"),
+        ("зарядка 2А", "зарядка 3А", "current"),
+        ("RAM 2x8gb", "RAM 8gb", "ram_kit"),
+        ("рубанок", "дрель", "category_requirement"),
+        ("Аквафор кристалл", "Аквафор B15", "filter_cartridge"),
+    ],
+)
+def test_rust_rule_verdict(query, title, rule):
+    from speceq._rules.engine import _CONFLICT_CHECKS, _NAMES, engine
+    from speceq._rules.parsing import _parse
+
+    q, t = _parse(query), _parse(title)
+    index = _NAMES.index(rule)
+    assert _CONFLICT_CHECKS[index](q, t)
+    assert engine.plan(q.text, t.text).hit == index
+    assert engine.plan(q.text, q.text).hit is None
+
+
+def test_native_plan_keeps_earlier_contextual_conflict():
+    from speceq._rules.engine import first_conflict_rule
+
+    assert first_conflict_rule("iPhone 14 DDR4", "iPhone 15 DDR5") == "phone"
+    assert first_conflict_rule("DDR4 TV 4K", "DDR5 TV 8K") == "ddr"
+
+
+def test_parallel_blocks_match_reference(monkeypatch):
+    from speceq import compare, parse_many
+    from speceq._rules import engine
+
+    titles = [
+        f"  Monitor {i} DDR{4 + i % 2} {23.8 if i % 2 else 24} inch black  " for i in range(530)
+    ]
+    titles[255:259] = ["1 kg", "1 kg", "TV ８K", "Monitor 1/2"]
+    titles += ["iPhone 15 + case", "6 × 500 ml", "test \ud800"]
+    query = "Monitor 24 inch DDR4 white"
+    options = dict(ignore="color", tolerance={"diagonal": 0.2}, required="diagonal")
+    parallel = list(compare_many(query, titles, **options))
+    assert list(parse_many(tuple(titles))) == list(map(parse, titles))
+    monkeypatch.setattr(engine, "engine", None)
+    assert parallel == [compare(query, title, **options) for title in titles]
+
+
+def test_batch_errors_remain_lazy():
+    from speceq import parse_many
+
+    titles = ["DDR4"] * 33 + [None]
+    for stream in (parse_many(titles), compare_many("DDR4", titles)):
+        for _ in range(33):
+            next(stream)
+        with pytest.raises(TypeError):
+            next(stream)

@@ -128,6 +128,10 @@ impl Normalizer {
         })
     }
 
+    fn batch(&self, py: Python<'_>, titles: Vec<String>) -> Vec<Option<String>> {
+        py.detach(|| crate::engine::map_rows(&titles, |title| self.normalize(title)))
+    }
+
     fn normalize(&self, text: &str) -> Option<String> {
         // Preserve the Python grammar for compound dimensions and abbreviations.
         if !supported_title(text)

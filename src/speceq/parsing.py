@@ -10,14 +10,14 @@ from typing import TYPE_CHECKING
 from ._attributes import _DEVICE
 from ._attributes import _PATTERNS as _ATTRIBUTE_PATTERNS
 from ._identifiers import _CODE, identifiers
-from ._native import prefilter
+from ._native import BLOCK_SIZE, batchable, prefilter
 from ._policy import Policy, Tolerance, build_units
 from ._quantities import UnitTable, phone_memory
 from ._rules.brands import _extract_brands
 from ._rules.phones import _phone_galaxy
 from ._spec import Spec
 from .core import Result, _compare_many, _compare_query, _extract
-from .normalization import _BRANDS, normalize
+from .normalization import _BRANDS, _clean, _normalize_batch, _normalize_python, normalize
 
 if TYPE_CHECKING:
     from .products import ProductResult
@@ -290,9 +290,10 @@ def _specs(
     return tuple(result)
 
 
-def _parse(text: str, parser: Parser) -> Product:
+def _parse(text: str, parser: Parser, normalized: str | None = None) -> Product:
     """Normalize once and extract product metadata and typed specifications."""
-    normalized = normalize(text)
+    if normalized is None:
+        normalized = normalize(text)
     title, bundle = _split_bundle(normalized)
     series = _unique(m[0] for m in _SERIES.finditer(title))
     devices = _devices(title)
@@ -456,7 +457,27 @@ class Parser:
         """Stream products in input order without materializing the input."""
         if isinstance(titles, str):
             raise TypeError("titles must be an iterable of strings, not a string")
+        if _normalize_batch is not None and type(self) is Parser and batchable(titles):
+            return self._parse_blocks(titles)
         return map(self.parse, titles)
+
+    def _parse_blocks(self, titles: list[str] | tuple[str, ...]) -> Iterator[Product]:
+        assert _normalize_batch is not None
+        for start in range(0, len(titles), BLOCK_SIZE):
+            block = titles[start : start + BLOCK_SIZE]
+            if all(type(t) is str for t in block):
+                cleaned = [_clean(t) for t in block]
+                try:
+                    normalized = _normalize_batch(cleaned)
+                except UnicodeEncodeError:
+                    pass
+                else:
+                    for raw, clean, value in zip(block, cleaned, normalized, strict=True):
+                        yield _parse(
+                            raw, self, value if value is not None else _normalize_python(clean)
+                        )
+                    continue
+            yield from map(self.parse, block)
 
 
 _default = Parser()

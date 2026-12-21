@@ -59,7 +59,7 @@ pub fn tokenize(text: &str) -> Option<(Vec<String>, String)> {
 }
 
 type Unit = (String, String, u64);
-type Reading = (String, String, String, String);
+pub(super) type Reading = (String, String, String, String);
 
 #[pyclass(frozen)]
 pub struct Quantities {
@@ -113,7 +113,7 @@ impl Quantities {
         })
     }
 
-    fn scan(&self, text: &str) -> Option<Vec<Reading>> {
+    pub(super) fn scan(&self, text: &str) -> Option<Vec<Reading>> {
         if !text.chars().all(supported) {
             return None;
         }

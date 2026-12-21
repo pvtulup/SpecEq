@@ -97,11 +97,12 @@ def test_batch_only_reuses_query_features(monkeypatch):
 
     monkeypatch.setattr(semantic, "_semantic_query_context_uncached", track)
     for _ in range(2):
-        stream = compare_many("DDR4", ["DDR4 memory", "DDR5", "DDR3"])
+        # Include semantic context so the native planner also needs this feature.
+        stream = compare_many("Ryzen DDR4", ["Ryzen DDR4 memory", "DDR5", "DDR3"])
         assert next(stream).has_conflict is False
         assert _EVALUATION_CACHE.get() is None
         assert all(r.has_conflict for r in stream)
-    assert seen == ["ddr4", "ddr4"]
+    assert seen == ["ryzen ddr4", "ryzen ddr4"]
 
 
 def test_batch_masked_query_and_distinct_candidates():

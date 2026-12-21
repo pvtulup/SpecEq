@@ -1,8 +1,9 @@
-"""Optional prefilters. Python always verifies candidates and collects evidence."""
+"""Bindings and row types for the optional Rust backend."""
 
 import os
 from collections.abc import Callable, Iterable
 from importlib import import_module
+from typing import Protocol, TypeGuard
 
 try:
     _backend = None if os.getenv("SPECEQ_DISABLE_NATIVE") == "1" else import_module("speceq_native")
@@ -10,21 +11,39 @@ except ImportError:
     _backend = None
 
 
-def prefilter(patterns: Iterable[str]) -> Callable[[str], list[int]] | None:
-    if _backend is None:
-        return None
-    # Dropping word boundaries can only add candidates. Lookaheads are
-    # unsupported by Rust regex, so always verify those patterns in Python.
-    guards = ["" if "(?=" in p else p.replace(r"\b", "") for p in patterns]
-    matches: Callable[[str], list[int]] = _backend.PatternSet(guards).matches
+class Plan(Protocol):
+    def resolve(self, checks: tuple[object, ...], query: object, title: object) -> int | None: ...
 
-    def candidates(text: str) -> list[int]:
+
+BLOCK_SIZE = 256
+
+
+def batchable(titles: Iterable[str]) -> TypeGuard[list[str] | tuple[str, ...]]:
+    return (type(titles) is list or type(titles) is tuple) and len(titles) >= 32
+
+
+Readings = list[tuple[str, str, str, str]]
+BatchRow = tuple[str, Plan, Readings | None, list[int]]
+
+
+class PatternFilter:
+    def __init__(self, patterns: Iterable[str]) -> None:
+        # Removing word boundaries can only add candidates. Always verify lookaheads.
+        guards = ["" if "(?=" in p else p.replace(r"\b", "") for p in patterns]
+        assert _backend is not None
+        self.index = _backend.PatternSet(guards)
+        self.count = len(guards)
+
+    def __call__(self, text: str) -> list[int]:
         try:
-            return matches(text)
-        except UnicodeEncodeError:  # Python strings may contain lone surrogates.
-            return list(range(len(guards)))
+            result: list[int] = self.index.matches(text)
+            return result
+        except UnicodeEncodeError:
+            return list(range(self.count))
 
-    return candidates
+
+def prefilter(patterns: Iterable[str]) -> PatternFilter | None:
+    return PatternFilter(patterns) if _backend is not None else None
 
 
 tokenize: Callable[[str], tuple[list[str], str] | None] | None = getattr(_backend, "tokenize", None)

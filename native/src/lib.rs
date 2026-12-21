@@ -1,4 +1,5 @@
 mod codes;
+mod engine;
 mod normalize;
 mod scan;
 use pyo3::exceptions::PyValueError;
@@ -37,6 +38,7 @@ impl PatternSet {
 
 #[pymodule]
 fn speceq_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<engine::RuleEngine>()?;
     m.add_class::<codes::Codes>()?;
     m.add_class::<normalize::Normalizer>()?;
     m.add_function(wrap_pyfunction!(scan::tokenize, m)?)?;

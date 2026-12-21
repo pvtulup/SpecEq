@@ -8,12 +8,20 @@ from dataclasses import asdict, dataclass, field, replace
 from decimal import Context, Decimal, localcontext
 from functools import lru_cache
 
-from ._attributes import _DEVICE, attributes, size_status
+from ._attributes import _DEVICE, _candidates, attributes, size_status
 from ._constraints import constraint_status
+from ._native import BLOCK_SIZE, BatchRow, batchable
 from ._policy import Policy, Tolerance
-from ._quantities import BUILTIN, UnitTable, extract_quantities, phone_memory
-from ._rules.engine import Diagnostics, first_conflict_rule
-from ._rules.parsing import Features, _memoized_for_evaluation
+from ._quantities import (
+    BUILTIN,
+    UnitTable,
+    _complex_quantities,
+    _scanner,
+    extract_quantities,
+    phone_memory,
+)
+from ._rules.engine import Diagnostics, engine, first_conflict_rule
+from ._rules.parsing import Features, _memoized_for_evaluation, _norm_text
 from ._spec import Spec, Status
 
 
@@ -115,8 +123,19 @@ def _ambiguous_storage(text: str, title: str, left: Spec, right: Spec) -> bool:
     return Decimal(small.value) <= 32 and Decimal(large.value) >= 64 and "/" not in small.source
 
 
-def _comparison_fields(text: str, policy: Policy) -> dict[str, list[Spec]]:
-    specs = _extract(text, policy.table)
+def _comparison_fields(
+    text: str, policy: Policy, row: BatchRow | None = None
+) -> dict[str, list[Spec]]:
+    if row is None:
+        specs = _extract(text, policy.table)
+    else:
+        readings = row[2]
+        specs = (
+            _complex_quantities(text, policy.table)
+            if readings is None
+            else tuple(Spec(*reading) for reading in readings)
+        )
+        specs += tuple(attributes(text, row[3]))
     if "/" in text and policy.memory and _PHONE.search(text):
         device = _DEVICE.search(text)
         end = device.end() if device else -1
@@ -152,10 +171,12 @@ def _compare(
     policy: Policy,
     candidate: dict[str, list[Spec]] | None = None,
     query_features: Features | None = None,
+    row: BatchRow | None = None,
+    normalized: str = "",
 ) -> Result:
     symmetric = candidate is not None
     if candidate is None:
-        candidate = _comparison_fields(title, policy)
+        candidate = _comparison_fields(title, policy, row)
     checks = []
     masked = set(policy.ignore)
     # Legacy code rules lowercase symbols, losing the distinction between
@@ -233,6 +254,7 @@ def _compare(
             diagnostics,
             products=symmetric,
             query_features=query_features,
+            prepared=(normalized, row[0], row[1]) if row is not None else None,
         )
         if (
             rule == "measure"
@@ -305,11 +327,46 @@ def _compare_many(
     parsed = _comparison_fields(query, policy)
     query_features: Features = {}
 
+    batch: dict[str, BatchRow] = {}
+    normalized = ""
+
     @lru_cache(maxsize=256)
     def evaluate(title: str) -> Result:
         return _compare(
-            query, parsed, title, diagnostics, policy=policy, query_features=query_features
+            query,
+            parsed,
+            title,
+            diagnostics,
+            policy=policy,
+            query_features=query_features,
+            row=batch.get(title),
+            normalized=normalized,
         )
 
-    for title in titles:
-        yield evaluate(title)
+    # Do not read ahead from an iterator. Only plain in-memory sequences
+    # permit bounded speculation without changing the order of exceptions.
+    if (
+        engine is None
+        or _scanner is None
+        or _candidates is None
+        or policy.table is not BUILTIN
+        or diagnostics is not None
+        or not batchable(titles)
+    ):
+        for title in titles:
+            yield evaluate(title)
+        return
+    normalized = _norm_text(query)
+    for start in range(0, len(titles), BLOCK_SIZE):
+        block = titles[start : start + BLOCK_SIZE]
+        batch.clear()
+        if all(type(t) is str for t in block):
+            unique = list(dict.fromkeys(block))
+            try:
+                rows = engine.batch(normalized, unique, _scanner, _candidates.index)
+            except UnicodeEncodeError:
+                pass
+            else:
+                batch.update(zip(unique, rows, strict=True))
+        for title in block:
+            yield evaluate(title)

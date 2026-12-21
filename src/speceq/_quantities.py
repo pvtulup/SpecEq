@@ -1,9 +1,10 @@
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from decimal import Context, Decimal, localcontext
+from typing import Protocol
 
 from ._constraints import _ANY, _PREFIX, _RANGE, extract_constraints
-from ._native import _backend
+from ._native import Readings, _backend
 from ._spec import Spec
 
 _NUM = r"\d{1,9}(?:[.,]\d{1,6})?"
@@ -61,10 +62,11 @@ _RAM = r"(?:ram|озу)"
 _COUNT = re.compile(rf"{_START}(\d{{1,5}})\s*(?:шт(?:ук[аи]?)?|pcs|pieces)(?!\w)", re.I)
 
 
-_Scan = Callable[[str], list[tuple[str, str, str, str]] | None]
+class _Scanner(Protocol):
+    def scan(self, text: str) -> Readings | None: ...
 
 
-def _make_scanner() -> _Scan | None:
+def _make_scanner() -> _Scanner | None:
     scanner = getattr(_backend, "Quantities", None)
     if scanner is None:
         return None
@@ -85,11 +87,12 @@ def _make_scanner() -> _Scan | None:
         if remainder:
             return None
         units[key] = (attr, unit, milli)
-    scan: _Scan = scanner(complex_form, amount, units).scan
+    scan: _Scanner = scanner(complex_form, amount, units)
     return scan
 
 
-_scan = _make_scanner()
+_scanner = _make_scanner()
+_scan = _scanner.scan if _scanner is not None else None
 
 
 def _scale(value: str, multiplier: int | Decimal) -> str:
@@ -123,6 +126,10 @@ def extract_quantities(text: str, table: UnitTable = BUILTIN) -> tuple[Spec, ...
             readings = None
         if readings is not None:
             return tuple(Spec(*reading) for reading in readings)
+    return _complex_quantities(text, table)
+
+
+def _complex_quantities(text: str, table: UnitTable) -> tuple[Spec, ...]:
     if not re.search(r"\d", text):
         return ()
     specs: list[Spec] = []

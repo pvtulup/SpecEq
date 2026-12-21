@@ -1,8 +1,10 @@
 import time
 from collections.abc import Callable
 
+from .._native import Plan, _backend
 from .brands import _brand_conflict, _same_brand_model_conflict
 from .categories import (
+    _WEAR_CONTEXT_STEMS,
     _bike_tire_conflict,
     _category_requirement_conflict,
     _context_dimension_conflict,
@@ -40,7 +42,7 @@ from .parsing import (
 )
 from .phones import _phone_conflict, _phone_iphone
 from .semantic import _semantic_conflict
-from .series import _series_conflict
+from .series import _DDR_GENERATION_RX, _series_conflict
 from .variants import (
     _ddr_conflict,
     _model_suffix_conflict,
@@ -119,12 +121,45 @@ _CONFLICT_CHECKS: tuple[Callable[[Parsed, Parsed], bool], ...] = (
 Diagnostics = dict[str, dict[str, float | int]]
 
 
-def _evaluate(q: Parsed, t: Parsed, diagnostics: Diagnostics | None = None) -> str | None:
-    """Preserve rule precedence. The pack exception precedes all conflict rules."""
+_NAMES = tuple(
+    check.__name__.removeprefix("_").removesuffix("_conflict") for check in _CONFLICT_CHECKS
+)
+_engine_type = getattr(_backend, "RuleEngine", None)
+engine = (
+    _engine_type(list(_NAMES), _DDR_GENERATION_RX.pattern, list(_WEAR_CONTEXT_STEMS))
+    if _engine_type
+    else None
+)
+Prepared = tuple[str, str, Plan]
 
+
+def _evaluate(
+    q: Parsed, t: Parsed, diagnostics: Diagnostics | None = None, prepared: Prepared | None = None
+) -> str | None:
+    """Preserve the pack exception and the first conflict in declaration order."""
+    if diagnostics is None:
+        if _same_pack_weight_product(q, t):
+            return None
+        plan: Plan | None = None
+        if engine is not None:
+            # Masks and context-sensitive normalization can change either input.
+            if prepared is not None and prepared[0] == q.text and prepared[1] == t.text:
+                plan = prepared[2]
+            else:
+                try:
+                    plan = engine.plan(q.text, t.text)
+                except UnicodeEncodeError:
+                    pass
+        if plan is not None:
+            hit = plan.resolve(_CONFLICT_CHECKS, q, t)
+            return _NAMES[hit] if hit is not None else None
+        for i, check in enumerate(_CONFLICT_CHECKS):
+            if check(q, t):
+                return _NAMES[i]
+        return None
+
+    # Instrument the reference rules so timing and call counts stay meaningful.
     def run(check: Callable[[Parsed, Parsed], bool]) -> bool:
-        if diagnostics is None:
-            return check(q, t)
         started = time.perf_counter()
         matched = check(q, t)
         elapsed = time.perf_counter() - started
@@ -136,9 +171,9 @@ def _evaluate(q: Parsed, t: Parsed, diagnostics: Diagnostics | None = None) -> s
 
     if run(_same_pack_weight_product):
         return None
-    for check in _CONFLICT_CHECKS:
+    for i, check in enumerate(_CONFLICT_CHECKS):
         if run(check):
-            return check.__name__.removeprefix("_").removesuffix("_conflict")
+            return _NAMES[i]
     return None
 
 
@@ -149,6 +184,7 @@ def first_conflict_rule(
     *,
     products: bool = False,
     query_features: Features | None = None,
+    prepared: Prepared | None = None,
 ) -> str | None:
     """Return the first triggered rule name, or None."""
     if not query or not title:
@@ -163,7 +199,7 @@ def first_conflict_rule(
     features = query_features.copy() if query_features else {}
     token = _EVALUATION_CACHE.set(features)
     try:
-        result = _evaluate(q, _parse_title_cached(str(title)), diagnostics)
+        result = _evaluate(q, _parse_title_cached(str(title)), diagnostics, prepared)
         if query_features is not None:
             query_features.clear()
             query_features.update({k: v for k, v in features.items() if k[1] == q.text})

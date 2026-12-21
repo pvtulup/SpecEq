@@ -66,13 +66,14 @@ _GROUPS = (*_PATTERNS.items(), ("shoe_size", _SIZE))
 _candidates = prefilter(["|".join(terms.values()) for terms in _TERMS.values()] + [_SIZE.pattern])
 
 
-def attributes(text: str) -> Iterator[Spec]:
+def attributes(text: str, candidates: list[int] | None = None) -> Iterator[Spec]:
     if _candidates is None:
         if not _ANY_ATTRIBUTE.search(text):
             return
         groups = _GROUPS
     else:
-        groups = tuple(_GROUPS[i] for i in _candidates(text))
+        indices = _candidates(text) if candidates is None else candidates
+        groups = tuple(_GROUPS[i] for i in indices)
     for attr, pattern in groups:
         if attr == "shoe_size":
             for m in pattern.finditer(text):

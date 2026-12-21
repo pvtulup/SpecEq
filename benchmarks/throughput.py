@@ -2,13 +2,14 @@
 
 import argparse
 import csv
+import os
 import platform
 from collections import deque
 from importlib.metadata import version
 from statistics import median
 from time import perf_counter
 
-from speceq import compare, compare_many, compare_products, normalize, parse
+from speceq import compare, compare_many, compare_products, normalize, parse, parse_many
 from speceq.cache import clear_parse_cache
 
 
@@ -46,10 +47,12 @@ def main():
         len(pairs),
         "pairs",
     )
+    print("SPECEQ_THREADS", os.getenv("SPECEQ_THREADS", "default"))
     print("Items/s: first pass after clearing parse caches, then median of", args.runs, "repeats")
     for name, n, generate in [
         ("normalize", len(titles), lambda: map(normalize, titles)),
         ("parse", len(titles), lambda: map(parse, titles)),
+        ("parse_many", len(titles), lambda: parse_many(titles)),
         ("compare", len(pairs), lambda: (compare(a, b) for a, b in pairs)),
         ("compare_many", len(titles), lambda: compare_many("iPhone 15 128GB", titles)),
         ("compare_products", len(pairs), lambda: (compare_products(a, b) for a, b in pairs)),

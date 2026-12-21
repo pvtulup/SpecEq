@@ -486,8 +486,9 @@ assert results[2].is_unknown
 
 Pass a dictionary as `compare_many(query, titles, diagnostics=stats)` to
 accumulate calls, hits and elapsed seconds for the contextual rules that run.
-Each iterator reuses the 256 most recently evaluated titles. Cache hits and
-conflicts resolved by explicit fields skip contextual rule evaluation.
+Each iterator reuses the 256 most recently evaluated titles. Diagnostics
+use the sequential reference rules to keep per-rule counts and timings
+meaningful. Cache hits and explicit conflicts skip these checks.
 
 ### Caching
 
@@ -512,7 +513,9 @@ normalization, model codes, tokenization, built-in numeric units and filtering
 patterns for series, categories and attributes. The scanner uses fixed-point
 arithmetic and preserves source text. Python handles Unicode normalization,
 unsupported spellings, custom conversions, ranges, packs and ambiguous
-measurements. Comparison rules and the public API are shared by both modes.
+measurements. The Rust engine preserves rule priority, evaluates text rules
+such as DDR generation, display resolution and subscription duration, and
+calls back into Python for checks that still need parsed evidence.
 The extension adds startup time and memory, so benchmark it on your own catalog.
 
 To build from the repository root with a stable Rust toolchain and a linker, run
@@ -521,6 +524,17 @@ To build from the repository root with a stable Rust toolchain and a linker, run
 python -m pip install . ./native
 python benchmarks/throughput.py
 ```
+
+With native 0.4 or later, `parse_many()` and `compare_many()` process plain
+lists and tuples of at least 32 items in blocks of up to 256, in input order.
+Rayon runs normalization for parsing, or numeric extraction, attribute
+filtering and rule planning for comparisons, outside the GIL. Result assembly
+and Python callbacks stay on the calling thread. Iterators remain lazy.
+Comparisons with custom units use the sequential path.
+
+The pool defaults to four workers capped by available CPUs. Set
+`SPECEQ_THREADS=1` before starting Python for a single-threaded baseline.
+Run the benchmark in a new process for each thread count.
 
 Set `SPECEQ_DISABLE_NATIVE=1` before starting Python to compare the same
 installation in pure Python mode. The standard package works without a
