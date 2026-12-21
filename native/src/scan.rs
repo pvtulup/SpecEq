@@ -6,7 +6,9 @@ use std::collections::HashMap;
 fn supported(c: char) -> bool {
     // Combining marks and case variants differ between Python's \w and Rust.
     !matches!(c, '\u{0300}'..='\u{036f}' | 'İ' | 'ı' | 'ſ' | '\u{1c}'..='\u{1f}')
-        && (c <= '\u{052f}' || ('\u{2000}'..='\u{206f}').contains(&c))
+        && (matches!(c, '№' | '₽' | '™' | '，' | '（' | '）')
+            || c <= '\u{052f}'
+            || ('\u{2000}'..='\u{206f}').contains(&c))
 }
 
 // Both outputs refer to the same normalized title. Keep one decimal
@@ -65,7 +67,7 @@ pub(super) type Reading = (String, String, String, String);
 pub struct Quantities {
     complex: Regex,
     amount: Regex,
-    units: HashMap<String, Unit>,
+    pub(crate) units: HashMap<String, Unit>,
 }
 
 // The built-in table uses factors in thousandths. At most 15 significant

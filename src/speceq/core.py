@@ -8,6 +8,7 @@ from dataclasses import asdict, dataclass, field, replace
 from decimal import Context, Decimal, localcontext
 from functools import lru_cache
 
+from . import _batch
 from ._attributes import _DEVICE, _candidates, attributes, size_status
 from ._constraints import constraint_status
 from ._native import BLOCK_SIZE, BatchRow, batchable
@@ -176,6 +177,26 @@ def _comparison_fields(
     return _group(specs)
 
 
+# Equality checks on raw range endpoints can override valid constraints.
+def _context(
+    raw: str, fields: dict[str, list[Spec]], policy: Policy, masked: set[str] | frozenset[str]
+) -> str:
+    for values in fields.values():
+        for spec in values:
+            if spec.attribute in policy.table.fields or (
+                spec.attribute in masked and not spec.attribute.startswith("total_")
+            ):
+                # Do not compile a new pattern per numeric value. Repeated
+                # substrings still need boundaries (e.g. 8 V inside 128 V).
+                if raw.count(spec.source) == 1:
+                    raw = raw.replace(spec.source, " ")
+                else:
+                    raw = re.sub(r"(?<!\w)" + re.escape(spec.source) + r"(?!\w)", " ", raw)
+            elif spec.operator != "eq" or spec.attribute == "shoe_size":
+                raw = raw.replace(spec.source, " ")
+    return raw.strip()
+
+
 def _compare(
     text: str,
     query: dict[str, list[Spec]],
@@ -246,26 +267,9 @@ def _compare(
         present = len({s.value for s in actual}) == 1 and all(s.operator == "eq" for s in actual)
         checks.append(Check(attr, "match" if present else "unknown", (), tuple(actual)))
     if not any(c.status == "conflict" for c in checks):
-        # Equality checks on raw range endpoints can override valid constraints.
-        def context(raw: str, fields: dict[str, list[Spec]]) -> str:
-            for values in fields.values():
-                for spec in values:
-                    if spec.attribute in policy.table.fields or (
-                        spec.attribute in masked and not spec.attribute.startswith("total_")
-                    ):
-                        # Do not compile a new pattern per numeric value. Repeated
-                        # substrings still need boundaries (e.g. 8 V inside 128 V).
-                        if raw.count(spec.source) == 1:
-                            raw = raw.replace(spec.source, " ")
-                        else:
-                            raw = re.sub(r"(?<!\w)" + re.escape(spec.source) + r"(?!\w)", " ", raw)
-                    elif spec.operator != "eq" or spec.attribute == "shoe_size":
-                        raw = raw.replace(spec.source, " ")
-            return raw.strip()
-
         rule = first_conflict_rule(
-            context(text, query),
-            context(title, candidate),
+            _context(text, query, policy, masked),
+            _context(title, candidate, policy, masked),
             diagnostics,
             products=symmetric,
             query_features=query_features,
@@ -373,6 +377,14 @@ def _compare_many(
         for title in titles:
             yield evaluate(title)
         return
+    if _batch.available and not any(
+        s.attribute == "shoe_size"
+        or (s.attribute == "power" and s.source.endswith(("mW", "MW", "мВт", "МВт")))
+        for group in parsed.values()
+        for s in group
+    ):
+        yield from _native_many(query, parsed, titles, policy)
+        return
     normalized = query.strip() if available else _norm_text(query)
     for start in range(0, len(titles), BLOCK_SIZE):
         block = titles[start : start + BLOCK_SIZE]
@@ -401,3 +413,84 @@ def _compare_many(
                 batch.update(zip(unique, rows, strict=True))
         for title in block:
             yield evaluate(title)
+
+
+def _native_many(
+    query: str, parsed: dict[str, list[Spec]], titles: list[str] | tuple[str, ...], policy: Policy
+) -> Iterator[Result]:
+    """Only materialize public evidence after the worker finishes a row."""
+    fields = [
+        (attr, tuple(group))
+        for attr, group in parsed.items()
+        if attr not in policy.ignore
+        and not (
+            attr.startswith("total_")
+            and attr not in policy.required
+            and attr not in policy.tolerance
+            and {"count", attr.removeprefix("total_")} & policy.ignore
+        )
+    ]
+    options = _batch.Options(
+        query, set(policy.ignore), set(policy.tolerance), set(parsed), policy.memory
+    )
+    fields.extend((attr, ()) for attr in sorted(policy.required - parsed.keys()))
+    wanted = [
+        (attr, [(s.attribute, s.value, s.unit, s.source, s.operator) for s in group])
+        for attr, group in fields
+    ]
+    applied: tuple[_Rule, ...] = tuple(("required", k, None) for k in sorted(policy.required))
+    applied += tuple(("ignored", k, None) for k in parsed if k in policy.ignore)
+    missing = tuple(Check(attr, "unknown", group, ()) for attr, group in fields)
+    unknown = Result("unknown", missing, _rules=applied)
+    try:
+        q = facts(_parse_query_cached(_context(query, parsed, policy, policy.ignore)))
+    except (ValueError, OverflowError):
+        q = None
+    compiler = _batch.compiler()
+
+    @lru_cache(maxsize=BLOCK_SIZE)
+    def fallback(title: str) -> Result:
+        return _compare(query, parsed, title, policy=policy)
+
+    def compare_block(block: list[str] | tuple[str, ...]) -> Iterator[Result]:
+        try:
+            rows = compiler.compare(engine, q, wanted, [_batch.title(t) for t in block], options)
+        except UnicodeEncodeError:
+            yield from map(fallback, block)
+            return
+        for title, row in zip(block, rows, strict=True):
+            if row is None:
+                yield fallback(title)
+                continue
+            status, rule, values = row
+            checks = missing
+            if values:
+                checks = tuple(
+                    Check(attr, verdict, group, tuple(Spec(*v) for v in actual))
+                    for (attr, group), (verdict, actual) in zip(fields, values, strict=True)
+                )
+            elif not rule:
+                yield unknown
+                continue
+            if rule:
+                checks += (
+                    Check(
+                        rule,
+                        "conflict",
+                        (Spec(rule, query, "", query),),
+                        (Spec(rule, title, "", title),),
+                    ),
+                )
+            yield Result(status, checks, _rules=applied)
+
+    for start in range(0, len(titles), BLOCK_SIZE):
+        block = titles[start : start + BLOCK_SIZE]
+        if q is None or any(type(t) is not str for t in block):
+            yield from map(fallback, block)
+            continue
+        unique = list(dict.fromkeys(block))
+        if len(unique) == len(block):
+            yield from compare_block(block)
+        else:
+            results = dict(zip(unique, compare_block(unique), strict=True))
+            yield from map(results.__getitem__, block)

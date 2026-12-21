@@ -508,19 +508,17 @@ the median of five subsequent passes, excluding CSV loading.
 
 ### Optional Rust acceleration
 
-The development checkout can use a separate PyO3 extension for title
-normalization, model codes, tokenization, built-in numeric units and filtering
-patterns for series, categories and attributes. The scanner uses fixed-point
-arithmetic and preserves source text. Python handles Unicode normalization,
-unsupported spellings, custom conversions, ranges, packs and ambiguous
-measurements. Native 0.5 evaluates all 39 ordered conflict rules on immutable
-title features. The first matching rule wins. Python still prepares features,
-applies explicit comparison policies and builds results. Diagnostics and
-titles outside the supported character set use the Python rules.
+The optional PyO3 extension accelerates normalization, model codes,
+tokenization, numeric units and conflict detection. With native 0.6,
+`compare_many()` prepares the query once in Python. Rayon workers process
+raw titles outside the GIL, extracting attributes, quantities, ranges,
+dimensions and model variants. They check explicit requirements and
+evaluate up to 39 ordered conflict rules, stopping at the first conflict.
+Python assembles the public results and handles unsupported cases.
 
-The bounded title cache also holds native features and built-in batch specs.
-This benefits repeated searches. A single pass over new titles can take longer
-and use more memory, so measure both workloads on your catalog.
+The bounded title cache stores native evidence for reuse across queries.
+`clear_parse_cache()` releases these entries as well. Cache size and title
+length limits apply separately to the Python and native caches.
 
 To build from the repository root with a stable Rust toolchain and a linker, run
 
@@ -531,17 +529,18 @@ python benchmarks/throughput.py
 
 With native 0.4 or later, `parse_many()` and `compare_many()` process plain
 lists and tuples of at least 32 items in blocks of up to 256, in input order.
-Rayon runs normalization for parsing, or numeric extraction, attribute
-filtering and rule evaluation for comparisons, outside the GIL. Native 0.4
-only evaluates a subset of rules in Rust. Iterators remain lazy.
-Comparisons with custom units use the sequential path.
+`parse_many()` parallelizes normalization. Iterators remain lazy.
+Custom units and diagnostics use the sequential comparison path.
+Some inputs, including ambiguous phone models and unsupported Unicode
+characters, use the Python comparator for individual rows.
 
 The pool defaults to four workers capped by available CPUs. Set
 `SPECEQ_THREADS=1` before starting Python for a single-threaded baseline.
 Run the benchmark in a new process for each thread count.
-Use `python benchmarks/throughput.py --batch` to time six warm queries
-through `compare_many()`. With native 0.5 it also times the Rust batch
-call with features prepared in advance, including binding overhead.
+Use `python benchmarks/throughput.py --batch` to measure a single query
+after clearing the parse caches, then six queries with warm caches.
+The cold measurement excludes one-time initialization. The separate
+native timing includes binding overhead and excludes public result assembly.
 
 Set `SPECEQ_DISABLE_NATIVE=1` before starting Python to compare the same
 installation in pure Python mode. The standard package works without a

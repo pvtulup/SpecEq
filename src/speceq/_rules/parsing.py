@@ -4,7 +4,7 @@ from collections.abc import Callable, Sequence
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from functools import lru_cache
-from typing import TypeVar, cast
+from typing import Any, TypeVar, cast
 
 from .._native import _backend, prefilter, tokenize
 from .._spec import Spec
@@ -1041,13 +1041,13 @@ def _code_norm(code: str) -> str:
     return s
 
 
-def _make_code_scanner() -> Callable[[str], set[str] | None] | None:
+def _make_code_scanner() -> Any:
     cls = getattr(_backend, "Codes", None)
     if cls is None:
         return None
     # The trailing digit cannot start another letter-led triplet. Consume
     # it outside the capture groups instead of using a lookahead in Rust.
-    scanner: Callable[[str], set[str] | None] = cls(
+    scanner = cls(
         set(_CODE_STOP),
         set(_CODE_ALLOWED_PREFIXES),
         {k: ord(v) for k, v in _CYR_TO_LAT_IN_CODES.items()},
@@ -1064,11 +1064,14 @@ def _make_code_scanner() -> Callable[[str], set[str] | None] | None:
             _CODE_LB_TRIPLET_RE.pattern.replace(r"(?=\d)", r"\d"),
             _CODE_QUAD_RE.pattern,
         ],
-    ).extract
+    )
     return scanner
 
 
-_code_scanner = _make_code_scanner()
+_code_index = _make_code_scanner()
+_code_scanner: Callable[[str], set[str] | None] | None = (
+    _code_index.extract if _code_index is not None else None
+)
 
 
 def _extract_codes(text: str) -> set[str]:

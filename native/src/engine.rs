@@ -7,6 +7,8 @@ macro_rules! rx {
         })
     }};
 }
+mod batch;
+pub use batch::{Batch, Title};
 mod categories;
 mod facts;
 mod identifiers;

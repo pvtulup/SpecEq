@@ -1,0 +1,101 @@
+"""Lazy bindings for native comparison of built-in requirements."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from typing import Any, NamedTuple
+
+from . import _attributes as attrs
+from . import _quantities as quantities
+from ._constraints import _expression
+from ._native import PatternFilter, _backend
+from ._rules import categories as cat
+from ._rules import parsing as p
+from ._rules import series, variants
+from ._rules.codes import _TOKEN_KNOWN_BRANDS
+
+_title: Any = getattr(_backend, "Title", None)
+available = _title is not None
+
+
+@lru_cache(maxsize=p._TITLE_PARSE_CACHE_SIZE)
+def _cached(text: str) -> Any:
+    return _title(text)
+
+
+def title(text: str) -> Any:
+    if len(text) > p._PARSE_CACHE_MAX_TEXT_LENGTH:
+        return _title(text)
+    return _cached(text)
+
+
+@lru_cache(maxsize=1)
+def compiler() -> Any:
+    """Compile the same pattern tables as the reference parser once."""
+    q = quantities
+    patterns = {
+        "tire": q._TIRE,
+        "oil": q._OIL,
+        "size": q._SIZE,
+        "memory": q._MEMORY,
+        "amount": q.BUILTIN.amount,
+        "count": q._COUNT,
+        "device": attrs._DEVICE,
+        "unit": p._MEASURE_UNIT_RX,
+        "range": p._MEASURE_RANGE_RX,
+        "unit_pair": p._MEMORY_UNIT_PAIR_RX,
+        "explicit_pair": p._MEMORY_EXPLICIT_UNIT_PAIR_RX,
+        "comma_pair": p._MEMORY_COMMA_SSD_PAIR_RX,
+        "pair": p._MEMORY_PAIR_RX,
+        "spaced": p._MEMORY_SPACED_RX,
+        "bare": p._MEMORY_BARE_SPACED_RX,
+        "phone_storage": p._MEMORY_BARE_PHONE_STORAGE_RX,
+        "dim_x": p._DIMENSION_X_RX,
+        "dim_na": p._DIMENSION_NA_RX,
+        "dim_between": p._DIMENSION_UNIT_BETWEEN_RX,
+        "dim_suffix": p._DIMENSION_SUFFIX_UNIT_RX,
+        "ratio": series._RATIO_RX,
+        "layers": variants._PAPER_LAYER_NUMBER_RX,
+        "layer_words": variants._PAPER_LAYER_WORD_RX,
+        **dict(p._MEASURE_CONTEXT_PATTERNS),
+        **{f"tire{i}": rx for i, rx in enumerate(p._TIRE_PATTERNS)},
+    }
+    sources = {key: rx.pattern for key, rx in patterns.items()}
+    # fancy-regex spells a named capture condition (?(<name>)...).
+    sources["constraint"] = (
+        _expression(q.BUILTIN.units)
+        .pattern.replace("(?(from)", "(?(<from>)")
+        .replace("(?(first_unit)", "(?(<first_unit>)")
+    )
+    n = cat._WEAR_NUMERIC_SIZE_RX
+    size = cat._WEAR_SIZE_VALUE_RX
+    marker = r"(?:размер\w*|р\.?(?!\w))"
+    sources.update(
+        wear="|".join(cat._WEAR_CONTEXT_STEMS),
+        child="|".join(cat._CHILD_WEAR_STEMS),
+        marked=rf"{marker}\s*[:№#-]?\s*({size})",
+        trailing=rf"({size})\s*{marker}",
+        between=rf"(?<![\w.,])({n})\s*[-–—/]\s*({n})(?![\w.,])",
+        terminal=rf"(?<![\w.,])({n})\s*$",
+        signed=p._SIGNED_DIOPTER_RX.pattern,
+    )
+    patterns_by_series = series._series_patterns()
+    index = series._series_filter()
+    assert _backend is not None and isinstance(index, PatternFilter)
+    return _backend.Batch(
+        p._code_index,
+        q._scanner,
+        set(_TOKEN_KNOWN_BRANDS),
+        [(key, rx.pattern, list(attrs._TERMS.get(key, {}))) for key, rx in attrs._GROUPS],
+        sources,
+        [(name, rx.pattern) for name, _, rx in patterns_by_series],
+        index.index,
+    )
+
+
+class Options(NamedTuple):
+    raw: str
+    ignored: set[str]
+    tolerance: set[str]
+    attributes: set[str]
+    memory: bool

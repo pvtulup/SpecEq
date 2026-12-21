@@ -20,7 +20,7 @@ pub struct Measure {
     pub context: String,
 }
 
-#[derive(FromPyObject)]
+#[derive(Default, FromPyObject)]
 pub struct Parsed {
     pub text: String,
     pub raw: String,
@@ -33,7 +33,7 @@ pub struct Parsed {
     pub codes: Set,
     pub sim: String,
 }
-#[derive(FromPyObject)]
+#[derive(Default, FromPyObject)]
 #[pyo3(from_item_all)]
 pub struct Features {
     pub phones: Vec<Option<Phone>>,

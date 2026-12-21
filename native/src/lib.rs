@@ -39,6 +39,8 @@ impl PatternSet {
 #[pymodule]
 fn speceq_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<engine::Facts>()?;
+    m.add_class::<engine::Batch>()?;
+    m.add_class::<engine::Title>()?;
     m.add_class::<engine::RuleEngine>()?;
     m.add_class::<codes::Codes>()?;
     m.add_class::<normalize::Normalizer>()?;
@@ -57,5 +59,5 @@ fn compile(pattern: &str) -> PyResult<regex::Regex> {
 // Use the native boundary grammar only where word and decimal classes
 // agree with Python. Other scripts take the complete Python path.
 fn supported_title(text: &str) -> bool {
-    text.chars().all(|c| matches!(c, ' '..='~' | 'а'..='я' | 'А'..='Я' | 'ё' | 'Ё' | '×' | '№' | '–' | '‑' | '—' | '″' | '′'))
+    text.chars().all(|c| matches!(c, ' '..='~' | 'а'..='я' | 'А'..='Я' | 'ё' | 'Ё' | '×' | '№' | '–' | '‑' | '—' | '″' | '′' | '«' | '»' | '“' | '”' | '·' | '°' | '•' | '\t' | '®' | '…' | '，' | '（' | '）' | '₽' | '™' | '\u{2063}' | '\u{a0}'))
 }

@@ -38,26 +38,59 @@ def batch_benchmark(titles, runs):
     ]
     n = len(queries) * len(titles)
 
-    def report(name, run):
+    def report(name, run, *, cold=False):
         run()
         times = []
         for _ in range(runs):
+            if cold:
+                clear_parse_cache()
             start = perf_counter()
             run()
             times.append(perf_counter() - start)
-        print(f"{name:20} {n / median(times):9.0f}", flush=True)
+        print(f"{name:20} {(len(titles) if cold else n) / median(times):9.0f}", flush=True)
 
     def public():
         for q in queries:
             deque(compare_many(q, titles), maxlen=0)
 
-    print("Warm rows/s across six queries, median of", runs, "runs")
+    def first_query():
+        deque(compare_many(queries[0], titles), maxlen=0)
+
+    print("Rows/s, median of", runs, "runs. One cold query, then six warm queries.")
+    report("compare_many cold", first_query, cold=True)
     clear_parse_cache()
-    report("compare_many", public)
+    report("compare_many warm", public)
     if not hasattr(_native._backend, "Facts"):
         return
     from speceq._rules.facts import facts
     from speceq._rules.parsing import _parse_query_cached, _parse_title_cached
+
+    if hasattr(_native._backend, "Batch"):
+        from speceq import _batch
+        from speceq.core import Policy, _comparison_fields
+
+        compiler = _batch.compiler()
+        prepared = []
+        for query in queries:
+            fields = _comparison_fields(query, Policy(None, None, None))
+            expected = [
+                (k, [(v.attribute, v.value, v.unit, v.source, v.operator) for v in group])
+                for k, group in fields.items()
+            ]
+            options = _batch.Options(query, set(), set(), set(fields), False)
+            prepared.append((facts(_parse_query_cached(query)), expected, options))
+        blocks = [
+            [_batch.title(t) for t in titles[i : i + _native.BLOCK_SIZE]]
+            for i in range(0, len(titles), _native.BLOCK_SIZE)
+        ]
+
+        def fused():
+            for query, expected, options in prepared:
+                for block in blocks:
+                    compiler.compare(engine, query, expected, block, options)
+
+        report("native batch", fused)
+        return
 
     # Exclude Python feature extraction and public result assembly. Include
     # binding overhead, quantities, attribute candidates and rule decisions.
@@ -80,7 +113,7 @@ def main():
     parser.add_argument("--csv", help="UTF-8 CSV with query and title columns")
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument(
-        "--batch", action="store_true", help="time six warm queries and native 0.5 batch processing"
+        "--batch", action="store_true", help="time cold and warm queries and the native batch stage"
     )
     args = parser.parse_args()
     if args.runs < 1:

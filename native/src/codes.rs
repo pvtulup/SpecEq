@@ -18,7 +18,7 @@ pub struct Codes {
 }
 
 impl Codes {
-    fn normalize(&self, raw: &str) -> String {
+    pub(crate) fn normalize(&self, raw: &str) -> String {
         // Every caller has already established that a digit is present.
         raw.chars()
             .filter_map(|ch| {
@@ -70,7 +70,7 @@ impl Codes {
         })
     }
 
-    fn extract(&self, text: &str) -> Option<HashSet<String>> {
+    pub(crate) fn extract(&self, text: &str) -> Option<HashSet<String>> {
         if !supported_title(text) {
             return None;
         }
