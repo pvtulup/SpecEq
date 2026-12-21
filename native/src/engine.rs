@@ -8,7 +8,7 @@ macro_rules! rx {
     }};
 }
 mod batch;
-pub use batch::{Batch, Title};
+pub use batch::{Batch, Projection, Title};
 mod categories;
 mod facts;
 mod identifiers;
@@ -43,7 +43,7 @@ type Row = (String, Plan, Option<Vec<Reading>>, Vec<usize>);
 
 static POOL: OnceLock<Option<(u32, ThreadPool)>> = OnceLock::new();
 
-pub fn map_rows<R: Sync, T: Send, F: Fn(&R) -> T + Sync>(rows: &[R], f: F) -> Vec<T> {
+pub fn map_rows<'a, R: Sync, T: Send, F: Fn(&'a R) -> T + Sync>(rows: &'a [R], f: F) -> Vec<T> {
     let sequential = || rows.iter().map(&f).collect();
     if rows.len() < 32 {
         return sequential();

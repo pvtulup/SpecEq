@@ -21,6 +21,8 @@ macro_rules! look {
 }
 mod explicit;
 mod parse;
+mod results;
+pub use results::Projection;
 mod phones;
 mod signatures;
 mod units;
@@ -59,8 +61,8 @@ type Vocabulary = Vec<(String, String, Vec<String>)>;
 // Attribute, canonical value, unit, original evidence and operator.
 type Spec = (String, String, String, String, String);
 type Expected = Vec<(String, Vec<Spec>)>;
-type Check = (&'static str, Vec<Spec>);
-type Outcome = (&'static str, Option<String>, Vec<Check>);
+type Check<'a> = (&'static str, Vec<&'a Spec>);
+type Outcome<'a> = (&'static str, Option<String>, Vec<Check<'a>>);
 
 #[pyclass(frozen)]
 pub struct Batch {
@@ -118,53 +120,55 @@ impl Batch {
         expected: Expected,
         titles: Vec<Py<Title>>,
         options: Option<Options>,
-    ) -> Vec<Option<Outcome>> {
-        py.detach(|| {
-            map_rows(&titles, |item| {
-                let item = item.get();
-                let evidence = item.data.get_or_init(|| self.prepare(&item.raw)).as_ref()?;
-                let mut title = &evidence.title;
-                let masked;
-                if let Some(policy) = &options {
-                    if policy.memory && item.raw.contains('/') && phone(&item.raw) {
-                        return None;
-                    }
-                    if evidence
-                        .readings
-                        .iter()
-                        .any(|r| policy.ignored.contains(&r.0) && !r.0.starts_with("total_"))
-                    {
-                        let mut raw = item.raw.clone();
-                        for r in &evidence.readings {
-                            if policy.ignored.contains(&r.0) && !r.0.starts_with("total_") {
-                                // Repeated substrings require the reference boundary matcher.
-                                if raw.matches(&r.3).count() != 1 {
-                                    return None;
-                                }
-                                raw = raw.replace(&r.3, " ");
-                            } else if r.4 != "eq" || r.0 == "shoe_size" {
-                                raw = raw.replace(&r.3, " ")
-                            }
-                        }
-                        masked = self.parse(raw.trim())?;
-                        title = &masked;
-                    }
-                }
-                decide(
-                    engine,
-                    query,
-                    &expected,
-                    evidence,
-                    title,
-                    &item.raw,
-                    options.as_ref(),
-                )
-            })
-        })
+    ) -> PyResult<Py<PyAny>> {
+        let rows = py.detach(|| self.evaluate(engine, query, &expected, &titles, options.as_ref()));
+        Ok(rows.into_pyobject(py)?.into_any().unbind())
     }
 }
 
 impl Batch {
+    fn evaluate<'a>(
+        &self,
+        engine: &RuleEngine,
+        query: &Facts,
+        expected: &Expected,
+        titles: &'a [Py<Title>],
+        options: Option<&Options>,
+    ) -> Vec<Option<Outcome<'a>>> {
+        map_rows(titles, |item| {
+            let item = item.get();
+            let evidence = item.data.get_or_init(|| self.prepare(&item.raw)).as_ref()?;
+            let mut title = &evidence.title;
+            let masked;
+            if let Some(policy) = options {
+                if policy.memory && item.raw.contains('/') && phone(&item.raw) {
+                    return None;
+                }
+                if evidence
+                    .readings
+                    .iter()
+                    .any(|r| policy.ignored.contains(&r.0) && !r.0.starts_with("total_"))
+                {
+                    let mut raw = item.raw.clone();
+                    for r in &evidence.readings {
+                        if policy.ignored.contains(&r.0) && !r.0.starts_with("total_") {
+                            // Repeated substrings require the reference boundary matcher.
+                            if raw.matches(&r.3).count() != 1 {
+                                return None;
+                            }
+                            raw = raw.replace(&r.3, " ");
+                        } else if r.4 != "eq" || r.0 == "shoe_size" {
+                            raw = raw.replace(&r.3, " ")
+                        }
+                    }
+                    masked = self.parse(raw.trim())?;
+                    title = &masked;
+                }
+            }
+            decide(engine, query, expected, evidence, title, &item.raw, options)
+        })
+    }
+
     fn prepare(&self, raw: &str) -> Option<Evidence> {
         if !supported_title(raw) || raw.len() > 65536 {
             return None;
@@ -198,26 +202,21 @@ fn ambiguous(a: &Spec, b: &Spec, x: &str, y: &str) -> bool {
 fn phone(s: &str) -> bool {
     rx!(r"(?i)\b(?:iphone|айфон|pixel|galaxy|samsung\s+s)\s*\d*").is_match(s)
 }
-fn decide(
+fn decide<'a>(
     engine: &RuleEngine,
     q: &Facts,
     expected: &Expected,
-    row: &Evidence,
+    row: &'a Evidence,
     t: &Facts,
     original: &str,
     options: Option<&Options>,
-) -> Option<Outcome> {
+) -> Option<Outcome<'a>> {
     let raw = options.map_or(q.raw.as_str(), |o| o.raw.as_str());
     let mut checks = Vec::with_capacity(expected.len());
     let mut conflict = false;
     let mut matched = !expected.is_empty();
     for (attr, left) in expected {
-        let actual: Vec<_> = row
-            .readings
-            .iter()
-            .filter(|v| v.0 == *attr)
-            .cloned()
-            .collect();
+        let actual: Vec<_> = row.readings.iter().filter(|v| v.0 == *attr).collect();
         let status = match (left.first(), actual.first()) {
             (_, None) => "unknown",
             (_, Some(_)) if actual.iter().any(|r| r.4 != "eq") => "unknown",

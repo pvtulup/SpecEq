@@ -16,6 +16,7 @@ from ._rules.codes import _TOKEN_KNOWN_BRANDS
 
 _title: Any = getattr(_backend, "Title", None)
 available = _title is not None
+Projection: Any = getattr(_backend, "Projection", None)
 
 
 @lru_cache(maxsize=p._TITLE_PARSE_CACHE_SIZE)

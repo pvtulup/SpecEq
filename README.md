@@ -509,12 +509,17 @@ the median of five subsequent passes, excluding CSV loading.
 ### Optional Rust acceleration
 
 The optional PyO3 extension accelerates normalization, model codes,
-tokenization, numeric units and conflict detection. With native 0.6,
+tokenization, numeric units and conflict detection. With native 0.6 or later,
 `compare_many()` prepares the query once in Python. Rayon workers process
 raw titles outside the GIL, extracting attributes, quantities, ranges,
 dimensions and model variants. They check explicit requirements and
 evaluate up to 39 ordered conflict rules, stopping at the first conflict.
-Python assembles the public results and handles unsupported cases.
+
+With native 0.7, Rust builds the public `Result`, `Check` and `Spec` objects
+directly from the worker output. It reuses identical frozen checks and
+results within each block, including the exact source text in the comparison.
+Allocating Python objects still requires the GIL. Native 0.6 returns
+intermediate rows for Python to assemble.
 
 The bounded title cache stores native evidence for reuse across queries.
 `clear_parse_cache()` releases these entries as well. Cache size and title
@@ -539,8 +544,10 @@ The pool defaults to four workers capped by available CPUs. Set
 Run the benchmark in a new process for each thread count.
 Use `python benchmarks/throughput.py --batch` to measure a single query
 after clearing the parse caches, then six queries with warm caches.
-The cold measurement excludes one-time initialization. The separate
-native timing includes binding overhead and excludes public result assembly.
+The cold measurement excludes one-time initialization. Two additional warm
+runs compare synthetic SSD titles with repeated or distinct capacities.
+Each title has a unique SKU and the same color. The separate native timing
+measures the raw batch call, including conversion to intermediate rows.
 
 Set `SPECEQ_DISABLE_NATIVE=1` before starting Python to compare the same
 installation in pure Python mode. The standard package works without a

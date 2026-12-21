@@ -1,10 +1,12 @@
 """Verify complete native rows and Python fallbacks with the same public queries."""
 
+import pickle
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, replace
 
 import pytest
 
-from speceq import _batch, compare_many, core
+from speceq import Check, Result, Spec, _batch, compare_many, core
 from speceq.cache import clear_parse_cache
 
 pytestmark = pytest.mark.skipif(not _batch.available, reason="requires native 0.6")
@@ -88,3 +90,33 @@ def test_concurrent_queries_share_only_immutable_evidence():
 
     with ThreadPoolExecutor(4) as pool:
         assert list(pool.map(run, cases * 2)) == expected * 2
+
+
+@pytest.mark.skipif(_batch.Projection is None, reason="requires native 0.7")
+@pytest.mark.parametrize("query", ["SSD 256 GB black", "Galaxy S23", "DDR4"])
+def test_projected_results_preserve_exact_evidence_and_public_types(query, monkeypatch):
+    titles = [
+        f"{title} SKU A{i}"
+        for i in range(60)
+        for title in (
+            "SSD 256 GB black",
+            "SSD 256GB black",
+            "SSD 128 GB black",
+            "Galaxy S24",
+            "DDR5",
+            "TV ８K",
+        )
+    ]
+    options = dict(required="storage", ignore="condition")
+    projected = list(compare_many(query, titles, **options))
+    monkeypatch.setattr(_batch, "Projection", None)
+    raw = list(compare_many(query, titles, **options))
+    assert projected == raw
+    assert [r.to_dict() for r in projected] == [r.to_dict() for r in raw]
+    for result in projected[:6]:
+        assert type(result) is Result
+        assert replace(result) == result
+        assert asdict(pickle.loads(pickle.dumps(result))) == asdict(result)
+        for check in result.checks:
+            assert type(check) is Check
+            assert all(type(s) is Spec for s in check.expected + check.actual)

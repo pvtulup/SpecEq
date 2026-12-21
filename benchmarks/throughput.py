@@ -38,7 +38,7 @@ def batch_benchmark(titles, runs):
     ]
     n = len(queries) * len(titles)
 
-    def report(name, run, *, cold=False):
+    def report(name, run, *, cold=False, count=n):
         run()
         times = []
         for _ in range(runs):
@@ -47,7 +47,7 @@ def batch_benchmark(titles, runs):
             start = perf_counter()
             run()
             times.append(perf_counter() - start)
-        print(f"{name:20} {(len(titles) if cold else n) / median(times):9.0f}", flush=True)
+        print(f"{name:20} {count / median(times):9.0f}", flush=True)
 
     def public():
         for q in queries:
@@ -57,9 +57,21 @@ def batch_benchmark(titles, runs):
         deque(compare_many(queries[0], titles), maxlen=0)
 
     print("Rows/s, median of", runs, "runs. One cold query, then six warm queries.")
-    report("compare_many cold", first_query, cold=True)
+    report("compare_many cold", first_query, cold=True, count=len(titles))
     clear_parse_cache()
     report("compare_many warm", public)
+    # Exercise result construction with two checks per row. Every title is
+    # unique, even when the visible evidence can be reused within a block.
+    for repeated in (True, False):
+        items = [
+            f"SSD {128 * (1 + i % 8) if repeated else 128 + i} GB black SKU A{i}"
+            for i in range(len(titles))
+        ]
+
+        def evidence(items=items):
+            deque(compare_many("SSD 256 GB black", items), maxlen=0)
+
+        report("repeated specs" if repeated else "distinct specs", evidence, count=len(items))
     if not hasattr(_native._backend, "Facts"):
         return
     from speceq._rules.facts import facts

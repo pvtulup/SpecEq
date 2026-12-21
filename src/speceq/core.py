@@ -434,19 +434,28 @@ def _native_many(
         query, set(policy.ignore), set(policy.tolerance), set(parsed), policy.memory
     )
     fields.extend((attr, ()) for attr in sorted(policy.required - parsed.keys()))
-    wanted = [
-        (attr, [(s.attribute, s.value, s.unit, s.source, s.operator) for s in group])
-        for attr, group in fields
-    ]
     applied: tuple[_Rule, ...] = tuple(("required", k, None) for k in sorted(policy.required))
     applied += tuple(("ignored", k, None) for k in parsed if k in policy.ignore)
-    missing = tuple(Check(attr, "unknown", group, ()) for attr, group in fields)
-    unknown = Result("unknown", missing, _rules=applied)
     try:
         q = facts(_parse_query_cached(_context(query, parsed, policy, policy.ignore)))
     except (ValueError, OverflowError):
         q = None
     compiler = _batch.compiler()
+
+    projection = None
+    if _batch.Projection is not None and q is not None:
+        try:
+            projection = _batch.Projection((Spec, Check, Result), fields, applied, options)
+        except UnicodeEncodeError:
+            q = None
+    else:
+        # Native 0.6 returns raw rows.
+        wanted = [
+            (attr, [(s.attribute, s.value, s.unit, s.source, s.operator) for s in group])
+            for attr, group in fields
+        ]
+        missing = tuple(Check(attr, "unknown", group, ()) for attr, group in fields)
+        unknown = Result("unknown", missing, _rules=applied)
 
     @lru_cache(maxsize=BLOCK_SIZE)
     def fallback(title: str) -> Result:
@@ -454,9 +463,18 @@ def _native_many(
 
     def compare_block(block: list[str] | tuple[str, ...]) -> Iterator[Result]:
         try:
-            rows = compiler.compare(engine, q, wanted, [_batch.title(t) for t in block], options)
+            handles = list(map(_batch.title, block))
+            if projection is not None:
+                results, skipped = projection.run(compiler, engine, q, handles)
+            else:
+                rows = compiler.compare(engine, q, wanted, handles, options)
         except UnicodeEncodeError:
             yield from map(fallback, block)
+            return
+        if projection is not None:
+            for i in skipped:
+                results[i] = fallback(block[i])
+            yield from results
             return
         for title, row in zip(block, rows, strict=True):
             if row is None:
