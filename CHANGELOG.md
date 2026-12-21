@@ -2,6 +2,7 @@
 
 ## 0.6.0 (in development)
 
+- Define local numeric attributes and unit conversion factors with `Parser(attributes=...)`. Use them in title parsing, query comparisons, batches and product comparisons.
 - Add optional `ignore`, `tolerance` and `required` settings to query, batch, product and DataFrame comparisons and the CLI.
 - Validate field names and absolute deviations before evaluating a batch. Keep the existing defaults.
 

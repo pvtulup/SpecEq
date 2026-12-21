@@ -5,16 +5,21 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import asdict, dataclass, replace
+from typing import TYPE_CHECKING
 
 from ._attributes import _DEVICE
 from ._attributes import _PATTERNS as _ATTRIBUTE_PATTERNS
 from ._identifiers import _CODE, identifiers
-from ._quantities import phone_memory
+from ._policy import Policy, Tolerance, build_units
+from ._quantities import UnitTable, phone_memory
 from ._rules.brands import _extract_brands
 from ._rules.phones import _phone_galaxy
 from ._spec import Spec
-from .core import extract
+from .core import Result, _compare_many, _compare_query, _extract
 from .normalization import _BRANDS, normalize
+
+if TYPE_CHECKING:
+    from .products import ProductResult
 
 _CATEGORIES = {
     "ssd": r"ssd|твердотельный накопитель",
@@ -232,11 +237,13 @@ def _memory(text: str, spec: Spec, start: int, model_end: int) -> Spec | None:
     return spec
 
 
-def _specs(text: str, category: str | None, model: str | None) -> tuple[Spec, ...]:
+def _specs(
+    text: str, category: str | None, model: str | None, table: UnitTable
+) -> tuple[Spec, ...]:
     result: list[Spec] = []
     model_end = text.index(model) + len(model) if model and model in text else -1
     offsets: dict[tuple[str, str], int] = {}
-    for spec in extract(text):
+    for spec in _extract(text, table):
         if spec.attribute in {"storage", "ram"}:
             key = (spec.attribute if "/" in spec.source else "", spec.source)
             found = re.compile(r"(?<!\d)" + re.escape(spec.source)).search(
@@ -273,7 +280,7 @@ def _specs(text: str, category: str | None, model: str | None) -> tuple[Spec, ..
     return tuple(result)
 
 
-def _parse(text: str, brands_dict: _Aliases, categories_dict: _Aliases) -> Product:
+def _parse(text: str, parser: Parser) -> Product:
     """Normalize once and extract product metadata and typed specifications."""
     normalized = normalize(text)
     title, bundle = _split_bundle(normalized)
@@ -281,7 +288,9 @@ def _parse(text: str, brands_dict: _Aliases, categories_dict: _Aliases) -> Produ
     devices = _devices(title)
     device = None if _MULTI_TARGET.search(title) else _unique(devices)
     accessory = bool(_ACCESSORY.search(title))
-    custom_categories = categories_dict.find(_FOR.split(text, maxsplit=1)[0] if accessory else text)
+    custom_categories = parser._categories.find(
+        _FOR.split(text, maxsplit=1)[0] if accessory else text
+    )
     accessory = accessory or "accessory" in custom_categories
     categories = {k for k, v in _PATTERNS.items() if v.search(title)}
     category: str | None
@@ -334,7 +343,7 @@ def _parse(text: str, brands_dict: _Aliases, categories_dict: _Aliases) -> Produ
         )
         if inferred:
             brands.add(inferred)
-    custom_brands = brands_dict.find(raw_scope)
+    custom_brands = parser._brands.find(raw_scope)
     return Product(
         text,
         normalized,
@@ -343,7 +352,7 @@ def _parse(text: str, brands_dict: _Aliases, categories_dict: _Aliases) -> Produ
         model,
         series,
         device if accessory else None,
-        _specs(title, category, model) + bundle,
+        _specs(title, category, model, parser._table) + bundle,
         _sku(text, raw_scope),
     )
 
@@ -376,20 +385,62 @@ class _Aliases:
 
 
 class Parser:
-    """Reusable parser with optional local brand and category vocabularies."""
+    """Reusable parser with local vocabularies and numeric unit conversions."""
 
     def __init__(
         self,
         *,
         brands: Mapping[str, Iterable[str]] | None = None,
         categories: Mapping[str, Iterable[str]] | None = None,
+        attributes: Mapping[str, Mapping[str, object]] | None = None,
     ) -> None:
         self._brands = _Aliases(brands)
         self._categories = _Aliases(categories)
+        self._table = build_units(attributes)
 
     def parse(self, text: str) -> Product:
         """Parse one title with the configured vocabularies."""
-        return _parse(text, self._brands, self._categories)
+        return _parse(text, self)
+
+    def compare(
+        self,
+        query: str,
+        title: str,
+        *,
+        ignore: Iterable[str] | None = None,
+        tolerance: Tolerance | None = None,
+        required: Iterable[str] | None = None,
+    ) -> Result:
+        """Check query requirements using this parser's units."""
+        return _compare_query(query, title, Policy(ignore, tolerance, required, self._table))
+
+    def compare_many(
+        self,
+        query: str,
+        titles: Iterable[str],
+        *,
+        ignore: Iterable[str] | None = None,
+        tolerance: Tolerance | None = None,
+        required: Iterable[str] | None = None,
+    ) -> Iterator[Result]:
+        """Stream query comparisons using this parser's units."""
+        return _compare_many(query, titles, Policy(ignore, tolerance, required, self._table))
+
+    def compare_products(
+        self,
+        left: str,
+        right: str,
+        *,
+        ignore: Iterable[str] | None = None,
+        tolerance: Tolerance | None = None,
+        required: Iterable[str] | None = None,
+    ) -> ProductResult:
+        """Compare listings using this parser's vocabularies and units."""
+        from .products import _compare_products
+
+        return _compare_products(
+            left, right, Policy(ignore, tolerance, required, self._table), self
+        )
 
     def parse_many(self, titles: Iterable[str]) -> Iterator[Product]:
         """Stream products in input order without materializing the input."""

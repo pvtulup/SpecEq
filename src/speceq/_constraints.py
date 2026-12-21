@@ -1,7 +1,7 @@
 """Parse quantity predicates before the exact-quantity parser runs."""
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from decimal import Decimal
 from functools import lru_cache
 
@@ -19,7 +19,7 @@ _RANGE = r"[-–—]|to|bis|a"
 _START = r"(?<![\w.,+-])"
 
 
-@lru_cache(maxsize=1)
+@lru_cache(maxsize=16)
 def _expression(unit: str) -> re.Pattern[str]:
     prefix = "|".join(f"(?P<{key}>{pattern})" for key, pattern in _PREFIX.items())
     # "до" and "do" can also introduce a lone upper bound after a model
@@ -34,7 +34,10 @@ def _expression(unit: str) -> re.Pattern[str]:
 
 
 def extract_constraints(
-    text: str, units: str, lookup: dict[str, tuple[str, str, int]], scale: Callable[[str, int], str]
+    text: str,
+    units: str,
+    lookup: Mapping[str, tuple[str, str, int | Decimal]],
+    scale: Callable[[str, int | Decimal], str],
 ) -> tuple[list[Spec], str]:
     specs: list[Spec] = []
 

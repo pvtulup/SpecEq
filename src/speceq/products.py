@@ -13,7 +13,7 @@ from ._rules.parsing import _norm_text
 from ._rules.series import _series_sig
 from ._spec import Spec
 from .core import Check, Result, _compare, _comparison_fields, _result
-from .parsing import _MULTI_TARGET, _PATTERNS, _SSD_MODEL, Product, _split_bundle, parse
+from .parsing import _MULTI_TARGET, _PATTERNS, _SSD_MODEL, Parser, Product, _default, _split_bundle
 
 Relation = Literal[
     "same", "variant", "related", "accessory", "bundle", "incompatible", "unrelated", "unknown"
@@ -159,7 +159,7 @@ def _relation(
     return "unknown", "Model matches but specifications are incomplete or inconsistent."
 
 
-def _fields(text: str, policy: Policy) -> dict[str, list[Spec]]:
+def _fields(text: str, policy: Policy, parser: Parser) -> dict[str, list[Spec]]:
     fields = _comparison_fields(text, policy)
     devices = list(device_specs(text))
     if devices:
@@ -174,10 +174,14 @@ def _fields(text: str, policy: Policy) -> dict[str, list[Spec]]:
     ]
     if devices and "accessory" not in fields:
         categories = [Spec("category", "phone", "", devices[0].source)]
+    if names := parser._categories.find(text):
+        categories = [Spec("category", name, "", text) for name in sorted(names)]
     if categories:
         fields["category"] = categories
         if not devices and (brands := _extract_brands(_norm_text(text))):
             fields["brand"] = [Spec("brand", name, "", text) for name in sorted(brands)]
+    if "accessory" not in fields and (custom := parser._brands.find(text)):
+        fields["brand"] = [Spec("brand", name, "", text) for name in sorted(custom)]
     if any(c.value == "ssd" for c in categories):
         codes = [
             Spec("drive_model", "".join(m[0].lower().split()), "", m[0])
@@ -188,11 +192,11 @@ def _fields(text: str, policy: Policy) -> dict[str, list[Spec]]:
     return fields
 
 
-def _compare_fields(left: str, right: str, policy: Policy) -> Result:
+def _compare_fields(left: str, right: str, policy: Policy, parser: Parser) -> Result:
     """Compare two title strings. Reversing them swaps evidence but preserves status."""
     left, left_bundle = _split_bundle(left)
     right, right_bundle = _split_bundle(right)
-    a, b = _fields(left, policy), _fields(right, policy)
+    a, b = _fields(left, policy, parser), _fields(right, policy, parser)
     forward = _compare(left, a, right, candidate=b, policy=policy)
     reverse = _compare(right, b, left, candidate=a, policy=policy)
     checks = {c.attribute: c for c in forward.checks}
@@ -211,7 +215,11 @@ def _compare_fields(left: str, right: str, policy: Policy) -> Result:
     # A shared color or quantity alone is weak evidence for product identity.
     model = any(key in checks for key in ("device", "series_model", "drive_model"))
     detail = checks.keys() - {"category", "brand", "color", "condition"}
-    if not model and ("category" not in checks or not detail):
+    if (
+        not model
+        and not policy.table.fields.intersection(checks)
+        and ("category" not in checks or not detail)
+    ):
         checks["identity"] = Check("identity", "unknown", (), ())
     return _result([checks[k] for k in sorted(checks)])
 
@@ -228,10 +236,14 @@ def compare_products(
     return _compare_products(left, right, Policy(ignore, tolerance, required))
 
 
-def _compare_products(left: str, right: str, policy: Policy) -> ProductResult:
-    result = _compare_fields(left, right, policy)
+def _compare_products(
+    left: str, right: str, policy: Policy, parser: Parser = _default
+) -> ProductResult:
+    result = _compare_fields(left, right, policy, parser)
     a, left_ids = identifiers(left)
     b, right_ids = identifiers(right)
-    evidence = result if (a, b) == (left, right) else _compare_fields(a, b, policy)
-    relation, reason = _relation(parse(a), parse(b), evidence, left_ids, right_ids, policy)
+    evidence = result if (a, b) == (left, right) else _compare_fields(a, b, policy, parser)
+    relation, reason = _relation(
+        parser.parse(a), parser.parse(b), evidence, left_ids, right_ids, policy
+    )
     return ProductResult(result.status, result.checks, relation, reason)

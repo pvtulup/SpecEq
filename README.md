@@ -143,6 +143,50 @@ Use `from speceq import parse_many` for the default dictionaries.
 Both versions accept an iterable of strings and yield one product per input
 in order, including duplicates. Use `list(parse_many(titles))` to collect results.
 
+### Custom numeric attributes
+
+Available in the **0.6 development version**. Install from the checkout with
+`python -m pip install -e .`. Define a base `unit` for each field. Each entry
+in the optional `units` mapping multiplies the input by a constant to get the
+base value. The base unit itself always has factor 1.
+
+```python
+from speceq import Parser
+
+parser = Parser(
+    attributes={
+        "pressure": {"unit": "bar", "units": {"бар": 1, "kPa": 0.01, "MPa": 10}},
+        "voltage": {"unit": "V", "units": {"В": 1, "mV": 0.001, "kV": 1000}},
+    }
+)
+
+item = parser.parse("Компрессор 0,8 MPa 220 В")
+assert item.get("pressure") == "8 bar"
+assert item.get("voltage") == "220 V"
+assert parser.compare("7-9 bar", "800 kPa").is_match
+
+pair = parser.compare_products(
+    "Компрессор 8 бар 220 В",
+    "Компрессор 790 kPa 110 V",
+    ignore=["voltage"],
+    tolerance={"pressure": 0.1},
+    required=["pressure"],
+)
+assert pair.is_match
+assert pair.relation == "unknown"
+```
+
+The same configuration applies to `parser.parse_many()` and `parser.compare_many()`.
+Tolerances use the base unit. A matching custom field can establish specification
+agreement without a known category. Product identity still requires separate
+evidence. The module-level functions keep their built-in vocabulary.
+
+Use unique field names and positive finite numeric factors. Unit matching is
+case-insensitive. Avoid symbols that differ only by case, such as mV and MV.
+The parser rejects conflicting definitions and attempts to redefine built-in
+fields or unit aliases. Only multiplication is supported. Conversions requiring
+an offset, such as Celsius to Fahrenheit, are outside this API.
+
 ## Compare product cards
 
 Use `compare_products(left, right)` with two listing titles. It checks both
@@ -160,7 +204,7 @@ assert compare_products("iPhone 15", "iPhone 15 128 GB").is_unknown
 ```
 
 A detected conflict wins. Otherwise missing fields on either side give
-`unknown`. A match requires a recognized model or a shared category with a
+`unknown`. With the built-in vocabulary, a match requires a recognized model or a shared category with a
 substantive specification. A shared capacity alone gives `unknown`. Category
 rules cover selected phones, drives, monitors, laptops, TVs, headphones,
 coffee and tea. Unsupported attributes may go unnoticed. A match means the
@@ -502,7 +546,7 @@ Versions track engineering milestones. The core stays usable offline without mod
 | 0.3 · Catalog comparison | Implemented | Compare two titles symmetrically. Support optional pandas and Polars integrations with missing-value, order and index tests. |
 | 0.4 · Parsing and normalization | Implemented | Parse titles, memory roles and candidate SKUs. Support local dictionaries and streaming batches. Test repeated normalization and ambiguous inputs. |
 | 0.5 · Product relationships | Implemented | Explain eight symmetric relationships, prioritize identifiers and compare bundles, condition and grades. Flag ambiguous targets in Python, CLI and DataFrames. |
-| 0.6 · Custom rules and policies | In development | Ignore fields, require evidence and configure absolute tolerances. Next, support custom fields, aliases and units. |
+| 0.6 · Custom rules and policies | In development | Ignore fields, require evidence and configure absolute tolerances. Define local numeric fields, unit aliases and conversion factors in `Parser`. |
 | 0.7 · Dataset audit and generation | Planned | Flag suspect labels and generate reproducible hard negatives with a verified field change. |
 | 0.8 · Search filtering and reranking | Planned | Filter or reorder candidates by explicit constraints. Measure relevant items lost and preserve input order on ties. |
 | 0.9 · Performance | Planned | Publish reproducible latency, memory and throughput results for individual titles and batches. |

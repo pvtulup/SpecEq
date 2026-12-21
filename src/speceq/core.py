@@ -11,7 +11,7 @@ from functools import lru_cache
 from ._attributes import _DEVICE, attributes, size_status
 from ._constraints import constraint_status
 from ._policy import Policy, Tolerance
-from ._quantities import extract_quantities, phone_memory
+from ._quantities import BUILTIN, UnitTable, extract_quantities, phone_memory
 from ._rules.engine import Diagnostics, first_conflict_rule
 from ._spec import Spec, Status
 
@@ -60,7 +60,11 @@ class Result:
 
 def extract(text: str) -> tuple[Spec, ...]:
     """Return normalized attributes and exact source evidence."""
-    return extract_quantities(text) + tuple(attributes(text))
+    return _extract(text, BUILTIN)
+
+
+def _extract(text: str, table: UnitTable) -> tuple[Spec, ...]:
+    return extract_quantities(text, table) + tuple(attributes(text))
 
 
 def _group(specs: tuple[Spec, ...]) -> dict[str, list[Spec]]:
@@ -85,7 +89,7 @@ def _ambiguous_storage(text: str, title: str, left: Spec, right: Spec) -> bool:
 
 
 def _comparison_fields(text: str, policy: Policy) -> dict[str, list[Spec]]:
-    specs = extract(text)
+    specs = _extract(text, policy.table)
     if "/" in text and policy.memory and _PHONE.search(text):
         device = _DEVICE.search(text)
         end = device.end() if device else -1
@@ -168,7 +172,9 @@ def _compare(
         def context(raw: str, fields: dict[str, list[Spec]]) -> str:
             for values in fields.values():
                 for spec in values:
-                    if spec.attribute in masked and not spec.attribute.startswith("total_"):
+                    if spec.attribute in policy.table.fields or (
+                        spec.attribute in masked and not spec.attribute.startswith("total_")
+                    ):
                         raw = re.sub(r"(?<!\w)" + re.escape(spec.source) + r"(?!\w)", " ", raw)
                     elif spec.operator != "eq" or spec.attribute == "shoe_size":
                         raw = raw.replace(spec.source, " ")
@@ -234,9 +240,15 @@ def compare_many(
     required: Iterable[str] | None = None,
 ) -> Iterator[Result]:
     """Parse the query once, then stream results in input order."""
+    policy = Policy(ignore, tolerance, required)
+    yield from _compare_many(query, titles, policy, diagnostics)
+
+
+def _compare_many(
+    query: str, titles: Iterable[str], policy: Policy, diagnostics: Diagnostics | None = None
+) -> Iterator[Result]:
     if isinstance(titles, str):
         raise TypeError("titles must be an iterable of strings, not a string")
-    policy = Policy(ignore, tolerance, required)
     parsed = _comparison_fields(query, policy)
 
     @lru_cache(maxsize=256)

@@ -1,4 +1,5 @@
 import re
+from collections.abc import Mapping
 from decimal import Context, Decimal, localcontext
 
 from ._constraints import extract_constraints
@@ -21,12 +22,23 @@ _UNITS = {
     "kw квт": ("power", "W", 1000),
 }
 _LOOKUP = {u: info for aliases, info in _UNITS.items() for u in aliases.split()}
-_UNIT = "|".join(re.escape(k) for k in sorted(_LOOKUP, key=len, reverse=True))
-_AMOUNT = re.compile(
-    rf"{_START}(?:(?P<count>\d{{1,5}}){_X})?(?P<num>{_NUM})\s*"
-    rf"(?P<unit>{_UNIT})(?:{_X}(?P<after>\d{{1,5}})(?:\s*(?:шт|pcs))?)?(?!\w)",
-    re.I,
-)
+
+
+class UnitTable:
+    """Compiled once for each parser. Never mutate the built-in lookup."""
+
+    def __init__(self, extra: Mapping[str, tuple[str, str, Decimal]]) -> None:
+        self.fields = frozenset(entry[0] for entry in extra.values())
+        self.lookup: dict[str, tuple[str, str, int | Decimal]] = {**_LOOKUP, **extra}
+        self.units = "|".join(re.escape(k) for k in sorted(self.lookup, key=len, reverse=True))
+        self.amount = re.compile(
+            rf"{_START}(?:(?P<count>\d{{1,5}}){_X})?(?P<num>{_NUM})\s*"
+            rf"(?P<unit>{self.units})(?:{_X}(?P<after>\d{{1,5}})(?:\s*(?:шт|pcs))?)?(?!\w)",
+            re.I,
+        )
+
+
+BUILTIN = UnitTable({})
 _MEMORY = re.compile(rf"{_START}(\d{{1,3}})\s*/\s*(\d{{1,4}})\s*(gb|гб|tb|тб)(?!\w)", re.I)
 _SIZE = re.compile(
     rf"{_START}({_NUM}){_X}({_NUM})(?:{_X}({_NUM}))?\s*(mm|мм|cm|см|m|м)(?!\w)", re.I
@@ -37,9 +49,10 @@ _RAM = r"(?:ram|озу)"
 _COUNT = re.compile(rf"{_START}(\d{{1,5}})\s*(?:шт(?:ук[аи]?)?|pcs|pieces)(?!\w)", re.I)
 
 
-def _scale(value: str, multiplier: int) -> str:
-    # Input grammar bounds the product to fewer than 28 significant digits.
-    with localcontext(Context(prec=28)):
+def _scale(value: str, multiplier: int | Decimal) -> str:
+    # Custom factors may have more significant digits than the input.
+    precision = 28 if isinstance(multiplier, int) else 15 + len(multiplier.as_tuple().digits)
+    with localcontext(Context(prec=precision)):
         number = Decimal(value.replace(",", ".")) * multiplier
         return format(number.normalize(), "f")
 
@@ -56,14 +69,14 @@ def phone_memory(text: str, model_end: int = -1) -> list[Spec]:
     return specs
 
 
-def extract_quantities(text: str) -> tuple[Spec, ...]:
+def extract_quantities(text: str, table: UnitTable = BUILTIN) -> tuple[Spec, ...]:
     """Return recognized values, normalized units and exact matching substrings."""
     if not isinstance(text, str):
         raise TypeError("expected a string")
     specs: list[Spec] = []
     # Consume compound forms first, so 8/256 GB is never parsed as two drives.
-    specs, remaining = extract_constraints(text, _UNIT, _LOOKUP, _scale)
-    for pattern in (_TIRE, _OIL, _SIZE, _MEMORY, _AMOUNT, _COUNT):
+    specs, remaining = extract_constraints(text, table.units, table.lookup, _scale)
+    for pattern in (_TIRE, _OIL, _SIZE, _MEMORY, table.amount, _COUNT):
         spans = []
         for m in pattern.finditer(remaining):
             source = text[m.start() : m.end()]
@@ -73,8 +86,8 @@ def extract_quantities(text: str) -> tuple[Spec, ...]:
             elif pattern is _OIL:
                 specs.append(Spec("viscosity", f"{m[1]}W-{m[2]}", "", source))
             elif pattern is _SIZE:
-                factor = {"mm": 1, "мм": 1, "cm": 10, "см": 10, "m": 1000, "м": 1000}[m[4].lower()]
-                dims = "x".join(_scale(s, factor) for s in m.groups()[:3] if s)
+                mm = {"mm": 1, "мм": 1, "cm": 10, "см": 10, "m": 1000, "м": 1000}[m[4].lower()]
+                dims = "x".join(_scale(s, mm) for s in m.groups()[:3] if s)
                 specs.append(Spec("dimensions", dims, "mm", source))
             elif pattern is _MEMORY:
                 specs.append(Spec("ram", _scale(m[1], 1), "GB", source))
@@ -82,7 +95,7 @@ def extract_quantities(text: str) -> tuple[Spec, ...]:
             elif pattern is _COUNT:
                 specs.append(Spec("count", str(int(m[1])), "pcs", source))
             else:
-                attr, unit, factor = _LOOKUP[m["unit"].lower()]
+                attr, unit, factor = table.lookup[m["unit"].lower()]
                 if attr == "diagonal":
                     # A year followed by a comma and a screen size is not
                     # a four-digit diagonal. Ignore ambiguous split decimals.
