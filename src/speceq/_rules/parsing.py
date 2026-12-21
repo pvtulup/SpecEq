@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import TypeVar, cast
 
-from .._native import prefilter, tokenize
+from .._native import _backend, prefilter, tokenize
 
 _DASHES = str.maketrans(
     {
@@ -1038,7 +1038,44 @@ def _code_norm(code: str) -> str:
     return s
 
 
+def _make_code_scanner() -> Callable[[str], set[str] | None] | None:
+    cls = getattr(_backend, "Codes", None)
+    if cls is None:
+        return None
+    # The trailing digit cannot start another letter-led triplet. Consume
+    # it outside the capture groups instead of using a lookahead in Rust.
+    scanner: Callable[[str], set[str] | None] = cls(
+        set(_CODE_STOP),
+        set(_CODE_ALLOWED_PREFIXES),
+        {k: ord(v) for k, v in _CYR_TO_LAT_IN_CODES.items()},
+        {
+            "number": _CODE_NO_RX.pattern,
+            "chunk": _CODE_CHUNK_RE.pattern,
+            "memory": _CODE_RAW_MEMORY_PAIR_RX.pattern,
+            "unit": _CODE_UNIT_RX.pattern,
+            "under": _CODE_UNDER_RX.pattern,
+            "pair": _CODE_PAIR_RE.pattern,
+        },
+        [
+            _CODE_TRIPLET_RE.pattern,
+            _CODE_LB_TRIPLET_RE.pattern.replace(r"(?=\d)", r"\d"),
+            _CODE_QUAD_RE.pattern,
+        ],
+    ).extract
+    return scanner
+
+
+_code_scanner = _make_code_scanner()
+
+
 def _extract_codes(text: str) -> set[str]:
+    if _code_scanner is not None:
+        try:
+            result = _code_scanner(text)
+        except UnicodeEncodeError:
+            result = None
+        if result is not None:
+            return result
     if not any(ch.isdigit() for ch in text):
         return set()
 

@@ -1,3 +1,5 @@
+mod codes;
+mod normalize;
 mod scan;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -35,7 +37,22 @@ impl PatternSet {
 
 #[pymodule]
 fn speceq_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<codes::Codes>()?;
+    m.add_class::<normalize::Normalizer>()?;
     m.add_function(wrap_pyfunction!(scan::tokenize, m)?)?;
     m.add_class::<scan::Quantities>()?;
     m.add_class::<PatternSet>()
+}
+
+fn compile(pattern: &str) -> PyResult<regex::Regex> {
+    regex::RegexBuilder::new(&pattern.replace(r"\d", "[0-9]"))
+        .case_insensitive(true)
+        .build()
+        .map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
+// Use the native boundary grammar only where word and decimal classes
+// agree with Python. Other scripts take the complete Python path.
+fn supported_title(text: &str) -> bool {
+    text.chars().all(|c| matches!(c, ' '..='~' | 'а'..='я' | 'А'..='Я' | 'ё' | 'Ё' | '×' | '№' | '–' | '‑' | '—' | '″' | '′'))
 }

@@ -132,3 +132,44 @@ def test_context_measure_filter(monkeypatch):
     got = [rules._extract_measures(t) for t in titles]
     monkeypatch.setattr(rules, "_measure_candidates", None)
     assert got == [rules._extract_measures(t) for t in titles]
+
+
+def test_native_normalization_matches_python(monkeypatch):
+    from speceq import normalization as n
+
+    titles = [
+        "самсунг галакси с23 ультра белый 00128 гб",
+        "айфон15 про макс 1,5 тб navy blue",
+        "rtx4060 008.00GB чёрный",
+        "руддщ фззду sаmsung",
+        "1,5 кВт 230 В",
+        "32,5 дюймов",
+        "ssd 1000 GB",
+    ]
+    assert n._normalize is not None
+    assert all(n._normalize(t) is not None for t in titles)
+    titles.extend(["5W-30", "черн. 10x20x3 мм", "8 / 256 GB", "１公斤", "\ud800", "cafe\u0301"])
+    results = [n.normalize(t) for t in titles]
+    monkeypatch.setattr(n, "_normalize", None)
+    assert results == [n.normalize(t) for t in titles]
+    assert results[4] == "1,5 кВт 230 В"
+
+
+def test_native_codes_match_python(monkeypatch):
+    from speceq._rules import parsing as rules
+
+    titles = [
+        "bosch кт 0123 ао-456",
+        "wr 1234 lb5 № 99001",
+        "ab 1234 cd 5",
+        "до 4096 under 1024 2035 2036 8/256gb 120hz",
+        "ssd sn850x-2tb 120 мм a4tech",
+        "iphone 15 pro 128gb",
+        "rx 6700 xt",
+    ]
+    assert rules._code_scanner is not None
+    assert all(rules._code_scanner(t) is not None for t in titles)
+    titles.extend(["１２３４ ab-55", "nr 15 \ud800"])
+    codes = [rules._extract_codes(t) for t in titles]
+    monkeypatch.setattr(rules, "_code_scanner", None)
+    assert codes == [rules._extract_codes(t) for t in titles]

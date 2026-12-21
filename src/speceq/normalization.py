@@ -2,8 +2,10 @@
 
 import re
 import unicodedata
+from collections.abc import Callable
 
 from ._attributes import _PATTERNS, _TERMS
+from ._native import _backend
 from ._quantities import _LOOKUP, _NUM, _scale
 
 _BRANDS = {
@@ -159,11 +161,41 @@ def _measure(m: re.Match[str]) -> str:
     return _scale(m[1], 1) + " " + _DISPLAY.get(key, unit)
 
 
+def _make_normalizer() -> Callable[[str], str | None] | None:
+    cls = getattr(_backend, "Normalizer", None)
+    if cls is None:
+        return None
+    units = {}
+    for symbol in (*_LOOKUP, *_LONG_UNITS):
+        key = _LONG_UNITS.get(symbol, symbol)
+        attr, unit, _ = _LOOKUP[key]
+        units[symbol] = '"' if attr == "diagonal" else " " + _DISPLAY.get(key, unit)
+    fn: Callable[[str], str | None] = cls(
+        _WORDS,
+        (_RU_KEYS, _LOOKALIKES),
+        _VARIANTS,
+        units,
+        [name.title() for name in _TERMS["color"]],
+        (_PHONE.pattern, _PATTERNS["color"].pattern, rf"({_NUM})\s*({_UNIT_NAMES})"),
+    ).normalize
+    return fn
+
+
+_normalize = _make_normalizer()
+
+
 def normalize(text: str) -> str:
     """Canonicalize known spellings without translating arbitrary text or guessing typos."""
     if not isinstance(text, str):
         raise TypeError("expected a string")
     text = " ".join(unicodedata.normalize("NFC", text).replace("\u200b", " ").split())
+    if _normalize is not None:
+        try:
+            result = _normalize(text)
+        except UnicodeEncodeError:
+            result = None
+        if result is not None:
+            return result
     text = _WORD.sub(_word, text)
     text = _PHONE.sub(_phone, text)
     text = re.sub(r"\b(RTX|GTX)\s*(\d{4})\b", lambda m: m[1].upper() + " " + m[2], text, flags=re.I)

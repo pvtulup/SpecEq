@@ -507,10 +507,12 @@ the median of five subsequent passes, excluding CSV loading.
 
 ### Optional Rust acceleration
 
-The development checkout can use a separate PyO3 extension for tokenization,
-built-in numeric units and filtering patterns for series, categories and
-attributes. The scanner uses fixed-point arithmetic and preserves source text.
-Python handles custom conversions, ranges, packs and ambiguous measurements.
+The development checkout can use a separate PyO3 extension for title
+normalization, model codes, tokenization, built-in numeric units and filtering
+patterns for series, categories and attributes. The scanner uses fixed-point
+arithmetic and preserves source text. Python handles Unicode normalization,
+unsupported spellings, custom conversions, ranges, packs and ambiguous
+measurements. Comparison rules and the public API are shared by both modes.
 The extension adds startup time and memory, so benchmark it on your own catalog.
 
 To build from the repository root with a stable Rust toolchain and a linker, run

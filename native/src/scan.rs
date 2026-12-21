@@ -70,7 +70,7 @@ pub struct Quantities {
 
 // The built-in table uses factors in thousandths. At most 15 significant
 // digits enter from Python's number grammar. Never round through a float.
-fn scale(raw: &str, milli: u64) -> Option<String> {
+pub(super) fn scale(raw: &str, milli: u64) -> Option<String> {
     let (whole, fraction) = raw.split_once(['.', ',']).unwrap_or((raw, ""));
     let divisor = 10u128.checked_pow(fraction.len() as u32)?;
     let value = whole
