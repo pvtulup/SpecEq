@@ -11,10 +11,10 @@ from ._rules.parsing import _norm_text
 from ._rules.series import _series_sig
 from ._spec import Spec
 from .core import Check, Result, _compare, _group, _result, extract
-from .parsing import _PATTERNS, _SSD_MODEL, Product, parse
+from .parsing import _MULTI_TARGET, _PATTERNS, _SSD_MODEL, Product, _split_bundle, parse
 
 Relation = Literal[
-    "same", "variant", "related", "accessory", "incompatible", "unrelated", "unknown"
+    "same", "variant", "related", "accessory", "bundle", "incompatible", "unrelated", "unknown"
 ]
 
 
@@ -39,11 +39,7 @@ class ProductResult(Result):
         }
 
 
-_VARIANT_FIELDS = {"color", "storage", "ram", "vram", "material", "shoe_size"}
-_MULTI_TARGET = re.compile(
-    r"(?:/|&|\band\b|\bи\b)\s*(?:[1-5]?\d(?:pro|plus|ultra|max)?|pro|plus|ultra|max)\b(?!\s*(?:GB|TB)\b)",
-    re.I,
-)
+_VARIANT_FIELDS = {"color", "storage", "ram", "vram", "material", "shoe_size", "condition", "grade"}
 
 
 def _key(name: str) -> str:
@@ -61,6 +57,12 @@ def _relation(
         p.category in {"phone", "accessory"} and _MULTI_TARGET.search(p.normalized) for p in (a, b)
     ):
         return "unknown", "Multiple possible target models."
+    if any(
+        len({s.value for s in p.specs if s.attribute == field}) > 1
+        for p in (a, b)
+        for field in ("condition", "grade")
+    ):
+        return "unknown", "Multiple condition or grade labels in one title."
     if (a.category == "accessory") != (b.category == "accessory"):
         accessory, device = (a, b) if a.category == "accessory" else (b, a)
         target = accessory.compatible_with
@@ -116,6 +118,8 @@ def _relation(
             if a.category == b.category and _family(a.model) == _family(b.model):
                 return "related", "Different models in the same family."
             return "unknown", "No shared model family established."
+        if "bundle" in conflicts:
+            return "bundle", "Same model, different listed accessories."
         if conflicts and conflicts <= _VARIANT_FIELDS:
             return "variant", f"Same model, different {', '.join(sorted(conflicts))}."
     if kind and not matched:
@@ -162,10 +166,17 @@ def _fields(text: str) -> dict[str, list[Spec]]:
 
 def _compare_fields(left: str, right: str) -> Result:
     """Compare two title strings. Reversing them swaps evidence but preserves status."""
+    left, left_bundle = _split_bundle(left)
+    right, right_bundle = _split_bundle(right)
     a, b = _fields(left), _fields(right)
     forward = _compare(left, a, right, candidate=b)
     reverse = _compare(right, b, left, candidate=a)
     checks = {c.attribute: c for c in forward.checks}
+    if left_bundle or right_bundle:
+        equal = [s.value for s in left_bundle] == [s.value for s in right_bundle]
+        checks["bundle"] = Check(
+            "bundle", "match" if equal else "conflict", left_bundle, right_bundle
+        )
     # Both directions can report the same contextual rule. Keep one piece
     # of evidence per field, in the caller's original left/right order.
     severity = {"match": 0, "unknown": 1, "conflict": 2}

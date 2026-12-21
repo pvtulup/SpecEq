@@ -2,7 +2,7 @@
 
 import re
 
-from .parsing import _CODE
+_CODE = r"[^\W_]+(?:[./_-][^\W_]+)*"
 
 _LABEL = re.compile(
     rf"\b(?:(?P<gtin>gtin(?:-?(?:8|12|13|14))?|ean(?:-?(?:8|13))?|upc(?:-a)?)"

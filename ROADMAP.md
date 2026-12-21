@@ -13,7 +13,7 @@ See the [project roadmap in the README](README.md#roadmap) for milestone status 
 | Exclusions | Explicit caffeine and sugar phrases plus negated condition, material or color | Distinguish no added sugar from sugar-free |
 | Colors | Seven color labels including navy | Separate finish from color and support compound colors |
 | Materials | Cotton, polyester, genuine and synthetic leather | Compare blend percentages |
-| Condition | New, used and refurbished | Distinguish open-box items and grade labels |
+| Condition | New, used, refurbished, like new, open box and Grade A/B/C | Review seller-specific grading systems |
 | International sizes | Exact EU/US/UK labels and limited Nike adult US–EU shoe conversion | Add a second manufacturer with independently verified examples |
 | Languages | Selected English, Russian, German, Spanish and Polish terms | Publish coverage by field and language, including missing-value tests |
 

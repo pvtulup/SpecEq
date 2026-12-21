@@ -1,13 +1,15 @@
 # Changelog
 
-## 0.5.0 (in development)
+## 0.5.0
+
+- Identify simple phone bundles, distinguish open-box and like-new offers, compare Grade A/B/C labels and defer ambiguous target models.
 
 - Explain product decisions in `relation_reason` in Python, CLI and product DataFrames. Compare labeled GTIN, MPN and SKU values in priority order.
 
-- Extend `compare_products()` and the products CLI with symmetric relationships and confirmed differences. Existing specification checks and query comparisons are unchanged.
+- Extend `compare_products()` and the products CLI with eight symmetric relationships and confirmed differences.
 - Add `relation` and `differences` columns to product comparisons in pandas and Polars. Use `prefix=` if these names already exist.
 
-## 0.4.0 (unreleased)
+### Parsing and normalization (0.4 milestone, first shipped in 0.5.0)
 
 - Extract a candidate SKU from the original title and expose it in JSON.
 - Support local brand and category dictionaries with `Parser` and stream titles through `parse_many()`.

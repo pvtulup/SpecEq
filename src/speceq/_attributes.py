@@ -7,10 +7,13 @@ from ._spec import Spec, Status
 
 _TERMS = {
     "condition": {
+        "open_box": r"open[- ]box|вскрытая упаковка|открытая упаковка|вскрыт(?:ый|ая|ое|ые)",
+        "like_new": r"like[- ]new|как нов(?:ый|ая|ое|ые)",
         "refurbished": r"refurbished|renewed|восстановленн\w*|generalüberholt|reacondicionad[oa]|odnowion[ayеe]",
         "used": r"used|pre-owned|б/у|бу|подержанн\w*|gebraucht|usad[oa]|używan[aye]",
         "new": r"new|brand new|нов(?:ый|ая|ое|ые)|neu|nuev[oa]|now[aye]",
     },
+    "grade": {"A": r"grade[- ]a", "B": r"grade[- ]b", "C": r"grade[- ]c"},
     "color": {
         "black": r"black|ч[её]рн\w*|schwarz|negr[oa]|czarn[aye]",
         "white": r"white|бел(?:ый|ая|ое|ые)|weiß|weiss|blanc[oa]|biał[aye]",
@@ -58,7 +61,7 @@ def attributes(text: str) -> Iterator[Spec]:
             value = tuple(_TERMS[attr])[int(str(m.lastgroup)[1:])]
             if value == "new" and re.match(r"\s+balance\b", text[m.end() :], re.I):
                 continue
-            if attr in {"condition", "material", "color"}:
+            if attr in {"condition", "grade", "material", "color"}:
                 negated = re.search(
                     r"\b(?:not|не|nicht|no|nie)\s+$", text[max(0, m.start() - 16) : m.start()], re.I
                 )

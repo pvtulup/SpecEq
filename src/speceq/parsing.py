@@ -8,6 +8,7 @@ from dataclasses import asdict, dataclass, replace
 
 from ._attributes import _DEVICE
 from ._attributes import _PATTERNS as _ATTRIBUTE_PATTERNS
+from ._identifiers import _CODE, identifiers
 from ._rules.brands import _extract_brands
 from ._rules.phones import _phone_galaxy
 from ._spec import Spec
@@ -51,7 +52,6 @@ _ANDROID = re.compile(
     re.I,
 )
 _FOR = re.compile(r"\b(?:for|для|für|para)\b", re.I)
-_CODE = r"[^\W_]+(?:[./_-][^\W_]+)*"
 _LABEL = re.compile(rf"\b(?:sku|артикул|арт|part\s+no|p/n)\b\.?\s*[:=#№-]?\s*({_CODE})", re.I)
 _TOKEN = re.compile(rf"(?<!\w){_CODE}(?!\w)")
 _NON_SKU = re.compile(
@@ -108,6 +108,41 @@ def _devices(title: str) -> list[str]:
             )
         )
     return devices
+
+
+_MULTI_TARGET = re.compile(
+    r"(?:/|&|\band\b|\bor\b|\bи\b|\bили\b)\s*(?!64\b)"
+    r"(?:[sa]?\d{1,2}(?:pro|plus|ultra|max)?|pro|plus|ultra|max)\b(?!\s*(?:GB|TB)\b)",
+    re.I,
+)
+_ITEM = (
+    r"(?:(?P<case>case|cover|чехол|чехлом|кейс)|(?P<charger>charger|зарядка|зарядкой|зарядное устройство)"
+    r"|(?P<cable>cable|кабель|кабелем)|(?P<protector>screen protector|(?:защитное )?стекло|защитным стеклом))\b"
+)
+_EXTRA = re.compile(r"(?:\s\+\s*|\+(?!\s)|\s(?:with|с|в комплекте с)\s+)(?:a\s+)?" + _ITEM, re.I)
+_NEXT_EXTRA = re.compile(r"\s*(?:[+,]|and\b|и\b)\s*" + _ITEM, re.I)
+_INCLUDED = re.compile(r"\s\(?" + _ITEM + r"\s+(?:в комплекте|included)\)?[. ]*$", re.I)
+
+
+def _split_bundle(title: str) -> tuple[str, tuple[Spec, ...]]:
+    """Only split explicit phone add-ons. Leave model suffixes and standalone cases intact."""
+    first = _EXTRA.search(title) or _INCLUDED.search(title)
+    if not first:
+        return title, ()
+    base = title[: first.start()]
+    if _ACCESSORY.search(base) or not _devices(base):
+        return title, ()
+    items = []
+    match: re.Match[str] | None = first
+    while match:
+        items.append(str(match.lastgroup))
+        end = match.end()
+        match = _NEXT_EXTRA.match(title, end)
+    if identifiers(title[end:])[0].strip(" .,"):
+        return title, ()
+    return base, (
+        Spec("bundle", " + ".join(sorted(items)), "", title[first.start() : end].strip()),
+    )
 
 
 def _unique(values: Iterable[str]) -> str | None:
@@ -244,10 +279,11 @@ def _specs(text: str, category: str | None, model: str | None) -> tuple[Spec, ..
 
 def _parse(text: str, brands_dict: _Aliases, categories_dict: _Aliases) -> Product:
     """Normalize once and extract product metadata and typed specifications."""
-    title = normalize(text)
+    normalized = normalize(text)
+    title, bundle = _split_bundle(normalized)
     series = _unique(m[0] for m in _SERIES.finditer(title))
     devices = _devices(title)
-    device = _unique(devices)
+    device = None if _MULTI_TARGET.search(title) else _unique(devices)
     accessory = bool(_ACCESSORY.search(title))
     custom_categories = categories_dict.find(_FOR.split(text, maxsplit=1)[0] if accessory else text)
     accessory = accessory or "accessory" in custom_categories
@@ -305,13 +341,13 @@ def _parse(text: str, brands_dict: _Aliases, categories_dict: _Aliases) -> Produ
     custom_brands = brands_dict.find(raw_scope)
     return Product(
         text,
-        title,
+        normalized,
         category_alias if custom_categories else category,
         _unique(custom_brands or brands),
         model,
         series,
         device if accessory else None,
-        _specs(title, category, model),
+        _specs(title, category, model) + bundle,
         _sku(text, raw_scope),
     )
 

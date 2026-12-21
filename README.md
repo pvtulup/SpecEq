@@ -65,8 +65,7 @@ assert compare("coffee 1 kg", "coffee").is_unknown
 
 ## Parse and normalize
 
-These APIs require **0.4.0 or later**. To try them before release, run
-`python -m pip install -e .` from the repository root.
+These APIs ship in **0.5.0**. Upgrade with `python -m pip install -U speceq`.
 
 ```python
 from speceq import normalize, parse
@@ -169,9 +168,8 @@ recognized specifications agree, not a guarantee of identical SKUs.
 
 ### Product relationships
 
-In the **0.5 development version**, `compare_products()` returns a
+Starting in **0.5.0**, `compare_products()` returns a
 `ProductResult` with the usual specification checks and three additional fields.
-Install from the checkout with `python -m pip install -e .` to try it.
 
 ```python
 from speceq import compare_products
@@ -190,13 +188,15 @@ assert pair.relation == "unknown"
 `status` describes specification agreement. `relation` estimates how the
 listings are connected. Both are symmetric. `relation_reason` explains the
 decision in English. Use `relation` for branching. `differences` lists the names
-of confirmed conflicting checks in sorted order. Missing fields are excluded.
+of conflicting checks in sorted order. Missing specifications are excluded.
+For bundles, the comparison uses the accessories explicitly listed in each title.
 The same values are included in `to_dict()` and `speceq products` JSON.
 
 | Relation | Left | Right | Interpretation |
 | --- | --- | --- | --- |
 | `same` | iPhone 15 128GB | Айфон 15 128ГБ | Matching recognized model and details, or a shared code with consistent checks |
-| `variant` | iPhone 15 black | iPhone 15 white | Same model with a configuration difference |
+| `variant` | iPhone 15 black | iPhone 15 white | Same model with a different configuration, condition or grade |
+| `bundle` | iPhone 15 | iPhone 15 + charger | Same phone with different listed accessories |
 | `related` | iPhone 15 | iPhone 15 Pro | Different models in a recognized family |
 | `accessory` | iPhone 15 | Case for iPhone 15 | The named target matches the phone |
 | `incompatible` | Galaxy S24 Ultra | Case for Galaxy S24 | The named target differs from the phone |
@@ -207,6 +207,27 @@ These are rule-based suggestions for review. Model recognition covers selected
 phones and computer hardware. SKU candidates can be manufacturer codes shared
 by different listings. Accessory checks compare model names only and cannot
 verify physical fit. Two cases for the same phone can be different products.
+
+#### Bundles and condition
+
+```python
+from speceq import compare_products, parse
+
+offer = parse("iPhone 15 + чехол + зарядка")
+assert offer.category == "phone"
+assert offer.get("bundle") == "case + charger"
+assert compare_products("iPhone 15", offer.original).relation == "bundle"
+assert compare_products("iPhone 15", "Чехол для iPhone 15").relation == "accessory"
+assert compare_products("iPhone 15 new", "iPhone 15 open box").differences == ["condition"]
+assert compare_products("iPhone 15 Grade A", "iPhone 15 Grade B").relation == "variant"
+assert compare_products("iPhone 15", "Case for iPhone 15/16").relation == "unknown"
+```
+
+Parsing and product comparison recognize simple add-on lists after a supported
+phone model, including cases, chargers, cables and screen protectors. Order
+doesn't matter. A bundle difference describes what the sellers mention.
+Check the package contents before assuming an unlisted item is absent.
+Grades A, B and C are compared literally, without inferring a seller's grading scale.
 
 #### Identifier priority
 
@@ -399,7 +420,7 @@ capacity can match. Model and accessory rules cover selected families only.
 Model-only queries with no detected conflict can return unknown. A small
 unlabelled memory capacity may be RAM instead of storage. Arbitrary logical
 expressions, unitless model numbers, thousands separators, binary storage
-units and bundles with several different products are outside the supported
+units and mixed bundles beyond the phone add-ons above are outside the supported
 grammar. A decimal comma and a decimal point have the same meaning. Explicit
 fields use exact equality unless constrained. Validate on your own catalog before
 automatically discarding results.
@@ -430,8 +451,8 @@ Versions track engineering milestones. The core stays usable offline without mod
 | 0.2 · Search requirements | Implemented | Recognize ranges, limits, alternatives, accessory models, exclusions, colors, materials, condition, selected shoe sizes and terms in five languages. |
 | 0.3 · Catalog comparison | Implemented | Compare two titles symmetrically. Support optional pandas and Polars integrations with missing-value, order and index tests. |
 | 0.4 · Parsing and normalization | Implemented | Parse titles, memory roles and candidate SKUs. Support local dictionaries and streaming batches. Test repeated normalization and ambiguous inputs. |
-| 0.5 · Product relationships | In development | Explain seven symmetric relationships, prioritize identifiers and report confirmed differences in Python, CLI and DataFrames. Review ambiguous models and accessory targets. |
-| 0.6 · Custom rules and policies | Planned | Register fields, aliases, units and tolerances. Validate configurations and explain which policy produced a decision. |
+| 0.5 · Product relationships | Implemented | Explain eight symmetric relationships, prioritize identifiers and compare bundles, condition and grades. Flag ambiguous targets in Python, CLI and DataFrames. |
+| 0.6 · Custom rules and policies | Next | Register fields, aliases, units and tolerances. Validate configurations and explain which policy produced a decision. |
 | 0.7 · Dataset audit and generation | Planned | Flag suspect labels and generate reproducible hard negatives with a verified field change. |
 | 0.8 · Search filtering and reranking | Planned | Filter or reorder candidates by explicit constraints. Measure relevant items lost and preserve input order on ties. |
 | 0.9 · Performance | Planned | Publish reproducible latency, memory and throughput results for individual titles and batches. |
