@@ -22,6 +22,10 @@ _UNITS = {
     "kw квт": ("power", "W", 1000),
 }
 _LOOKUP = {u: info for aliases, info in _UNITS.items() for u in aliases.split()}
+_POWER = {
+    symbol: ("power", "W", Decimal(factor))
+    for symbol, factor in (("mW", "0.001"), ("MW", "1000000"), ("мВт", "0.001"), ("МВт", "1000000"))
+}
 
 
 class UnitTable:
@@ -29,13 +33,20 @@ class UnitTable:
 
     def __init__(self, extra: Mapping[str, tuple[str, str, Decimal]]) -> None:
         self.fields = frozenset(entry[0] for entry in extra.values())
-        self.lookup: dict[str, tuple[str, str, int | Decimal]] = {**_LOOKUP, **extra}
-        self.units = "|".join(re.escape(k) for k in sorted(self.lookup, key=len, reverse=True))
+        self.lookup: dict[str, tuple[str, str, int | Decimal]] = {**_LOOKUP, **_POWER, **extra}
+        # Keep legacy spellings flexible but preserve case for technical symbols.
+        self.units = "|".join(
+            re.escape(k) if k in _LOOKUP else f"(?-i:{re.escape(k)})"
+            for k in sorted(self.lookup, key=len, reverse=True)
+        )
         self.amount = re.compile(
             rf"{_START}(?:(?P<count>\d{{1,5}}){_X})?(?P<num>{_NUM})\s*"
             rf"(?P<unit>{self.units})(?:{_X}(?P<after>\d{{1,5}})(?:\s*(?:шт|pcs))?)?(?!\w)",
             re.I,
         )
+
+    def resolve(self, symbol: str) -> tuple[str, str, int | Decimal]:
+        return self.lookup.get(symbol) or _LOOKUP[symbol.lower()]
 
 
 BUILTIN = UnitTable({})
@@ -73,9 +84,11 @@ def extract_quantities(text: str, table: UnitTable = BUILTIN) -> tuple[Spec, ...
     """Return recognized values, normalized units and exact matching substrings."""
     if not isinstance(text, str):
         raise TypeError("expected a string")
+    if not re.search(r"\d", text):
+        return ()
     specs: list[Spec] = []
     # Consume compound forms first, so 8/256 GB is never parsed as two drives.
-    specs, remaining = extract_constraints(text, table.units, table.lookup, _scale)
+    specs, remaining = extract_constraints(text, table.units, table.resolve, _scale)
     for pattern in (_TIRE, _OIL, _SIZE, _MEMORY, table.amount, _COUNT):
         spans = []
         for m in pattern.finditer(remaining):
@@ -95,7 +108,7 @@ def extract_quantities(text: str, table: UnitTable = BUILTIN) -> tuple[Spec, ...
             elif pattern is _COUNT:
                 specs.append(Spec("count", str(int(m[1])), "pcs", source))
             else:
-                attr, unit, factor = table.lookup[m["unit"].lower()]
+                attr, unit, factor = table.resolve(m["unit"])
                 if attr == "diagonal":
                     # A year followed by a comma and a screen size is not
                     # a four-digit diagonal. Ignore ambiguous split decimals.

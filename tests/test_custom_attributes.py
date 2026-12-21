@@ -115,10 +115,10 @@ def test_no_global_changes():
         {"pressure": {"unit": " "}},
         {"pressure": {"unit": "bar", "offset": 10}},
         {"pressure": {"unit": "bar", "units": {"bar": 2}}},
-        {"pressure": {"unit": "bar", "units": {"MPa": 10, "mpa": 0.01}}},
+        {"pressure": {"unit": "bar", "units": {"MPa": 10}}, "other": {"unit": "MPa"}},
         {"pressure": {"unit": "bar", "units": {"kg": 1}}},
         {"pressure": {"unit": "GB"}},
-        {"pressure": {"unit": "bar"}, "second": {"unit": "BAR"}},
+        {"pressure": {"unit": "bar"}, "second": {"unit": "bar"}},
     ],
 )
 def test_invalid_config(config):

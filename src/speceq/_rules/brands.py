@@ -4,7 +4,7 @@ from typing import cast
 from .codes import (
     _A4TECH_BRAND_PATTERN,
     _BRAND_GROUPS,
-    _KNOWN_BRAND_PATTERNS,
+    _KNOWN_BRANDS,
     _TOKEN_KNOWN_BRANDS,
     _code_parts,
     _common_prefix_len,
@@ -23,10 +23,7 @@ from .values import _has_compatible
 
 
 def _extract_brands_uncached(text: str) -> set[str]:
-    brands: set[str] = set()
-    for brand, pattern in _KNOWN_BRAND_PATTERNS:
-        if pattern.search(text):
-            brands.add(brand)
+    brands = _KNOWN_BRANDS.intersection(re.findall(r"\w+", text.lower()))
     if "redmi book" in text:
         brands.add("redmibook")
     if "bambu lab" in text:

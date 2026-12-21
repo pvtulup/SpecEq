@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.6.0 (in development)
+## 0.6.0
+
+- Report applied settings in Python and JSON, and accept a configured parser in both DataFrame adapters.
+- Match custom unit symbols exactly and distinguish milliwatts from megawatts.
+- Reuse parsed titles across symmetric comparisons and skip unnecessary scans for model families. Add a local throughput benchmark.
 
 - Define local numeric attributes and unit conversion factors with `Parser(attributes=...)`. Use them in title parsing, query comparisons, batches and product comparisons.
 - Add optional `ignore`, `tolerance` and `required` settings to query, batch, product and DataFrame comparisons and the CLI.

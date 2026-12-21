@@ -1,7 +1,7 @@
 """Parse quantity predicates before the exact-quantity parser runs."""
 
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from decimal import Decimal
 from functools import lru_cache
 
@@ -36,14 +36,14 @@ def _expression(unit: str) -> re.Pattern[str]:
 def extract_constraints(
     text: str,
     units: str,
-    lookup: Mapping[str, tuple[str, str, int | Decimal]],
+    resolve: Callable[[str], tuple[str, str, int | Decimal]],
     scale: Callable[[str, int | Decimal], str],
 ) -> tuple[list[Spec], str]:
     specs: list[Spec] = []
 
     def consume(m: re.Match[str]) -> str:
-        attr, unit, factor = lookup[m["unit"].lower()]
-        first = lookup[(m["first_unit"] or m["unit"]).lower()]
+        attr, unit, factor = resolve(m["unit"])
+        first = resolve(m["first_unit"] or m["unit"])
         if first[0] != attr:
             return m[0]
         if attr == "storage" and (

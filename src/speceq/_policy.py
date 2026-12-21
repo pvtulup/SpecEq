@@ -68,9 +68,12 @@ def build_units(attributes: Mapping[str, Mapping[str, object]] | None) -> UnitTa
             value = Decimal(str(factor))
             if not value.is_finite() or value <= 0:
                 raise ValueError(f"{field}: expected a positive finite factor for {symbol!r}")
-            key = symbol.lower()
             entry = (field, base, value)
-            if key in _RESERVED_UNITS or extra.setdefault(key, entry) != entry:
+            if (
+                symbol in _RESERVED_UNITS
+                or symbol.lower() in _RESERVED_UNITS
+                or extra.setdefault(symbol, entry) != entry
+            ):
                 raise ValueError(f"{field}: conflicting unit {symbol!r}")
     return UnitTable(extra) if extra else BUILTIN
 

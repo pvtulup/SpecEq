@@ -1,23 +1,28 @@
 """Optional eager DataFrame adapters. Importing this module loads neither backend."""
 
 import sys
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Iterable, Iterator
 from functools import lru_cache
 from typing import Any, TypeVar, cast
 
 from ._policy import Policy, Tolerance
 from .core import Result, _compare_query
+from .parsing import Parser, _default
 from .products import ProductResult, _compare_products
 
 _Frame = TypeVar("_Frame")
-_Compare = Callable[[str, str, Policy], Result]
 _OUTPUT = ("status", "is_match", "has_conflict", "is_unknown", "reason")
 
 
 def _rows(
-    pairs: Iterable[tuple[Any, Any]], evaluate: _Compare, policy: Policy
+    pairs: Iterable[tuple[Any, Any]], products: bool, policy: Policy, parser: Parser
 ) -> Iterator[tuple[str | bool | None, ...]]:
-    cached = lru_cache(maxsize=256)(evaluate)
+    @lru_cache(maxsize=256)
+    def cached(left: str, right: str) -> Result:
+        if products:
+            return _compare_products(left, right, policy, parser)
+        return _compare_query(left, right, policy)
+
     for left, right in pairs:
         if (
             not isinstance(left, str)
@@ -25,10 +30,10 @@ def _rows(
             or not left.strip()
             or not right.strip()
         ):
-            extra = ("unknown", "", "Missing input.") if evaluate is _compare_products else ()
+            extra = ("unknown", "", "Missing input.") if products else ()
             yield "unknown", False, False, True, "missing_input", *extra
             continue
-        result = cached(left, right, policy)
+        result = cached(left, right)
         reason = None
         if not result.is_match:
             fields = [c.attribute for c in result.checks if c.status == result.status]
@@ -42,7 +47,7 @@ def _rows(
 
 
 def _append(
-    df: _Frame, left: str, right: str, prefix: str, evaluate: _Compare, policy: Policy
+    df: _Frame, left: str, right: str, prefix: str, products: bool, policy: Policy, parser: Parser
 ) -> _Frame:
     # The caller already loaded the frame's library. Avoid importing the other one.
     for backend in ("pandas", "polars"):
@@ -52,9 +57,7 @@ def _append(
     else:
         raise TypeError("expected an eager pandas or polars DataFrame")
     frame: Any = df
-    additional = (
-        ("relation", "differences", "relation_reason") if evaluate is _compare_products else ()
-    )
+    additional = ("relation", "differences", "relation_reason") if products else ()
     names = [prefix + field for field in (*_OUTPUT, *additional)]
     columns = list(frame.columns)
     for key in (left, right):
@@ -72,7 +75,7 @@ def _append(
         result = frame.copy()
         pairs = zip(frame[left], frame[right], strict=True)
         values: list[list[Any]] = [[] for _ in names]
-        for row in _rows(pairs, evaluate, policy):
+        for row in _rows(pairs, products, policy, parser):
             for target, item in zip(values, row, strict=True):
                 target.append(item)
         dtypes = ("string", "bool", "bool", "bool", "string") + ("string",) * len(additional)
@@ -85,7 +88,7 @@ def _append(
         ) * len(additional)
         schema = dict(zip(names, types, strict=True))
         result = frame.hstack(
-            lib.DataFrame(_rows(pairs, evaluate, policy), schema=schema, orient="row")
+            lib.DataFrame(_rows(pairs, products, policy, parser), schema=schema, orient="row")
         )
     return cast(_Frame, result)
 
@@ -96,12 +99,15 @@ def compare_dataframe(
     title: str = "title",
     *,
     prefix: str = "",
+    parser: Parser = _default,
     ignore: Iterable[str] | None = None,
     tolerance: Tolerance | None = None,
     required: Iterable[str] | None = None,
 ) -> _Frame:
     """Append directional query/title results to a new pandas or Polars frame."""
-    return _append(df, query, title, prefix, _compare_query, Policy(ignore, tolerance, required))
+    return _append(
+        df, query, title, prefix, False, Policy(ignore, tolerance, required, parser._table), parser
+    )
 
 
 def compare_product_dataframe(
@@ -110,9 +116,12 @@ def compare_product_dataframe(
     right: str = "right",
     *,
     prefix: str = "",
+    parser: Parser = _default,
     ignore: Iterable[str] | None = None,
     tolerance: Tolerance | None = None,
     required: Iterable[str] | None = None,
 ) -> _Frame:
     """Append symmetric product comparisons to a new pandas or Polars frame."""
-    return _append(df, left, right, prefix, _compare_products, Policy(ignore, tolerance, required))
+    return _append(
+        df, left, right, prefix, True, Policy(ignore, tolerance, required, parser._table), parser
+    )

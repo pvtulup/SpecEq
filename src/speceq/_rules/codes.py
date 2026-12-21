@@ -568,11 +568,6 @@ _KNOWN_BRANDS = {
 }
 
 
-_KNOWN_BRAND_PATTERNS = tuple(
-    (brand, re.compile(rf"\b{re.escape(brand)}\b", re.I)) for brand in _KNOWN_BRANDS
-)
-
-
 _TOKEN_KNOWN_BRANDS = _KNOWN_BRANDS - {"a4tech"}
 
 

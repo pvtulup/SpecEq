@@ -131,6 +131,8 @@ def _word(m: re.Match[str]) -> str:
     token = m[0].lower()
     if token in _WORDS:
         return _WORDS[token]
+    if token.isascii():
+        return m[0]
     if len(token) >= 4 and re.fullmatch("[а-я]+", token):
         return _WORDS.get(token.translate(_RU_KEYS), m[0])
     if re.search("[a-z]", token):

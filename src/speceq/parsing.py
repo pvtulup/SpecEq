@@ -246,11 +246,10 @@ def _specs(
     for spec in _extract(text, table):
         if spec.attribute in {"storage", "ram"}:
             key = (spec.attribute if "/" in spec.source else "", spec.source)
-            found = re.compile(r"(?<!\d)" + re.escape(spec.source)).search(
-                text, offsets.get(key, 0)
-            )
-            if found:
-                start = found.start()
+            start = text.find(spec.source, offsets.get(key, 0))
+            while start > 0 and text[start - 1].isdecimal():
+                start = text.find(spec.source, start + 1)
+            if start >= 0:
                 offsets[key] = start + len(spec.source)
                 adjusted = _memory(text, spec, start, model_end)
                 if adjusted is not None:

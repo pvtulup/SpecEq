@@ -145,8 +145,7 @@ in order, including duplicates. Use `list(parse_many(titles))` to collect result
 
 ### Custom numeric attributes
 
-Available in the **0.6 development version**. Install from the checkout with
-`python -m pip install -e .`. Define a base `unit` for each field. Each entry
+Available since **0.6.0**. Define a base `unit` for each field. Each entry
 in the optional `units` mapping multiplies the input by a constant to get the
 base value. The base unit itself always has factor 1.
 
@@ -181,8 +180,19 @@ Tolerances use the base unit. A matching custom field can establish specificatio
 agreement without a known category. Product identity still requires separate
 evidence. The module-level functions keep their built-in vocabulary.
 
-Use unique field names and positive finite numeric factors. Unit matching is
-case-insensitive. Avoid symbols that differ only by case, such as mV and MV.
+Use unique field names and positive finite numeric factors. Custom unit symbols
+are case-sensitive. Register each accepted spelling explicitly. Built-in power
+units distinguish `mW` from `MW` and `мВт` from `МВт`. Common catalog spellings
+such as `kg` and `KG` remain interchangeable.
+
+```python
+from speceq import Parser
+
+parser = Parser(attributes={"voltage": {"unit": "V", "units": {"mV": 0.001, "MV": 1000000}}})
+assert parser.compare("1000 mV", "1 V").is_match
+assert parser.compare("1 mV", "1 MV").has_conflict
+```
+
 The parser rejects conflicting definitions and attempts to redefine built-in
 fields or unit aliases. Only multiplication is supported. Conversions requiring
 an offset, such as Celsius to Fahrenheit, are outside this API.
@@ -354,10 +364,23 @@ Blank, null or non-string inputs give `unknown` with `missing_input`. Use
 rows in Python, caching up to 256 repeated pairs per call. They do not generate
 a Cartesian product or require conversion between DataFrame libraries.
 
+Both adapters accept `parser=` to reuse a configured parser across all rows.
+Supply tolerances in the parser's base units.
+
+```python
+import pandas as pd
+from speceq import Parser
+from speceq.integrations import compare_product_dataframe
+
+parser = Parser(attributes={"pressure": {"unit": "bar", "units": {"kPa": 0.01}}})
+df = pd.DataFrame({"left": ["8 bar"], "right": ["790 kPa"]})
+out = compare_product_dataframe(df, parser=parser, tolerance={"pressure": 0.1})
+assert out["status"].tolist() == ["match"]
+```
+
 ## Comparison settings
 
-Available in the **0.6 development version**. Install with
-`python -m pip install -e .` from the checkout. The same optional keywords work
+Available since **0.6.0**. The same optional keywords work
 with `compare`, `compare_many`, `compare_products`, `compare_dataframe` and
 `compare_product_dataframe`.
 
@@ -372,10 +395,19 @@ pair = compare_products(
     required=["diagonal"],
 )
 assert pair.is_match and pair.differences == []
+assert pair.applied_rules == {
+    "ignored": ["color"],
+    "tolerance": {"diagonal": 0.2},
+    "required": ["diagonal"],
+}
 assert compare("coffee 1 kg", "coffee 995 g", tolerance={"mass": 5}).is_match
 assert compare("coffee", "coffee", required=["mass"]).is_unknown
 assert compare_products("iPhone 15", "iPhone 15", required=["storage"]).is_unknown
 ```
+
+Python results expose `applied_rules`. It includes ignored fields encountered,
+required checks and tolerances evaluated for unequal readings, including those
+outside the limit. The CLI and `to_dict()` include the field when nonempty.
 
 - `ignore` removes fields from the checks. Product relationships use the same
   settings, so two color variants can count as `same` when color is ignored.
@@ -466,6 +498,13 @@ import. Set both sizes to zero to disable retention between calls. Inspect
 `speceq.cache.parse_cache_stats()` or call `speceq.cache.clear_parse_cache()`
 after importing `speceq.cache`.
 
+Product comparisons use the title cache for both inputs and share intermediate
+rule results only within one pair. To measure local throughput, run
+`python benchmarks/throughput.py` from a checkout with the desired version
+installed. Optionally add `--csv pairs.csv` for a UTF-8 file with `query,title`
+columns. The script reports the first pass after clearing parse caches and
+the median of five subsequent passes, excluding CSV loading.
+
 ## Decision rules
 
 - `match` means every extracted query field has one matching value in the title.
@@ -546,8 +585,8 @@ Versions track engineering milestones. The core stays usable offline without mod
 | 0.3 · Catalog comparison | Implemented | Compare two titles symmetrically. Support optional pandas and Polars integrations with missing-value, order and index tests. |
 | 0.4 · Parsing and normalization | Implemented | Parse titles, memory roles and candidate SKUs. Support local dictionaries and streaming batches. Test repeated normalization and ambiguous inputs. |
 | 0.5 · Product relationships | Implemented | Explain eight symmetric relationships, prioritize identifiers and compare bundles, condition and grades. Flag ambiguous targets in Python, CLI and DataFrames. |
-| 0.6 · Custom rules and policies | In development | Ignore fields, require evidence and configure absolute tolerances. Define local numeric fields, unit aliases and conversion factors in `Parser`. |
-| 0.7 · Dataset audit and generation | Planned | Flag suspect labels and generate reproducible hard negatives with a verified field change. |
+| 0.6 · Custom rules and policies | Implemented | Explain applied comparison settings and reuse custom attributes, unit aliases and conversions in Python and DataFrames. |
+| 0.7 · Dataset audit and generation | Next | Flag suspect labels and generate reproducible hard negatives with a verified field change. |
 | 0.8 · Search filtering and reranking | Planned | Filter or reorder candidates by explicit constraints. Measure relevant items lost and preserve input order on ties. |
 | 0.9 · Performance | Planned | Publish reproducible latency, memory and throughput results for individual titles and batches. |
 | 1.0 · Stable release | Planned | Publish a 5,000-pair independent benchmark with held-out families, per-category precision, recall, F1, unknown rate and throughput. Ship a demo, versioned docs and a verified PyPI package. |

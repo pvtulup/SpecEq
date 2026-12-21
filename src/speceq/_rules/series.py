@@ -118,7 +118,16 @@ def _series_patterns() -> tuple[tuple[str, re.Pattern[str]], ...]:
     return tuple((name, re.compile(pattern, re.I)) for name, pattern in patterns)
 
 
+@lru_cache(maxsize=1)
+def _any_series() -> re.Pattern[str]:
+    # Most titles match none of the series. Scan once before collecting all
+    # matches (including overlaps) in the original rule order.
+    return re.compile("|".join(f"(?:{rx.pattern})" for _, rx in _series_patterns()), re.I)
+
+
 def _series_sig_uncached(text: str) -> list[tuple[str, tuple[str, ...]]]:
+    if not _any_series().search(text):
+        return []
     sigs: list[tuple[str, tuple[str, ...]]] = []
     for name, pattern in _series_patterns():
         for m in pattern.finditer(text):

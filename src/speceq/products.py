@@ -9,7 +9,7 @@ from ._attributes import device_specs
 from ._identifiers import identifiers
 from ._policy import Policy, Tolerance
 from ._rules.brands import _extract_brands
-from ._rules.parsing import _norm_text
+from ._rules.parsing import _EVALUATION_CACHE, _norm_text
 from ._rules.series import _series_sig
 from ._spec import Spec
 from .core import Check, Result, _compare, _comparison_fields, _result
@@ -221,7 +221,12 @@ def _compare_fields(left: str, right: str, policy: Policy, parser: Parser) -> Re
         and ("category" not in checks or not detail)
     ):
         checks["identity"] = Check("identity", "unknown", (), ())
-    return _result([checks[k] for k in sorted(checks)])
+    rules = (
+        tuple(sorted(set(forward._rules + reverse._rules)))
+        if forward._rules or reverse._rules
+        else ()
+    )
+    return _result([checks[k] for k in sorted(checks)], rules)
 
 
 def compare_products(
@@ -239,11 +244,15 @@ def compare_products(
 def _compare_products(
     left: str, right: str, policy: Policy, parser: Parser = _default
 ) -> ProductResult:
-    result = _compare_fields(left, right, policy, parser)
-    a, left_ids = identifiers(left)
-    b, right_ids = identifiers(right)
-    evidence = result if (a, b) == (left, right) else _compare_fields(a, b, policy, parser)
-    relation, reason = _relation(
-        parser.parse(a), parser.parse(b), evidence, left_ids, right_ids, policy
-    )
-    return ProductResult(result.status, result.checks, relation, reason)
+    token = _EVALUATION_CACHE.set({})
+    try:
+        result = _compare_fields(left, right, policy, parser)
+        a, left_ids = identifiers(left)
+        b, right_ids = identifiers(right)
+        evidence = result if (a, b) == (left, right) else _compare_fields(a, b, policy, parser)
+        relation, reason = _relation(
+            parser.parse(a), parser.parse(b), evidence, left_ids, right_ids, policy
+        )
+        return ProductResult(result.status, result.checks, relation, reason, _rules=result._rules)
+    finally:
+        _EVALUATION_CACHE.reset(token)

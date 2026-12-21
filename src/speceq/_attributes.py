@@ -55,7 +55,15 @@ _DEVICE = re.compile(
 _SIZE = re.compile(r"\b(EU|US|UK)\s*(\d{1,2}(?:[.,]5)?)\b", re.I)
 
 
+_ANY_ATTRIBUTE = re.compile(
+    r"\b(?:eu|us|uk|" + "|".join(rx for terms in _TERMS.values() for rx in terms.values()) + ")",
+    re.I,
+)
+
+
 def attributes(text: str) -> Iterator[Spec]:
+    if not _ANY_ATTRIBUTE.search(text):
+        return
     for attr, pattern in _PATTERNS.items():
         for m in pattern.finditer(text):
             value = tuple(_TERMS[attr])[int(str(m.lastgroup)[1:])]

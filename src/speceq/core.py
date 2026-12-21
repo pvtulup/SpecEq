@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Iterator
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 from decimal import Context, Decimal, localcontext
 from functools import lru_cache
 
@@ -24,10 +24,31 @@ class Check:
     actual: tuple[Spec, ...]
 
 
+_Rule = tuple[str, str, Decimal | None]
+
+
 @dataclass(frozen=True)
 class Result:
     status: Status
     checks: tuple[Check, ...]
+    _rules: tuple[_Rule, ...] = field(default=(), kw_only=True, repr=False)
+
+    @property
+    def applied_rules(self) -> dict[str, object]:
+        """Report settings actually used. Return a fresh snapshot for cached results."""
+        out: dict[str, object] = {}
+        for key in ("ignored", "required"):
+            names = sorted(name for kind, name, _ in self._rules if kind == key)
+            if names:
+                out[key] = names
+        limits = {
+            name: float(value) if Decimal(str(float(value))) == value else str(value)
+            for _, name, value in self._rules
+            if value is not None
+        }
+        if limits:
+            out["tolerance"] = limits
+        return out
 
     @property
     def is_match(self) -> bool:
@@ -55,6 +76,7 @@ class Result:
             "has_conflict": self.has_conflict,
             "is_unknown": self.is_unknown,
             "checks": [asdict(c) for c in self.checks],
+            **({"applied_rules": self.applied_rules} if self._rules else {}),
         }
 
 
@@ -130,8 +152,21 @@ def _compare(
         candidate = _comparison_fields(title, policy)
     checks = []
     masked = set(policy.ignore)
+    # Legacy code rules lowercase symbols, losing the distinction between
+    # milli and mega. Leave these readings to the explicit power check.
+    if "power" in query or "power" in candidate:
+        if any(
+            s.source.endswith(("mW", "MW", "мВт", "МВт"))
+            for group in (query, candidate)
+            for s in group.get("power", ())
+        ):
+            masked.add("power")
+    applied: list[_Rule] = (
+        [("required", key, None) for key in sorted(policy.required)] if policy.required else []
+    )
     for attr, expected in query.items():
         if attr in policy.ignore:
+            applied.append(("ignored", attr, None))
             continue
         # A pack total is derived from the count and amount. Do not compare it
         # a second time after relaxing a component unless explicitly requested.
@@ -155,6 +190,7 @@ def _compare(
             if attr == "storage" and _ambiguous_storage(text, title, expected[0], actual[0]):
                 status = "unknown"
             elif status == "conflict" and attr in policy.tolerance:
+                applied.append(("tolerance", attr, policy.tolerance[attr]))
                 with localcontext(Context(prec=32)):
                     delta = abs(Decimal(expected[0].value) - Decimal(actual[0].value))
                 if delta <= policy.tolerance[attr]:
@@ -175,12 +211,19 @@ def _compare(
                     if spec.attribute in policy.table.fields or (
                         spec.attribute in masked and not spec.attribute.startswith("total_")
                     ):
-                        raw = re.sub(r"(?<!\w)" + re.escape(spec.source) + r"(?!\w)", " ", raw)
+                        # Do not compile a new pattern per numeric value. Repeated
+                        # substrings still need boundaries (e.g. 8 V inside 128 V).
+                        if raw.count(spec.source) == 1:
+                            raw = raw.replace(spec.source, " ")
+                        else:
+                            raw = re.sub(r"(?<!\w)" + re.escape(spec.source) + r"(?!\w)", " ", raw)
                     elif spec.operator != "eq" or spec.attribute == "shoe_size":
                         raw = raw.replace(spec.source, " ")
             return raw.strip()
 
-        rule = first_conflict_rule(context(text, query), context(title, candidate), diagnostics)
+        rule = first_conflict_rule(
+            context(text, query), context(title, candidate), diagnostics, products=symmetric
+        )
         if (
             rule == "measure"
             and ("mass" in query or "volume" in query)
@@ -203,15 +246,15 @@ def _compare(
                     rule, "conflict", (Spec(rule, text, "", text),), (Spec(rule, title, "", title),)
                 )
             )
-    return _result(checks)
+    return _result(checks, tuple(applied))
 
 
-def _result(checks: list[Check]) -> Result:
+def _result(checks: list[Check], rules: tuple[_Rule, ...] = ()) -> Result:
     statuses = {c.status for c in checks}
     verdict: Status = (
         "conflict" if "conflict" in statuses else "match" if statuses == {"match"} else "unknown"
     )
-    return Result(verdict, tuple(checks))
+    return Result(verdict, tuple(checks), _rules=rules)
 
 
 def compare(

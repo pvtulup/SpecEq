@@ -142,11 +142,15 @@ def _evaluate(q: Parsed, t: Parsed, diagnostics: Diagnostics | None = None) -> s
 
 
 def first_conflict_rule(
-    query: str, title: str, diagnostics: Diagnostics | None = None
+    query: str, title: str, diagnostics: Diagnostics | None = None, *, products: bool = False
 ) -> str | None:
     """Return the first triggered rule name, or None."""
     if not query or not title:
         return None
+    if products:
+        # Both inputs are catalog titles. The caller shares one evaluation
+        # cache across the forward and reverse checks.
+        return _evaluate(_parse_title_cached(query), _parse_title_cached(title), diagnostics)
     token = _EVALUATION_CACHE.set({})
     try:
         return _evaluate(
