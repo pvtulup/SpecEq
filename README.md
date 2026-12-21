@@ -20,8 +20,7 @@ Install [SpecEq from PyPI](https://pypi.org/project/speceq/) with Python 3.10 or
 python -m pip install speceq
 ```
 
-The current PyPI release (0.6.0) is pure Python. Starting with the planned
-0.6.1 release, the same command will install a wheel with Rust acceleration
+Starting with 0.6.1, the same command installs a wheel with Rust acceleration
 on supported platforms. No compiler, separate package or code changes are
 needed. See [Rust acceleration](#rust-acceleration) for the build targets.
 
@@ -521,8 +520,16 @@ the median of five subsequent passes, excluding CSV loading.
 
 ### Rust acceleration
 
-The release workflow targets standard CPython 3.10–3.14 on Windows x64,
-Linux x86-64 with glibc 2.28 or newer, and macOS on Intel and Apple Silicon.
+Standard CPython 3.10–3.14 wheels are built for the following platforms.
+
+| Platform | Architectures |
+| --- | --- |
+| Linux (glibc 2.28+) | x86-64, ARM64 |
+| Alpine Linux (musl 1.2+) | x86-64, ARM64 |
+| Windows | x86-64 |
+| macOS | Intel, Apple Silicon |
+
+Use a current pip version so Alpine can select the musllinux wheel.
 The platform wheels bundle the extension. A universal Python wheel remains
 available when a compatible platform wheel is missing.
 

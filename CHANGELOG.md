@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.6.1 (unreleased)
+## 0.6.1
 
-- Bundle Rust acceleration in platform wheels for standard CPython. Keep the portable Python wheel and existing API.
+- Bundle Rust acceleration in platform wheels for standard CPython on Windows, macOS, Linux and Alpine, including ARM64 Linux. Keep the portable Python wheel and existing API.
 - Process supported batches in parallel and cache long titles separately. Reuse category checks across queries.
 
 ## 0.6.0
