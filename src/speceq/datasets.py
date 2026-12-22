@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from heapq import heappush, heapreplace
 from itertools import islice, zip_longest
@@ -28,6 +28,20 @@ class AuditIssue:
     title: str
     label: bool
     result: Result
+    conflicts_with: int | None = None
+
+
+@dataclass(slots=True)
+class AuditSummary:
+    """Counters updated as audit() consumes rows. Attribute counts cover positive conflicts."""
+
+    total: int = 0
+    flagged: int = 0
+    unknown: int = 0
+    positive_conflicts: int = 0
+    negative_matches: int = 0
+    contradictory_pairs: int = 0
+    conflicts_by_attribute: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,13 +62,22 @@ def _text(value: str, field: str, position: int) -> None:
 def audit(
     rows: Iterable[tuple[str, str, int]],
     *,
+    check_duplicates: bool = False,
+    summary: AuditSummary | None = None,
     parser: Parser | None = None,
     ignore: Iterable[str] | None = None,
     tolerance: Tolerance | None = None,
     required: Iterable[str] | None = None,
 ) -> Iterator[AuditIssue]:
-    """Yield suspect (query, title, label) rows in input order. 1 means relevant."""
+    """Yield suspect (query, title, label) rows in input order. 1 means relevant.
+
+    check_duplicates remembers exact pairs for this scan. The first opposite
+    label points back to the original row, even when the comparison is unknown.
+    Pass an AuditSummary to accumulate counts while consuming the iterator.
+    """
     policy = Policy(ignore, tolerance, required, (parser or _default)._table)
+    # None marks a pair already reported with both labels. Keep no Result objects.
+    seen: dict[tuple[str, str], tuple[bool, int] | None] = {}
     source = enumerate(rows)
     while block := list(islice(source, BLOCK_SIZE)):
         groups: dict[str, list[str]] = {}
@@ -81,8 +104,33 @@ def audit(
         for (i, (query, title, _)), positive in zip(block, labels, strict=True):
             batch = batches.get(query)
             result = next(batch) if batch is not None else _compare_query(query, title, policy)
-            if not result.is_unknown and result.is_match != positive:
-                yield AuditIssue(i, query, title, positive, result)
+            previous = None
+            if check_duplicates:
+                key = (query, title)
+                first = seen.setdefault(key, (positive, i))
+                if first is not None and first[0] != positive:
+                    previous = first[1]
+                    seen[key] = None
+
+            mismatch = result.status == ("conflict" if positive else "match")
+            if summary is not None:
+                summary.total += 1
+                if result.is_unknown:
+                    summary.unknown += 1
+                if previous is not None:
+                    summary.contradictory_pairs += 1
+                if mismatch and positive:
+                    summary.positive_conflicts += 1
+                    counts = summary.conflicts_by_attribute
+                    for check in result.checks:
+                        if check.status == "conflict":
+                            counts[check.attribute] = counts.get(check.attribute, 0) + 1
+                elif mismatch:
+                    summary.negative_matches += 1
+            if mismatch or previous is not None:
+                if summary is not None:
+                    summary.flagged += 1
+                yield AuditIssue(i, query, title, positive, result, previous)
 
 
 _TOKEN = re.compile(r"[^\W\d_]+|\d+")
@@ -98,11 +146,19 @@ def _check_limit(limit: int) -> None:
         raise ValueError("limit must be a positive integer")
 
 
+def _excluded(titles: Iterable[str]) -> set[str] | frozenset[str]:
+    if isinstance(titles, (set, frozenset)):
+        return titles
+    return {titles} if isinstance(titles, str) else set(titles)
+
+
 def mine_negatives(
     query: str,
     titles: Iterable[str],
     *,
     limit: int = 10,
+    min_similarity: float = 0.0,
+    exclude: Iterable[str] = (),
     parser: Parser | None = None,
     ignore: Iterable[str] | None = None,
     tolerance: Tolerance | None = None,
@@ -110,6 +166,9 @@ def mine_negatives(
 ) -> list[Negative]:
     """Return up to limit distinct titles with one observed conflict and no unknown checks."""
     _check_limit(limit)
+    if not 0 <= min_similarity <= 1:
+        raise ValueError("min_similarity must be between 0 and 1")
+    excluded = _excluded(exclude)
     if isinstance(titles, str):
         raise TypeError("titles must be an iterable of strings, not a string")
     _text(query, "query", 0)
@@ -132,7 +191,7 @@ def mine_negatives(
         candidates: dict[str, tuple[float, int]] = {}
         for i, title in source:
             _text(title, "title", i)
-            if title in selected or title in candidates:
+            if title in excluded or title in selected or title in candidates:
                 continue
             terms = _tokens(title)
             if anchors.isdisjoint(terms):
@@ -140,7 +199,7 @@ def mine_negatives(
             common = len(wanted & terms)
             score = common / (len(wanted) + len(terms) - common)
             # Later ties cannot displace an earlier title.
-            if len(best) < limit or score > best[0][0]:
+            if score >= min_similarity and (len(best) < limit or score > best[0][0]):
                 candidates[title] = (score, i)
                 if len(candidates) == BLOCK_SIZE:
                     break
@@ -195,9 +254,42 @@ _COLORS = (
 )
 
 
+# Only swap complete, unambiguous phrases. Preserve language and casing.
+_SWAPS = {
+    "condition": (
+        ("new", "used", "refurbished"),
+        ("новый", "восстановленный"),
+        ("новая", "восстановленная"),
+        ("новое", "восстановленное"),
+        ("новые", "восстановленные"),
+    ),
+    "sugar": (("with sugar", "sugar-free"), ("с сахаром", "без сахара")),
+    "caffeine": (("caffeinated", "decaf"), ("с кофеином", "без кофеина")),
+    "material": (
+        ("cotton", "polyester"),
+        ("хлопок", "полиэстер"),
+        ("genuine leather", "synthetic leather"),
+        ("натуральная кожа", "искусственная кожа"),
+    ),
+}
+
+
 @lru_cache(maxsize=256)
 def _alternatives(spec: Spec) -> tuple[str, ...]:
     source = spec.source
+    if spec.attribute == "grade":
+        return tuple(
+            source[:-1] + g for g in ("ABC" if source[-1].isupper() else "abc") if g != source[-1]
+        )
+    if spec.attribute in _SWAPS:
+        for group in _SWAPS[spec.attribute]:
+            if source.lower() in group:
+                return tuple(
+                    w.upper() if source.isupper() else w.title() if source.istitle() else w
+                    for w in group
+                    if w != source.lower()
+                )
+        return ()
     if spec.attribute == "color":
         color = source.lower().replace("ё", "е")
         for palette in _COLORS:
@@ -284,6 +376,7 @@ def generate_negatives(
     *,
     limit: int = 3,
     seed: int = 0,
+    exclude: Iterable[str] = (),
     replacements: Mapping[str, Sequence[str]] | None = None,
     parser: Parser | None = None,
     ignore: Iterable[str] | None = None,
@@ -313,6 +406,7 @@ def generate_negatives(
     ):
         return []
 
+    excluded = _excluded(exclude)
     choices: list[list[tuple[Spec, int, str]]] = []
     for key, (spec,) in fields.items():
         if key in policy.ignore or key.startswith("total_"):
@@ -358,6 +452,8 @@ def generate_negatives(
             ):
                 continue
             candidate = title[:start] + replacement + title[start + len(original.source) :]
+            if candidate in excluded:
+                continue
             result = _verified_change(title, fields, candidate, original, replacement, policy)
             if result is None:
                 continue

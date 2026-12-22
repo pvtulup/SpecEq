@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
+- Detect contradictory labels across batches with `check_duplicates=True`. Collect an `AuditSummary` during the same pass.
+- Exclude known positives from both negative samplers and set a minimum similarity for mining.
 - Generate reproducible synthetic negatives with `generate_negatives()`. Verify the single changed field against the original title and comparison settings.
 - Flag suspect query relevance labels with `audit()` and retrieve ranked hard negatives from catalog titles with `mine_negatives()`.
 

@@ -153,3 +153,32 @@ def test_policy_and_custom_units():
 def test_invalid_arguments(options):
     with pytest.raises(ValueError):
         generate_negatives("SSD 256GB", **options)
+
+
+@pytest.mark.parametrize(
+    "title,attribute",
+    [
+        ("Phone Grade A", "grade"),
+        ("Phone used", "condition"),
+        ("Камера новая", "condition"),
+        ("Кофе с сахаром", "sugar"),
+        ("Кофе без кофеина", "caffeine"),
+        ("shirt Cotton", "material"),
+        ("wallet genuine leather", "material"),
+    ],
+)
+def test_verified_categorical_changes(title, attribute):
+    changes = generate_negatives(title)
+    assert changes
+    for v in changes:
+        assert v.attribute == attribute
+        assert v.result == compare(title, v.title)
+        assert [c.attribute for c in v.result.conflicts] == [attribute]
+
+
+def test_exclude_fills_limit_from_remaining_variants():
+    title = "SSD 256 GB black"
+    all_items = generate_negatives(title, limit=20)
+    reserved = {n.title for n in all_items[:2]}
+    assert generate_negatives(title, limit=2, exclude=reserved) == all_items[2:4]
+    assert not generate_negatives(title, exclude=(v.title for v in all_items))

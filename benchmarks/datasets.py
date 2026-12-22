@@ -4,7 +4,7 @@ from collections import deque
 from statistics import median
 from time import perf_counter
 
-from speceq import audit, compare, generate_negatives, mine_negatives
+from speceq import AuditSummary, audit, compare, generate_negatives, mine_negatives
 from speceq.cache import clear_parse_cache
 
 
@@ -34,6 +34,12 @@ def main():
         time_rows(f"compare loop, {name}", len(rows), lambda rows=rows: individual(rows))
         time_rows(f"audit, {name}", len(rows), lambda rows=rows: audit(rows))
     time_rows("audit, 20k rows", len(titles), lambda: audit(repeated))
+    time_rows("audit + summary", len(titles), lambda: audit(repeated, summary=AuditSummary()))
+    time_rows(
+        "audit + summary + duplicates",
+        len(titles),
+        lambda: audit(repeated, summary=AuditSummary(), check_duplicates=True),
+    )
     time_rows(
         "generate up to 3 per title",
         len(titles),

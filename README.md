@@ -322,7 +322,7 @@ The original specification checks still see the full input, so `status` and
 
 ## Dataset audit and negative mining
 
-Available in the development checkout for 0.7. These functions use the same
+Available since 0.7.0. These functions use the same
 directional checks as `compare()`. All three accept `parser=`, `ignore=`,
 `tolerance=` and `required=`.
 
@@ -355,6 +355,47 @@ and full `Result`. Repeated queries are grouped within blocks of up to
 For pandas, pass `df[["query", "title", "label"]].itertuples(index=False, name=None)`.
 For Polars, pass `df.select("query", "title", "label").iter_rows()`.
 
+### Find contradictory labels and summarize a dataset
+
+Enable `check_duplicates` to catch the same query and title labeled both
+ways, even when SpecEq cannot decide whether they match.
+
+```python
+from dataclasses import asdict
+from speceq import AuditSummary, audit
+
+rows = [
+    ("SSD 1TB", "SSD", 1),  # missing capacity
+    ("DDR4", "DDR5", 1),  # positive with a conflict
+    ("SSD 1TB", "SSD", 0),  # contradicts row 0
+    ("coffee 1 kg", "coffee 1000 g", 0),  # negative with matching specs
+]
+summary = AuditSummary()
+for issue in audit(rows, check_duplicates=True, summary=summary):
+    if issue.conflicts_with is not None:
+        print("Review both rows", issue.conflicts_with, issue.index)
+
+assert asdict(summary) == {
+    "total": 4,
+    "flagged": 3,
+    "unknown": 2,
+    "positive_conflicts": 1,
+    "negative_matches": 1,
+    "contradictory_pairs": 1,
+    "conflicts_by_attribute": {"ddr": 1},
+}
+```
+
+Counters update as you consume the iterator. Use a fresh summary per dataset.
+`flagged` counts each reported row once even when both reasons apply.
+The attribute breakdown counts conflicting checks on positive rows, so one
+row can contribute to multiple fields.
+
+Duplicate tracking is off by default to keep memory bounded. Enabling it
+stores one entry per distinct, exact `(query, title)` pair for the duration
+of the scan. The first opposite label points to the first occurrence via
+`conflicts_with`. Further repeats still undergo the ordinary label check.
+
 ### Mine hard negatives from a catalog
 
 ```python
@@ -376,6 +417,7 @@ can still exist.
 Each `Negative` includes the zero-based index, title, similarity and full
 `Result`. Similarity is the Jaccard overlap of the two sets of case-folded
 words and numbers, with letters and digits split into separate tokens.
+Use `min_similarity` to set an inclusive threshold from 0 to 1 (default 0).
 Ties favor earlier rows. The scan keeps one candidate block and the top
 results in memory. Use `python benchmarks/datasets.py` to compare repeated
 and unique query workloads.
@@ -403,7 +445,8 @@ The default limit is three per title. The same title, integer `seed`
 (default 0) and options reproduce the same choices regardless of input order.
 The generator tries different fields first. Built-in alternatives cover
 storage, RAM, mass, volume, count, power, battery capacity, frequency,
-diagonal and common English and Russian colors. Numeric substitutions keep
+diagonal, grade and common English and Russian terms for color, condition,
+material, sugar and caffeine. Numeric substitutions keep
 the original unit spelling. In a memory pair such as `8/256 GB`, only the
 second number can change.
 
@@ -418,6 +461,36 @@ Every other active check must match. Ambiguous values, ranges and edits
 that also change a pack total are skipped. The result can be shorter than
 `limit` or empty. A synthetic example may describe a configuration
 that the manufacturer has never sold.
+
+### Prepare training pairs
+
+Start with reviewed positives for a query. Mine from the training split,
+then exclude known positives and selected titles when generating examples.
+Both functions accept `exclude` as exact title strings. Use a set for
+repeated calls. Excluded titles do not consume the limit.
+
+```python
+from speceq import generate_negatives, mine_negatives
+
+query = "SSD 256 GB black"
+positives = {query, "SSD 256GB black"}
+catalog = [query, "SSD 512 GB black", "SSD 256 GB white", "SSD 512 GB black with case"]
+mined = mine_negatives(query, catalog, min_similarity=0.5, exclude=positives)
+synthetic = generate_negatives(
+    query,
+    seed=7,
+    exclude=positives | {n.title for n in mined},
+    replacements={"storage": ["512 GB", "1 TB"]},
+)
+training = [(query, title, 1) for title in sorted(positives)]
+training += [(query, n.title, 0) for n in mined + synthetic]
+assert [n.title for n in synthetic] == ["SSD 1 TB black"]
+assert len(training) == 5
+```
+
+Here the query is itself a complete product title. For shorter search
+queries, compare each generated title against the actual query before
+assigning a label. A change to an unrequested field can still be relevant.
 
 ## Pandas and Polars
 
@@ -740,8 +813,8 @@ Versions track engineering milestones. The core stays usable offline without mod
 | 0.4 · Parsing and normalization | Implemented | Parse titles, memory roles and candidate SKUs. Support local dictionaries and streaming batches. Test repeated normalization and ambiguous inputs. |
 | 0.5 · Product relationships | Implemented | Explain eight symmetric relationships, prioritize identifiers and compare bundles, condition and grades. Flag ambiguous targets in Python, CLI and DataFrames. |
 | 0.6 · Custom rules and policies | Implemented | Explain applied comparison settings and reuse custom attributes, unit aliases and conversions in Python and DataFrames. |
-| 0.7 · Dataset audit and generation | Implemented in source | Audit labels, mine real titles and generate reproducible synthetic negatives with one verified field change. |
-| 0.8 · Search filtering and reranking | Planned | Filter or reorder candidates by explicit constraints. Measure relevant items lost and preserve input order on ties. |
+| 0.7 · Dataset audit and generation | Implemented | Audit labels, find contradictions, summarize issues, mine real titles and generate reproducible synthetic negatives with one verified field change. |
+| 0.8 · Search filtering and reranking | Next | Filter or reorder candidates by explicit constraints. Measure relevant items lost and preserve input order on ties. |
 | 0.9 · Performance | Planned | Publish reproducible latency, memory and throughput results for individual titles and batches. |
 | 1.0 · Stable release | Planned | Publish a 5,000-pair independent benchmark with held-out families, per-category precision, recall, F1, unknown rate and throughput. Ship a demo, versioned docs and a verified PyPI package. |
 

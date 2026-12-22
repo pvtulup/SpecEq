@@ -4,6 +4,7 @@ from ._spec import Spec
 from .core import Check, Result, compare, compare_many, extract
 from .datasets import (
     AuditIssue,
+    AuditSummary,
     Negative,
     SyntheticNegative,
     audit,
@@ -16,6 +17,7 @@ from .products import ProductResult, Relation, compare_products
 
 __all__ = [
     "AuditIssue",
+    "AuditSummary",
     "Check",
     "Negative",
     "Parser",

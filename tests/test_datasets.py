@@ -2,7 +2,7 @@ from itertools import repeat
 
 import pytest
 
-from speceq import AuditIssue, Negative, Parser, audit, compare, mine_negatives
+from speceq import AuditIssue, AuditSummary, Negative, Parser, audit, compare, mine_negatives
 from speceq._native import BLOCK_SIZE
 
 
@@ -117,3 +117,63 @@ def test_invalid_dataset_inputs():
         mine_negatives("SSD", ["SSD", " "])
     with pytest.raises(TypeError, match="titles"):
         mine_negatives("SSD", "SSD")
+
+
+def test_contradictions_across_blocks_include_unknowns_only_once_per_pair():
+    pair = ("SSD 1TB", "SSD")
+    rows = [(*pair, 0)] * BLOCK_SIZE + [(*pair, 1), (*pair, 0), (*pair, 1)]
+    summary = AuditSummary()
+    issues = list(audit(iter(rows), check_duplicates=True, summary=summary))
+    assert len(issues) == 1
+    assert (issues[0].index, issues[0].conflicts_with) == (BLOCK_SIZE, 0)
+    assert issues[0].result.is_unknown
+    assert summary == AuditSummary(
+        total=len(rows), unknown=len(rows), flagged=1, contradictory_pairs=1
+    )
+    assert not list(audit(rows))
+
+
+def test_audit_summary_counts_overlapping_reasons_and_individual_fields():
+    rows = [
+        ("SSD 256 GB black", "SSD 512 GB white", False),
+        ("SSD 256 GB black", "SSD 512 GB white", True),
+        ("SSD 1TB", "SSD 1000GB", False),
+        ("SSD 256 GB", "SSD 512 GB", 1),
+        ("SSD 256 GB", "SSD 256 GB", 1),
+    ]
+    summary = AuditSummary()
+    stream = audit(rows, check_duplicates=True, summary=summary)
+    assert summary.total == 0
+    assert next(stream).conflicts_with == 0
+    assert summary.total == 2 and summary.flagged == 1
+    assert [r.index for r in stream] == [2, 3]
+    assert summary == AuditSummary(
+        total=5,
+        flagged=3,
+        positive_conflicts=2,
+        negative_matches=1,
+        contradictory_pairs=1,
+        conflicts_by_attribute={"storage": 2, "color": 1},
+    )
+    assert AuditSummary().conflicts_by_attribute == {}
+
+
+def test_duplicates_are_exact_ordered_pairs():
+    rows = [("a", "b", 0), ("b", "a", 1), ("a", "B", 1), ("a", "b", 1)]
+    assert [(r.index, r.conflicts_with) for r in audit(rows, check_duplicates=True)] == [(3, 0)]
+
+
+def test_mining_excludes_known_positives_before_ranking():
+    titles = ["SSD 512 GB black", "SSD 512 GB black with case", "SSD 256 GB white"]
+    found = mine_negatives(
+        "SSD 256 GB black", titles, min_similarity=0.6, exclude=iter(titles[:1]), limit=1
+    )
+    assert [n.index for n in found] == [2]
+    assert not mine_negatives("SSD 256 GB black", titles, min_similarity=0.61)
+    assert not mine_negatives("SSD 256 GB black", titles[:1], exclude=titles[0])
+
+
+@pytest.mark.parametrize("threshold", [-0.01, 1.1, float("nan")])
+def test_bad_similarity_threshold(threshold):
+    with pytest.raises(ValueError, match="min_similarity"):
+        mine_negatives("SSD", [], min_similarity=threshold)
