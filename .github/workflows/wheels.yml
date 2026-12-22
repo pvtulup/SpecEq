@@ -26,7 +26,7 @@ jobs:
             target: x86_64-pc-windows-msvc
           - os: windows-11-arm
             target: aarch64-pc-windows-msvc
-          - os: macos-latest
+          - os: macos-15-intel
             target: universal2-apple-darwin
     steps:
       - uses: actions/checkout@v4
@@ -64,6 +64,10 @@ jobs:
         run: |
           python -m pip install --no-index --find-links dist speceq
           python -I -c "from speceq._native import _backend; assert _backend.__name__ == 'speceq.speceq_native'"
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            extension=$(python -I -c "from speceq import speceq_native; print(speceq_native.__file__)")
+            lipo "$extension" -verify_arch x86_64 arm64
+          fi
           python -I -m pytest -q
       - name: Test installed wheel on Alpine
         if: matrix.policy == 'musllinux_1_2'
