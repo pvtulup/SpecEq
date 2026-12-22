@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Generate reproducible synthetic negatives with `generate_negatives()`. Verify the single changed field against the original title and comparison settings.
 - Flag suspect query relevance labels with `audit()` and retrieve ranked hard negatives from catalog titles with `mine_negatives()`.
 
 ## 0.6.1

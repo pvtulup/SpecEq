@@ -1,17 +1,21 @@
-"""Review binary relevance labels and mine negatives from real catalog titles."""
+"""Review relevance labels and mine or generate hard negatives."""
 
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from functools import lru_cache
 from heapq import heappush, heapreplace
-from itertools import islice
+from itertools import islice, zip_longest
 from operator import index
+from random import Random
 
 from ._native import BLOCK_SIZE
-from ._policy import Policy, Tolerance
-from .core import Result, _compare_many, _compare_query, _comparison_fields
+from ._policy import Policy, Tolerance, _names
+from ._quantities import _COUNT, _MEMORY, BUILTIN
+from ._spec import Spec
+from .core import Result, _compare, _compare_many, _compare_query, _comparison_fields
 from .parsing import Parser, _default
 
 
@@ -89,6 +93,11 @@ def _tokens(text: str) -> set[str]:
     return set(_TOKEN.findall(text.casefold().replace("ё", "е")))
 
 
+def _check_limit(limit: int) -> None:
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+        raise ValueError("limit must be a positive integer")
+
+
 def mine_negatives(
     query: str,
     titles: Iterable[str],
@@ -100,8 +109,7 @@ def mine_negatives(
     required: Iterable[str] | None = None,
 ) -> list[Negative]:
     """Return up to limit distinct titles with one observed conflict and no unknown checks."""
-    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
-        raise ValueError("limit must be a positive integer")
+    _check_limit(limit)
     if isinstance(titles, str):
         raise TypeError("titles must be an iterable of strings, not a string")
     _text(query, "query", 0)
@@ -151,3 +159,213 @@ def mine_negatives(
                 heappush(best, entry)
             selected.add(title)
     return [entry[2] for entry in sorted(best, reverse=True)]
+
+
+@dataclass(frozen=True, slots=True)
+class SyntheticNegative:
+    """A replacement verified against the original title and comparison policy."""
+
+    title: str
+    attribute: str
+    result: Result
+
+
+# Values in the displayed unit. Only the numeric span is replaced.
+_VALUES = {
+    ("storage", 1): (32, 64, 128, 256, 512, 1024, 2048),
+    ("storage", 1000): (1, 2, 4, 8),
+    ("ram", 1): (4, 6, 8, 12, 16, 24, 32, 64, 128),
+    ("mass", 1): (100, 200, 250, 500, 750, 1000),
+    ("mass", 1000): (0.25, 0.5, 1, 2, 5),
+    ("volume", 1): (100, 250, 330, 500, 750, 1000),
+    ("volume", 1000): (0.25, 0.5, 1, 1.5, 2, 5),
+    ("power", 1): (20, 30, 45, 65, 100, 120, 500, 1000, 1500, 2000),
+    ("power", 1000): (1, 1.5, 2, 2.5, 3),
+    ("frequency", 1): (50, 60, 75, 90, 120, 144, 165, 240),
+    ("diagonal", 1): (6.1, 6.7, 13.3, 14, 15.6, 17.3, 23.8, 24, 27, 32, 43, 55, 65, 75),
+    ("battery", 1): (3000, 4000, 4500, 5000, 6000, 10000, 20000),
+    ("count", 1): (1, 2, 3, 4, 6, 8, 10, 12),
+}
+_COLORS = (
+    "black white red blue green gray",
+    "чёрный белый красный синий зелёный серый",
+    "чёрная белая красная синяя зелёная серая",
+    "чёрное белое красное синее зелёное серое",
+    "чёрные белые красные синие зелёные серые",
+)
+
+
+@lru_cache(maxsize=256)
+def _alternatives(spec: Spec) -> tuple[str, ...]:
+    source = spec.source
+    if spec.attribute == "color":
+        color = source.lower().replace("ё", "е")
+        for palette in _COLORS:
+            if color in palette.replace("ё", "е").split():
+                words = [w for w in palette.split() if w.replace("ё", "е") != color]
+                if source.isupper():
+                    return tuple(w.upper() for w in words)
+                return tuple(w.title() if source.istitle() else w for w in words)
+        return ()
+
+    factor = 1
+    if pair := _MEMORY.fullmatch(source):
+        # The first number may be a phone model, as in iPhone 15/256 GB.
+        if spec.attribute != "storage":
+            return ()
+        start, end = pair.span(2)
+        factor = int(BUILTIN.resolve(pair[3])[2])
+    elif count := _COUNT.fullmatch(source):
+        start, end = count.span(1)
+    elif amount := BUILTIN.amount.fullmatch(source):
+        if amount["count"] or amount["after"]:
+            return ()
+        start, end = amount.span("num")
+        factor = int(BUILTIN.resolve(amount["unit"])[2])
+    else:
+        return ()
+    number = source[start:end]
+    value = float(number.replace(",", "."))
+    if value == 0:
+        return ()
+    pool = _VALUES.get((spec.attribute, factor), ())
+    # Relative distance keeps doubling and halving equally close.
+    nearby = sorted((x for x in pool if x != value), key=lambda x: abs(x - value) / (x + value))[:3]
+    return tuple(
+        source[:start] + str(x).replace(".", "," if "," in number else ".") + source[end:]
+        for x in nearby
+    )
+
+
+def _position(title: str, source: str) -> int:
+    start = title.find(source)
+    if start < 0 or title.find(source, start + 1) < 0:
+        return start
+    # "8 GB" occurs twice as a substring in "8 GB RAM 128 GB".
+    matches = re.finditer(r"(?<!\w)" + re.escape(source) + r"(?!\w)", title)
+    first = next(matches, None)
+    return first.start() if first and next(matches, None) is None else -1
+
+
+def _verified_change(
+    title: str,
+    fields: dict[str, list[Spec]],
+    candidate: str,
+    original: Spec,
+    replacement: str,
+    policy: Policy,
+) -> Result | None:
+    # Query-directed comparison alone would miss newly introduced fields.
+    actual = _comparison_fields(candidate, policy)
+    if fields.keys() != actual.keys():
+        return None
+    for name, (before,) in fields.items():
+        group = actual[name]
+        if len(group) != 1 or group[0].operator != "eq" or group[0].unit != before.unit:
+            return None
+        after = group[0]
+        if name == original.attribute:
+            if after.source != replacement or after.value == before.value:
+                return None
+        elif after.value != before.value:
+            return None
+
+    result = _compare(title, fields, candidate, candidate=actual, policy=policy)
+    if result.has_conflict and all(
+        c.status == ("conflict" if c.attribute == original.attribute else "match")
+        for c in result.checks
+    ):
+        return result
+    return None
+
+
+def generate_negatives(
+    title: str,
+    *,
+    limit: int = 3,
+    seed: int = 0,
+    replacements: Mapping[str, Sequence[str]] | None = None,
+    parser: Parser | None = None,
+    ignore: Iterable[str] | None = None,
+    tolerance: Tolerance | None = None,
+    required: Iterable[str] | None = None,
+) -> list[SyntheticNegative]:
+    """Change one explicit value per title. Custom replacements are complete source fragments."""
+    _text(title, "title", 0)
+    _check_limit(limit)
+    policy = Policy(ignore, tolerance, required, (parser or _default)._table)
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise ValueError("seed must be an integer")
+    if replacements is not None:
+        if not isinstance(replacements, Mapping):
+            raise TypeError("replacements must map fields to sequences of strings")
+        _names(replacements, policy.table)
+        for key, values in replacements.items():
+            if (
+                isinstance(values, str)
+                or not isinstance(values, Sequence)
+                or any(not isinstance(v, str) or not v.strip() for v in values)
+            ):
+                raise ValueError(f"{key}: expected a sequence of non-empty strings")
+    fields = _comparison_fields(title, policy)
+    if policy.required - fields.keys() or any(
+        len(group) != 1 or group[0].operator != "eq" for group in fields.values()
+    ):
+        return []
+
+    choices: list[list[tuple[Spec, int, str]]] = []
+    for key, (spec,) in fields.items():
+        if key in policy.ignore or key.startswith("total_"):
+            continue
+        if key in {"mass", "volume"} and "total_" + key in fields:
+            continue
+        if key == "count" and ("total_mass" in fields or "total_volume" in fields):
+            continue
+        if replacements is None:
+            # Do not keep unusually long source fragments in the LRU.
+            options = (
+                _alternatives(spec) if len(spec.source) <= 128 else _alternatives.__wrapped__(spec)
+            )
+        else:
+            options = tuple(dict.fromkeys(replacements.get(key, ())))
+        if not options:
+            continue
+        start = _position(title, spec.source)
+        if start < 0:
+            continue
+        edits = [(spec, start, s) for s in options if s != spec.source]
+        if edits:
+            choices.append(edits)
+    if not choices:
+        return []
+    # Vary edits across titles without depending on traversal order or global state.
+    rng = Random(f"{seed}:{title}".encode("utf-8", "surrogatepass"))
+    for edits in choices:
+        rng.shuffle(edits)
+    rng.shuffle(choices)
+    output: list[SyntheticNegative] = []
+    seen: set[tuple[str, str]] = set()
+    # Try different fields before making more changes to the same field.
+    for batch in zip_longest(*choices):
+        for edit in batch:
+            if edit is None:
+                continue
+            original, start, replacement = edit
+            key = original.attribute
+            if _MEMORY.fullmatch(original.source) and (
+                key != "storage"
+                or replacement.partition("/")[0] != original.source.partition("/")[0]
+            ):
+                continue
+            candidate = title[:start] + replacement + title[start + len(original.source) :]
+            result = _verified_change(title, fields, candidate, original, replacement, policy)
+            if result is None:
+                continue
+            value = result.conflicts[0].actual[0].value
+            if (key, value) in seen:
+                continue
+            seen.add((key, value))
+            output.append(SyntheticNegative(candidate, key, result))
+            if len(output) == limit:
+                return output
+    return output

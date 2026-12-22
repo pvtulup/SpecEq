@@ -45,7 +45,9 @@ def parse_cache_config() -> dict[str, int]:
 
 def clear_parse_cache() -> None:
     from . import _batch
+    from .datasets import _alternatives
 
+    _alternatives.cache_clear()
     _batch._cached.cache_clear()
     _batch._long_cached.cache_clear()
     _parse_query_cache_entry.cache_clear()

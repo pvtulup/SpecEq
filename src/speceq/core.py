@@ -205,12 +205,12 @@ def _compare(
     *,
     policy: Policy,
     candidate: dict[str, list[Spec]] | None = None,
+    symmetric: bool = False,
     query_features: Features | None = None,
     row: BatchRow | None = None,
     normalized: str = "",
     source: Parsed | None = None,
 ) -> Result:
-    symmetric = candidate is not None
     if candidate is None:
         candidate = _comparison_fields(title, policy, row, source)
     checks = []

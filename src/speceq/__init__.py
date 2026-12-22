@@ -2,7 +2,14 @@
 
 from ._spec import Spec
 from .core import Check, Result, compare, compare_many, extract
-from .datasets import AuditIssue, Negative, audit, mine_negatives
+from .datasets import (
+    AuditIssue,
+    Negative,
+    SyntheticNegative,
+    audit,
+    generate_negatives,
+    mine_negatives,
+)
 from .normalization import normalize
 from .parsing import Parser, Product, parse, parse_many
 from .products import ProductResult, Relation, compare_products
@@ -17,11 +24,13 @@ __all__ = [
     "Relation",
     "Result",
     "Spec",
+    "SyntheticNegative",
     "audit",
     "compare",
     "compare_many",
     "compare_products",
     "extract",
+    "generate_negatives",
     "mine_negatives",
     "normalize",
     "parse",

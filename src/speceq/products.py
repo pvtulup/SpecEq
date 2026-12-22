@@ -207,8 +207,8 @@ def _compare_fields(left: str, right: str, policy: Policy, parser: Parser) -> Re
     left, left_bundle = _split_bundle(left)
     right, right_bundle = _split_bundle(right)
     a, b = _fields(left, policy, parser), _fields(right, policy, parser)
-    forward = _compare(left, a, right, candidate=b, policy=policy)
-    reverse = _compare(right, b, left, candidate=a, policy=policy)
+    forward = _compare(left, a, right, candidate=b, policy=policy, symmetric=True)
+    reverse = _compare(right, b, left, candidate=a, policy=policy, symmetric=True)
     checks = {c.attribute: c for c in forward.checks}
     if left_bundle or right_bundle:
         equal = [s.value for s in left_bundle] == [s.value for s in right_bundle]

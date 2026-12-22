@@ -323,7 +323,7 @@ The original specification checks still see the full input, so `status` and
 ## Dataset audit and negative mining
 
 Available in the development checkout for 0.7. These functions use the same
-directional checks as `compare()`. Both accept `parser=`, `ignore=`,
+directional checks as `compare()`. All three accept `parser=`, `ignore=`,
 `tolerance=` and `required=`.
 
 ### Review binary labels
@@ -379,6 +379,45 @@ words and numbers, with letters and digits split into separate tokens.
 Ties favor earlier rows. The scan keeps one candidate block and the top
 results in memory. Use `python benchmarks/datasets.py` to compare repeated
 and unique query workloads.
+
+### Generate synthetic hard negatives
+
+Start with a single product title. Each candidate changes one explicit
+characteristic and preserves the rest of the text.
+
+```python
+from speceq import generate_negatives
+
+title = "iPhone 15 Pro 128GB Black"
+variants = generate_negatives(title, seed=7, limit=2)
+for variant in variants:
+    change = variant.result.conflicts[0]
+    print(variant.attribute, change.expected[0].source, change.actual[0].source)
+
+# Restrict edits to complete source fragments from your own catalog.
+only_storage = generate_negatives(title, replacements={"storage": ["256GB"]})
+assert only_storage[0].title == "iPhone 15 Pro 256GB Black"
+```
+
+The default limit is three per title. The same title, integer `seed`
+(default 0) and options reproduce the same choices regardless of input order.
+The generator tries different fields first. Built-in alternatives cover
+storage, RAM, mass, volume, count, power, battery capacity, frequency,
+diagonal and common English and Russian colors. Numeric substitutions keep
+the original unit spelling. In a memory pair such as `8/256 GB`, only the
+second number can change.
+
+Supply `replacements` to replace the defaults entirely, including for fields
+defined with `Parser(attributes=...)`. Each value is an ordered sequence of
+strings including the units where applicable. Equivalent values such as
+`1 TB` and `1000 GB` cannot produce a negative.
+
+Every variant is parsed again. The recognized fields must stay the same,
+exactly one normalized value must change and only that check may conflict.
+Every other active check must match. Ambiguous values, ranges and edits
+that also change a pack total are skipped. The result can be shorter than
+`limit` or empty. A synthetic example may describe a configuration
+that the manufacturer has never sold.
 
 ## Pandas and Polars
 
@@ -701,7 +740,7 @@ Versions track engineering milestones. The core stays usable offline without mod
 | 0.4 · Parsing and normalization | Implemented | Parse titles, memory roles and candidate SKUs. Support local dictionaries and streaming batches. Test repeated normalization and ambiguous inputs. |
 | 0.5 · Product relationships | Implemented | Explain eight symmetric relationships, prioritize identifiers and compare bundles, condition and grades. Flag ambiguous targets in Python, CLI and DataFrames. |
 | 0.6 · Custom rules and policies | Implemented | Explain applied comparison settings and reuse custom attributes, unit aliases and conversions in Python and DataFrames. |
-| 0.7 · Dataset audit and generation | In progress | Label audit and mining from real titles are implemented. Next, generate reproducible synthetic negatives with a verified field change. |
+| 0.7 · Dataset audit and generation | Implemented in source | Audit labels, mine real titles and generate reproducible synthetic negatives with one verified field change. |
 | 0.8 · Search filtering and reranking | Planned | Filter or reorder candidates by explicit constraints. Measure relevant items lost and preserve input order on ties. |
 | 0.9 · Performance | Planned | Publish reproducible latency, memory and throughput results for individual titles and batches. |
 | 1.0 · Stable release | Planned | Publish a 5,000-pair independent benchmark with held-out families, per-category precision, recall, F1, unknown rate and throughput. Ship a demo, versioned docs and a verified PyPI package. |
