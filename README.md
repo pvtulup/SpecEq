@@ -6,7 +6,7 @@ Normalize product titles, extract specifications and explain mismatches in e-com
 Python 3.10+, no required third-party runtime dependencies. Selected terms in English, Russian,
 German, Spanish and Polish.
 
-**[Installation](#installation)** · [Quick start](#quick-start) · [Parsing](#parse-and-normalize) · [Product cards](#compare-product-cards) · [Pandas and Polars](#pandas-and-polars) · [Roadmap](#roadmap)
+**[Installation](#installation)** · [Quick start](#quick-start) · [Parsing](#parse-and-normalize) · [Product cards](#compare-product-cards) · [Datasets](#dataset-audit-and-negative-mining) · [Pandas and Polars](#pandas-and-polars) · [Roadmap](#roadmap)
 
 A search engine can rank a 128 GB phone highly for a 256 GB query. SpecEq
 shows which requested fields disagree and quotes the evidence for each decision.
@@ -319,6 +319,66 @@ assert pair.relation_reason == "Matching MPN conflicts with storage."
 Only the relationship calculation separates labeled codes from the titles.
 The original specification checks still see the full input, so `status` and
 `differences` can reflect code differences even when a stronger identifier matches.
+
+## Dataset audit and negative mining
+
+Available in the development checkout for 0.7. These functions use the same
+directional checks as `compare()`. Both accept `parser=`, `ignore=`,
+`tolerance=` and `required=`.
+
+### Review binary labels
+
+Pass triples of query, title and relevance label. Use integer 1 or `True`
+for relevant, 0 or `False` for irrelevant. Convert CSV label strings to
+integers first. The iterator yields only rows that need review.
+
+```python
+from speceq import audit
+
+rows = [
+    ("DDR4", "DDR5", 1),
+    ("SSD 1TB", "SSD 1000GB", 0),
+    ("SSD 1TB", "SSD", 1),
+]
+issues = list(audit(rows))
+assert [(i.index, i.result.status) for i in issues] == [(0, "conflict"), (1, "match")]
+assert issues[0].result.conflicts[0].attribute == "ddr"
+```
+
+A positive with a conflict or a negative with matching requirements is
+flagged. A match can leave other reasons for irrelevance, so review the
+evidence before changing labels. Unknown results are skipped. Each
+`AuditIssue` retains the zero-based row index, query, title, boolean label
+and full `Result`. Repeated queries are grouped within blocks of up to
+256 rows. Input order and duplicates are preserved.
+
+For pandas, pass `df[["query", "title", "label"]].itertuples(index=False, name=None)`.
+For Polars, pass `df.select("query", "title", "label").iter_rows()`.
+
+### Mine hard negatives from a catalog
+
+```python
+from speceq import mine_negatives
+
+titles = ["SSD 256 GB black", "SSD 512 GB black", "SSD 512 GB white", "SSD black"]
+negatives = mine_negatives("SSD 256 GB black", titles, limit=5)
+assert [n.index for n in negatives] == [1]
+assert negatives[0].result.conflicts[0].attribute == "storage"
+```
+
+Candidates must share a product word with the query after removing its
+recognized specifications. A query containing only a capacity or color
+returns no candidates. Each selected title has one reported conflict and
+no unknown checks. Rules may stop at the first conflict, so other differences
+can still exist.
+
+`mine_negatives()` returns up to `limit` (default 10) distinct original titles.
+Each `Negative` includes the zero-based index, title, similarity and full
+`Result`. Similarity is the Jaccard overlap of the two sets of case-folded
+words and numbers, with letters and digits split into separate tokens.
+Ties favor earlier rows. The scan keeps one candidate block and the top
+results in memory. Use `python benchmarks/datasets.py` to compare repeated
+and unique query workloads.
 
 ## Pandas and Polars
 
@@ -641,7 +701,7 @@ Versions track engineering milestones. The core stays usable offline without mod
 | 0.4 · Parsing and normalization | Implemented | Parse titles, memory roles and candidate SKUs. Support local dictionaries and streaming batches. Test repeated normalization and ambiguous inputs. |
 | 0.5 · Product relationships | Implemented | Explain eight symmetric relationships, prioritize identifiers and compare bundles, condition and grades. Flag ambiguous targets in Python, CLI and DataFrames. |
 | 0.6 · Custom rules and policies | Implemented | Explain applied comparison settings and reuse custom attributes, unit aliases and conversions in Python and DataFrames. |
-| 0.7 · Dataset audit and generation | Next | Flag suspect labels and generate reproducible hard negatives with a verified field change. |
+| 0.7 · Dataset audit and generation | In progress | Label audit and mining from real titles are implemented. Next, generate reproducible synthetic negatives with a verified field change. |
 | 0.8 · Search filtering and reranking | Planned | Filter or reorder candidates by explicit constraints. Measure relevant items lost and preserve input order on ties. |
 | 0.9 · Performance | Planned | Publish reproducible latency, memory and throughput results for individual titles and batches. |
 | 1.0 · Stable release | Planned | Publish a 5,000-pair independent benchmark with held-out families, per-category precision, recall, F1, unknown rate and throughput. Ship a demo, versioned docs and a verified PyPI package. |

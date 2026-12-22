@@ -339,11 +339,17 @@ def compare_many(
 
 
 def _compare_many(
-    query: str, titles: Iterable[str], policy: Policy, diagnostics: Diagnostics | None = None
+    query: str,
+    titles: Iterable[str],
+    policy: Policy,
+    diagnostics: Diagnostics | None = None,
+    *,
+    parsed: dict[str, list[Spec]] | None = None,
 ) -> Iterator[Result]:
     if isinstance(titles, str):
         raise TypeError("titles must be an iterable of strings, not a string")
-    parsed = _comparison_fields(query, policy)
+    if parsed is None:
+        parsed = _comparison_fields(query, policy)
     query_features: Features = {}
 
     batch: dict[str, BatchRow] = {}

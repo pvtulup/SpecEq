@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Flag suspect query relevance labels with `audit()` and retrieve ranked hard negatives from catalog titles with `mine_negatives()`.
+
 ## 0.6.1
 
 - Bundle Rust acceleration in platform wheels for standard CPython on Windows, macOS, Linux and Alpine, including ARM64 builds for Windows and Linux. Keep the portable Python wheel and existing API.

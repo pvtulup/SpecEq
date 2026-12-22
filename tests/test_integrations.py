@@ -3,6 +3,7 @@ import sys
 
 import pytest
 
+from speceq import audit, mine_negatives
 from speceq.integrations import compare_dataframe, compare_product_dataframe
 
 
@@ -104,3 +105,16 @@ def test_no_optional_imports():
         ],
         check=True,
     )
+
+
+def test_dataset_iterators(lib):
+    df = lib.DataFrame(
+        {
+            "query": ["SSD 256 GB", "SSD 256 GB"],
+            "title": ["SSD 512 GB", "SSD 256 GB"],
+            "label": [1, 0],
+        }
+    )
+    rows = df.itertuples(index=False, name=None) if lib.__name__ == "pandas" else df.iter_rows()
+    assert [issue.index for issue in audit(rows)] == [0, 1]
+    assert [n.index for n in mine_negatives("SSD 256 GB", df["title"])] == [0]
