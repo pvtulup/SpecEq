@@ -4,8 +4,8 @@ pub fn sim(q: &Facts, t: &Facts) -> bool {
     if q.sim == "unknown" || t.sim == "unknown" || q.sim == t.sim {
         return false;
     }
-    if let Some((_, n, v)) = &q.f.phones[0] {
-        if q.f.phones[0] == t.f.phones[0]
+    if let Some((_, n, v)) = q.f.phones.first().and_then(Option::as_ref) {
+        if q.f.phones.first() == t.f.phones.first()
             && ((n == "14" && v == &["plus"]) || (n == "16" && v == &["e"]))
         {
             return false;

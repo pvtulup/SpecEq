@@ -254,11 +254,14 @@ impl Batch {
                 .cloned()
                 .collect()
         }
-        f.phones = vec![
+        let phones = [
             signatures::iphone(s)?,
             signatures::galaxy(s),
             phones::simple(s)?,
         ];
+        if phones.iter().any(Option::is_some) {
+            f.phones = Vec::from(phones);
+        }
         f.series = self.signatures(s)?;
         if any(s, &["tv box", "mi box", "тв приставка", "тв-приставка"]) {
             f.tv_gen = first(rx!(r"\b([2-4])(?:st|nd|rd|th)?\s*gen\b"), s)

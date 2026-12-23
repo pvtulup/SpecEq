@@ -64,16 +64,36 @@ impl ProductParser {
         })
     }
 
-    fn parse(&self, py: Python<'_>, raw: &str, title: &str) -> PyResult<Option<Object>> {
-        let product = py.detach(|| self.read(raw, title));
-        product.map(|p| self.project(py, raw, title, p)).transpose()
+    fn parse_clean(
+        &self,
+        py: Python<'_>,
+        normalizer: &crate::normalize::Normalizer,
+        raw: &str,
+        clean: &str,
+    ) -> PyResult<Option<Object>> {
+        let product = py.detach(|| self.read_clean(normalizer, raw, clean));
+        product
+            .map(|(title, p)| self.project(py, raw, &title, p))
+            .transpose()
     }
 
-    fn batch(&self, py: Python<'_>, rows: Vec<(String, String)>) -> PyResult<Vec<Option<Object>>> {
-        let products = py.detach(|| map_rows(&rows, |(raw, title)| self.read(raw, title)));
+    fn batch_clean(
+        &self,
+        py: Python<'_>,
+        normalizer: &crate::normalize::Normalizer,
+        rows: Vec<(String, String)>,
+    ) -> PyResult<Vec<Option<Object>>> {
+        let products = py.detach(|| {
+            map_rows(&rows, |(raw, clean)| {
+                self.read_clean(normalizer, raw, clean)
+            })
+        });
         rows.iter()
             .zip(products)
-            .map(|((raw, title), p)| p.map(|p| self.project(py, raw, title, p)).transpose())
+            .map(|((raw, _), p)| {
+                p.map(|(title, p)| self.project(py, raw, &title, p))
+                    .transpose()
+            })
             .collect()
     }
 }
@@ -84,6 +104,17 @@ fn unique<T: Eq>(mut values: impl Iterator<Item = T>) -> Option<T> {
 }
 
 impl ProductParser {
+    fn read_clean(
+        &self,
+        normalizer: &crate::normalize::Normalizer,
+        raw: &str,
+        clean: &str,
+    ) -> Option<(String, Product)> {
+        let title = normalizer.normalize(clean)?;
+        let product = self.read(raw, &title)?;
+        Some((title, product))
+    }
+
     fn project(&self, py: Python<'_>, raw: &str, title: &str, p: Product) -> PyResult<Object> {
         let specs = p
             .specs

@@ -18,6 +18,10 @@ pub struct Normalizer {
     color: Regex,
     amount: Regex,
     multiplier: Regex,
+    dimensions: fancy_regex::Regex,
+    separator: Regex,
+    black: Regex,
+    slash: fancy_regex::Regex,
 }
 
 fn translate(text: &str, table: &HashMap<u32, u32>) -> String {
@@ -70,13 +74,13 @@ impl Normalizer {
                 continue;
             }
             let tail = &text[m.end()..];
-            // Let Python try shorter alternatives when a suffix is ambiguous.
+            // All shorter unit prefixes also end inside the word (e.g. "9 white").
             if tail
                 .chars()
                 .next()
                 .is_some_and(|c| c.is_alphanumeric() || c == '_')
             {
-                return None;
+                continue;
             }
             let unit = self.units.get(&caps[2].to_lowercase())?;
             if matches!(unit.as_str(), " W" | " kW")
@@ -111,8 +115,12 @@ impl Normalizer {
         variants: Names,
         units: Names,
         colors: Vec<String>,
-        patterns: (String, String, String),
+        patterns: (String, String, String, String),
     ) -> PyResult<Self> {
+        let pattern = |p: &str| {
+            fancy_regex::Regex::new(&format!(r"(?i){}", p.replace(r"\d", "[0-9]")))
+                .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))
+        };
         Ok(Self {
             words,
             keyboard: translations.0,
@@ -124,6 +132,10 @@ impl Normalizer {
             color: compile(&patterns.1)?,
             amount: compile(&patterns.2)?,
             gpu: compile(r"\b(rtx|gtx)\s*([0-9]{4})\b")?,
+            dimensions: pattern(&patterns.3)?,
+            separator: compile(r" *[хx×*] *")?,
+            black: compile(r"\bчерн\.( |$)")?,
+            slash: pattern(r"(?<=\d) */ *(?=\d)")?,
             multiplier: compile(r"[0-9] *[xх×*] *[0-9]")?,
         })
     }
@@ -132,12 +144,8 @@ impl Normalizer {
         py.detach(|| crate::engine::map_rows(&titles, |title| self.normalize(title)))
     }
 
-    fn normalize(&self, text: &str) -> Option<String> {
-        // Preserve the Python grammar for compound dimensions and abbreviations.
-        if !supported_title(text)
-            || self.multiplier.is_match(text)
-            || text.contains('.') && text.to_lowercase().contains("черн.")
-        {
+    pub(crate) fn normalize(&self, text: &str) -> Option<String> {
+        if !supported_title(text) {
             return None;
         }
         let mut words = String::with_capacity(text.len());
@@ -175,16 +183,34 @@ impl Normalizer {
         let gpu = self.gpu.replace_all(&phones, |cap: &Captures| {
             format!("{} {}", cap[1].to_uppercase(), &cap[2])
         });
-        let colored = self.color.replace_all(&gpu, |cap: &Captures| {
+        let expanded = if gpu.contains('.') {
+            self.black.replace_all(&gpu, "Black$1")
+        } else {
+            std::borrow::Cow::Borrowed(gpu.as_ref())
+        };
+        let colored = self.color.replace_all(&expanded, |cap: &Captures| {
             let index = (1..cap.len()).position(|i| cap.get(i).is_some());
             index
                 .and_then(|i| self.colors.get(i))
                 .cloned()
                 .unwrap_or_else(|| cap[0].to_owned())
         });
-        if colored.contains(" /") || colored.contains("/ ") {
-            return None;
+        let mut text = colored;
+        if self.multiplier.is_match(&text) {
+            let mut out = String::with_capacity(text.len());
+            let mut last = 0;
+            for m in self.dimensions.find_iter(text.as_ref()) {
+                let m = m.ok()?;
+                out.push_str(&text[last..m.start()]);
+                out.push_str(&self.separator.replace_all(m.as_str(), " × "));
+                last = m.end();
+            }
+            out.push_str(&text[last..]);
+            text = std::borrow::Cow::Owned(out);
         }
-        self.amount(&colored)
+        if text.contains(" /") || text.contains("/ ") {
+            return self.amount(&self.slash.try_replacen(text.as_ref(), 0, "/").ok()?);
+        }
+        self.amount(&text)
     }
 }

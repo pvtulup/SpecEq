@@ -32,8 +32,8 @@ mod units;
 #[pyclass(frozen)]
 pub struct Title {
     raw: String,
-    readings: OnceLock<Option<Vec<Spec>>>,
-    context: OnceLock<Option<Facts>>,
+    readings: OnceLock<Option<Box<[Spec]>>>,
+    context: OnceLock<Option<Box<Facts>>>,
 }
 #[pymethods]
 impl Title {
@@ -215,7 +215,7 @@ impl Batch {
                 if item.raw.len() > 65536 || !supported_title(&item.raw) {
                     return None;
                 }
-                self.explicit(&item.raw)
+                self.explicit(&item.raw).map(Vec::into_boxed_slice)
             })
             .as_deref()?;
         let original = item.raw.as_str();
@@ -258,8 +258,8 @@ impl Batch {
             &temporary
         } else {
             item.context
-                .get_or_init(|| self.parse_context(original, readings))
-                .as_ref()?
+                .get_or_init(|| self.parse_context(original, readings).map(Box::new))
+                .as_deref()?
         };
         let mut rule = None;
         if !query.raw.is_empty() && !t.raw.is_empty() {

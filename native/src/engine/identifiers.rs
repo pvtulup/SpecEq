@@ -143,7 +143,10 @@ pub fn generic(q: &Facts, t: &Facts, d: &Tables) -> bool {
             && overlap("diagonal", &q.vals("diagonal"), &t.vals("diagonal"))
         || q.has("аккумулятор для")
         || both(q, t, "ddr") && ok("ram") && ok("frequency") && ok("voltage")
-        || q.f.phones[1].is_some() && q.f.phones[1] == t.f.phones[1] && ok("ram") && ok("storage")
+        || q.f.phones.get(1).is_some_and(Option::is_some)
+            && q.f.phones.get(1) == t.f.phones.get(1)
+            && ok("ram")
+            && ok("storage")
         || either(&["картридж"]) && q.codes.iter().any(|x| x.len() >= 5 && present(x, t))
     {
         return false;

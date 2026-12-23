@@ -1,4 +1,34 @@
-# Performance baseline for 0.9 development
+# SpecEq performance
+
+## 0.9.0 results
+
+The [release comparison](windows-0.9-final.csv) uses the same Windows machine
+and local GNU Rust toolchain as the development tests below. The build column
+identifies 0.8.0 (base), commit 204c029 (before) and the 0.9.0 code before the
+metadata version bump (final). Each cell is the median of 21 scans over 1,000
+distinct multilingual titles with four workers, in milliseconds. Cold scans
+clear title caches but keep compiled patterns. Parsing does not cache products.
+
+| Method | 0.8.0 cold | Before cold | Final cold | Final repeat |
+| --- | ---: | ---: | ---: | ---: |
+| parse | 27.87 | 16.81 | 14.54 | 14.49 |
+| parse_many | 18.63 | 8.83 | 6.03 | 5.96 |
+| compare_many | 33.55 | 5.28 | 5.24 | 0.94 |
+| filter_results | 33.08 | 4.97 | 4.90 | 0.72 |
+| rerank | 34.49 | 4.99 | 5.01 | 0.73 |
+
+Native normalization fell back to Python for 102 of these titles before the
+final changes and zero afterward. The final changes mainly improved parsing.
+Cold search times at 1,000 rows were effectively unchanged. At 6,000 rows,
+peak process RSS for filtering dropped from 74.82 to 72.05 MiB. At 1,000 rows,
+parse_many peak RSS rose from 54.89 to 55.43 MiB.
+
+Early conflicts benefit most from allocating context on demand. With the same
+worker protocol and 5,000 titles formatted as `SSD 256 GB SKU Q{i:06d}` for
+query `SSD 1 TB`, peak RSS fell from 44.51 to 38.21 MiB and cold filtering
+from 6.26 to 4.46 ms. These are synthetic inputs, not general speed guarantees.
+
+## 0.8.0 baseline
 
 Measured with the **0.8.0 PyPI wheel**, Windows 11 x64, CPython 3.13.5,
 Ryzen 9 7900X (12 cores, 24 logical CPUs), four Rayon workers and a 5,000-title

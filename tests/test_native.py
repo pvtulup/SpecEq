@@ -146,10 +146,18 @@ def test_native_normalization_matches_python(monkeypatch):
         "1,5 кВт 230 В",
         "32,5 дюймов",
         "ssd 1000 GB",
+        "ЧЕРН. 10x20x3 мм черн.",
+        "8 / 256 / 512 GB",
+        "6 × 0,5 л + 2*500ml",
+        "Pixel 9 white 128GB",
+        "ABC-12x30 5W-30 4x4pro",
+        "10x20x30x40 mm",
+        "2 X 10 cm 3 х 0.25 L",
+        "черн.серый 8 / GB",
     ]
     assert n._normalize is not None
     assert all(n._normalize(t) is not None for t in titles)
-    titles.extend(["5W-30", "черн. 10x20x3 мм", "8 / 256 GB", "１公斤", "\ud800", "cafe\u0301"])
+    titles.extend(["１公斤", "\ud800", "cafe\u0301"])
     results = [n.normalize(t) for t in titles]
     monkeypatch.setattr(n, "_normalize", None)
     assert results == [n.normalize(t) for t in titles]

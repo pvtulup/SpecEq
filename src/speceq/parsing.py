@@ -20,7 +20,14 @@ from ._rules.codes import _KNOWN_BRANDS
 from ._rules.phones import _phone_galaxy
 from ._spec import Spec
 from .core import Result, _compare_many, _compare_query, _extract
-from .normalization import _BRANDS, _clean, _normalize_batch, _normalize_python, normalize
+from .normalization import (
+    _BRANDS,
+    _clean,
+    _normalize_batch,
+    _normalize_python,
+    _normalizer,
+    normalize,
+)
 
 if TYPE_CHECKING:
     from .products import ProductResult
@@ -402,7 +409,7 @@ class _Aliases:
 @lru_cache(maxsize=1)
 def _product_parser() -> Any:
     cls = getattr(_backend, "ProductParser", None)
-    if cls is None:
+    if cls is None or _normalizer is None:
         return None
     patterns = {
         "brand": _BRAND,
@@ -459,12 +466,11 @@ class Parser:
     def parse(self, text: str) -> Product:
         """Parse one title with the configured vocabularies."""
         if self._builtin and type(text) is str and (native := _product_parser()) is not None:
-            title = normalize(text)
             try:
-                product: Product | None = native.parse(text, title)
+                product: Product | None = native.parse_clean(_normalizer, text, _clean(text))
             except UnicodeEncodeError:
                 product = None
-            return product if product is not None else _parse(text, self, title)
+            return product if product is not None else _parse(text, self)
         return _parse(text, self)
 
     def compare(
@@ -521,19 +527,25 @@ class Parser:
         for start in range(0, len(titles), BLOCK_SIZE):
             block = titles[start : start + BLOCK_SIZE]
             if all(type(t) is str for t in block):
+                if native is not None:
+                    try:
+                        products = native.batch_clean(_normalizer, [(t, _clean(t)) for t in block])
+                    except UnicodeEncodeError:
+                        yield from map(self.parse, block)
+                    else:
+                        for raw, product in zip(block, products, strict=True):
+                            yield product if product is not None else _parse(raw, self)
+                    continue
                 cleaned = [_clean(t) for t in block]
                 try:
                     normalized = _normalize_batch(cleaned)
                 except UnicodeEncodeError:
                     pass
                 else:
-                    rows = [
-                        (raw, value if value is not None else _normalize_python(clean))
-                        for raw, clean, value in zip(block, cleaned, normalized, strict=True)
-                    ]
-                    products = native.batch(rows) if native is not None else [None] * len(rows)
-                    for (raw, title), product in zip(rows, products, strict=True):
-                        yield product if product is not None else _parse(raw, self, title)
+                    for raw, clean, value in zip(block, cleaned, normalized, strict=True):
+                        yield _parse(
+                            raw, self, value if value is not None else _normalize_python(clean)
+                        )
                     continue
             yield from map(self.parse, block)
 

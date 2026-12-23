@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.9.0
+
+- Normalize dimensions, multipacks, numeric slashes and the Russian abbreviation for black in Rust.
+- Combine normalization and built-in product parsing in one native call per title or block.
+- Allocate detailed comparison data on demand and compact cached readings and phone signatures.
 
 - Expand Rust title processing to accented Latin letters, including Polish and German text.
 - Preserve the native cache prefix on oversized scans and reduce concurrent regex memory in pools above eight workers.

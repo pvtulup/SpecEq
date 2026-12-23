@@ -167,7 +167,7 @@ class _Normalizer(Protocol):
 
 def _make_normalizer() -> _Normalizer | None:
     cls = getattr(_backend, "Normalizer", None)
-    if cls is None:
+    if cls is None or not hasattr(getattr(_backend, "ProductParser", None), "batch_clean"):
         return None
     units = {}
     for symbol in (*_LOOKUP, *_LONG_UNITS):
@@ -180,7 +180,12 @@ def _make_normalizer() -> _Normalizer | None:
         _VARIANTS,
         units,
         [name.title() for name in _TERMS["color"]],
-        (_PHONE.pattern, _PATTERNS["color"].pattern, rf"({_NUM})\s*({_UNIT_NAMES})"),
+        (
+            _PHONE.pattern,
+            _PATTERNS["color"].pattern,
+            rf"({_NUM})\s*({_UNIT_NAMES})",
+            _MULTIPLIER.pattern,
+        ),
     )
     return fn
 
