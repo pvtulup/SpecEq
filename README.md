@@ -71,7 +71,7 @@ assert compare("coffee 1 kg", "coffee").is_unknown
 
 ## Search results
 
-Available in the 0.8 development version. Pass titles in the order returned
+Available since 0.8.0. Pass titles in the order returned
 by your search engine. Both helpers preserve duplicates and leave the input unchanged.
 
 ```python
@@ -102,6 +102,23 @@ A match only confirms the checked specifications. Use `compare_many()` for
 evidence. With the Rust extension, supported comparisons return a single
 status byte per title without constructing Python `Check` or `Result` objects.
 Unsupported cases use the regular comparison path automatically.
+
+### Search quality
+
+The [multilingual benchmark](https://github.com/pvtulup/SpecEq/tree/main/benchmarks/relevance)
+contains 60 synthetic queries with eight ranked candidates each. On these
+pools, standalone `rerank()` raised mean Recall@3 from **46.0% to 62.8%**.
+
+| Filter | Relevant items lost | Irrelevant items removed |
+| --- | ---: | ---: |
+| `safe` | 8 / 185 (4.3%) | 193 / 295 (65.4%) |
+| `strict` | 54 / 185 (29.2%) | 207 / 295 (70.2%) |
+
+Strict mode discards incomplete matches. If retaining relevant items matters
+most, consider reranking first. These synthetic judgments have no independent
+review. Check your own catalog before adopting either mode.
+Run `python benchmarks/relevance/evaluate.py` from the repository root for
+per-language results.
 
 ## Parse and normalize
 
@@ -745,7 +762,7 @@ available when a compatible platform wheel is missing.
 raw titles outside the GIL, extracting attributes, quantities, ranges,
 dimensions and model variants. They check explicit requirements and
 evaluate up to 39 ordered conflict rules, stopping at the first conflict.
-In the 0.8 development version, prefilters narrow down candidate attribute
+Since 0.8.0, prefilters narrow down candidate attribute
 and model patterns. The original patterns verify each hit. When explicit
 specifications already conflict, the comparison skips model and code parsing.
 Later queries can still request those details for the same cached title.
@@ -757,7 +774,7 @@ Plain lists and tuples of at least 32 items are processed in blocks of up
 to 256, in input order. Iterators remain lazy. Custom units and diagnostics
 use the sequential comparison path.
 
-In the 0.8 development version, `parse()` and `parse_many()` use Rust for
+Since 0.8.0, `parse()` and `parse_many()` use Rust for
 built-in product metadata, SKU detection and specification extraction.
 `parse_many()` parallelizes both normalization and product parsing. The first
 call has a one-time cost to compile patterns. Python handles Unicode cleanup,
@@ -864,7 +881,7 @@ Versions track engineering milestones. The core stays usable offline without mod
 | 0.5 · Product relationships | Implemented | Explain eight symmetric relationships, prioritize identifiers and compare bundles, condition and grades. Flag ambiguous targets in Python, CLI and DataFrames. |
 | 0.6 · Custom rules and policies | Implemented | Explain applied comparison settings and reuse custom attributes, unit aliases and conversions in Python and DataFrames. |
 | 0.7 · Dataset audit and generation | Implemented | Audit labels, find contradictions, summarize issues, mine real titles and generate reproducible synthetic negatives with one verified field change. |
-| 0.8 · Search filtering and reranking | In progress | Implemented safe and strict filtering, stable reranking and lightweight Rust decisions. Next, measure relevant items lost on labeled queries. |
+| 0.8 · Search filtering and reranking | Implemented | Safe and strict filtering, stable reranking and lightweight Rust decisions. Measured filtering losses and Recall@3 on 60 synthetic search pools in five languages. |
 | 0.9 · Performance | Planned | Publish reproducible latency, memory and throughput results for individual titles and batches. |
 | 1.0 · Stable release | Planned | Publish a 5,000-pair independent benchmark with held-out families, per-category precision, recall, F1, unknown rate and throughput. Ship a demo, versioned docs and a verified PyPI package. |
 

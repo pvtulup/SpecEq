@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
 
+- Publish 60 synthetic ranked search pools in five languages and a reproducible evaluation of filtering losses and Recall@3.
 - Accelerate built-in `parse()` and `parse_many()` with Rust. Parse catalog batches in parallel and compile shared rule patterns on first use.
 - Speed up cold comparisons with attribute and model prefilters. Defer rule-specific parsing until explicit checks pass or need more evidence.
 - Filter search results with `filter_results()` and group them stably with `rerank()`. Both can return original indices.
