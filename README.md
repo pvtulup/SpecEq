@@ -785,6 +785,8 @@ compare the first pass with repeated runs on the same inputs.
 Some inputs, including ambiguous phone models and unsupported Unicode
 characters, use the Python comparator for individual rows.
 
+See the [performance report](benchmarks/performance.md) for reproducible CPU and memory measurements and an optional CUDA experiment.
+
 The pool defaults to four workers capped by available CPUs. Set
 `SPECEQ_THREADS=1` before starting Python for a single-threaded baseline.
 Run the benchmark in a new process for each thread count.
@@ -882,7 +884,7 @@ Versions track engineering milestones. The core stays usable offline without mod
 | 0.6 · Custom rules and policies | Implemented | Explain applied comparison settings and reuse custom attributes, unit aliases and conversions in Python and DataFrames. |
 | 0.7 · Dataset audit and generation | Implemented | Audit labels, find contradictions, summarize issues, mine real titles and generate reproducible synthetic negatives with one verified field change. |
 | 0.8 · Search filtering and reranking | Implemented | Safe and strict filtering, stable reranking and lightweight Rust decisions. Measured filtering losses and Recall@3 on 60 synthetic search pools in five languages. |
-| 0.9 · Performance | Planned | Publish reproducible latency, memory and throughput results for individual titles and batches. |
+| 0.9 · Performance | In progress | [Baseline measurements](benchmarks/performance.md) cover latency, throughput, memory, worker counts and cache limits. Next, validate wider native language coverage and cache behavior on large scans. |
 | 1.0 · Stable release | Planned | Publish a 5,000-pair independent benchmark with held-out families, per-category precision, recall, F1, unknown rate and throughput. Ship a demo, versioned docs and a verified PyPI package. |
 
 ### Longer-term directions
