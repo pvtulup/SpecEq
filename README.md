@@ -69,6 +69,17 @@ assert compare("coffee 1 kg", "coffee").is_unknown
 | RTX 4060 | RTX 4060 Ti | conflict | graphics card series |
 | DDR4 | DDR5 | conflict | memory generation |
 
+## Comparison quality
+
+The [synthetic benchmark](benchmarks/quality/README.md) contains 5,000 pairs
+in five languages across ten categories. On the 4,000 development pairs,
+SpecEq 0.9.0 detected 1,480 of 1,600 conflicts (92.5% recall, 96.54% precision).
+The remaining 1,000 pairs cover separate product families reserved for final evaluation.
+These template-based labels still need independent review.
+
+Run `python benchmarks/quality/evaluate.py` with SpecEq installed to see
+per-category and per-language scores. [Baseline and confusion matrix](benchmarks/quality/baseline.md).
+
 ## Search results
 
 Available since 0.8.0. Pass titles in the order returned
@@ -892,7 +903,8 @@ Versions track engineering milestones. The core stays usable offline without mod
 | 0.7 · Dataset audit and generation | Implemented | Audit labels, find contradictions, summarize issues, mine real titles and generate reproducible synthetic negatives with one verified field change. |
 | 0.8 · Search filtering and reranking | Implemented | Safe and strict filtering, stable reranking and lightweight Rust decisions. Measured filtering losses and Recall@3 on 60 synthetic search pools in five languages. |
 | 0.9 · Performance | Implemented | Combine native normalization and parsing, support more Latin characters, limit cache churn and allocate comparison data on demand. [Performance measurements](benchmarks/performance.md) cover latency, throughput and memory. |
-| 1.0 · Stable release | Planned | Publish a 5,000-pair independent benchmark with held-out families, per-category precision, recall, F1, unknown rate and throughput. Ship a demo, versioned docs and a verified PyPI package. |
+| 0.10 · Comparison quality | In progress | [5,000 synthetic pairs and automatic scoring](benchmarks/quality/README.md). Investigate false matches, false conflicts and missing evidence on development families. |
+| 1.0 · Stable release | Planned | Independently review labels, evaluate held-out families and publish quality and throughput results. Ship a demo, versioned docs and a verified PyPI package. |
 
 ### Longer-term directions
 

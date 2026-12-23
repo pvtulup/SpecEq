@@ -44,5 +44,7 @@ jobs:
       - run: twine check --strict dist/*
       - run: python -m pip install dist/*.whl
       - run: speceq batch examples/pairs.csv
+      - name: Report synthetic comparison quality on development families
+        run: python -I benchmarks/quality/evaluate.py --timing >> "$GITHUB_STEP_SUMMARY"
   native:
     uses: ./.github/workflows/wheels.yml
