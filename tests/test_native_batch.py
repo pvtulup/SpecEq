@@ -9,7 +9,8 @@ from dataclasses import asdict, replace
 
 import pytest
 
-from speceq import Check, Result, Spec, _batch, compare_many, core
+from speceq import Check, Result, Spec, _batch, compare_many, core, filter_results
+from speceq._rules.series import _series_filter, _series_patterns
 from speceq.cache import clear_parse_cache, parse_cache_config, parse_cache_stats
 
 pytestmark = pytest.mark.skipif(not _batch.available, reason="requires native 0.6")
@@ -174,3 +175,56 @@ def test_concurrent_long_titles_keep_the_original_text():
     with ThreadPoolExecutor(4) as pool:
         results = list(pool.map(lambda q: list(compare_many(q, titles)), queries * 3))
     assert results == reference * 3
+
+
+def test_series_guards_keep_all_matching_patterns():
+    examples = [
+        "Bambu Lab X1 Carbon",
+        "Bambulab H 2 D",
+        "пмс-123",
+        "Revyline RL 450",
+        "умная колонка cтанция мини 2",
+        "станция яндекс макс",
+        "Яндекс Лайт 2",
+        "PS5",
+        "3 в 1",
+        "RTX 4060",
+        "4060 Ti RTX",
+        "4060 видеокарта",
+        "RX 7600",
+        "Soundcore Liberty 4",
+        "Sport X10 Soundcore",
+        "Galaxy Buds 2",
+        "Tab S9",
+        "Core Ultra 7",
+        "Camon 30",
+        "RAG-123",
+        "Kugo V2",
+        "NR 1510",
+    ]
+    patterns = _series_patterns()
+    select = _series_filter()
+    covered = set()
+    for title in examples:
+        hits = {i for i, (_, _, rx) in enumerate(patterns) if rx.search(title)}
+        assert hits <= set(select(title))
+        covered.update(hits)
+    assert all(prefix or i in covered for i, (_, prefix, _) in enumerate(patterns))
+
+
+def test_cached_titles_after_early_conflicts():
+    titles = ["Galaxy S23 256 GB black", "Galaxy S24 256 GB black"] * 16
+    clear_parse_cache()
+    assert filter_results("Galaxy S23 128 GB", titles) == []
+    for query, options in [
+        ("Galaxy S23 128 GB red", {}),
+        ("Galaxy S23 128 GB", {"ignore": ["storage"]}),
+        ("Galaxy S23 256 GB", {}),
+        ("Galaxy S23 255 GB", {"tolerance": {"storage": 1}}),
+        ("Galaxy S24 256 GB", {}),
+    ]:
+        reference = list(compare_many(query, titles, diagnostics={}, **options))
+        assert list(compare_many(query, titles, **options)) == reference
+        assert filter_results(query, titles, **options) == [
+            t for t, r in zip(titles, reference, strict=True) if not r.has_conflict
+        ]

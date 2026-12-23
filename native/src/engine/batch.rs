@@ -27,15 +27,11 @@ mod phones;
 mod signatures;
 mod units;
 
-struct Evidence {
-    title: Facts,
-    readings: Vec<Spec>,
-}
-
 #[pyclass(frozen)]
 pub struct Title {
     raw: String,
-    data: OnceLock<Option<Evidence>>,
+    readings: OnceLock<Option<Vec<Spec>>>,
+    context: OnceLock<Option<Facts>>,
 }
 #[pymethods]
 impl Title {
@@ -43,7 +39,8 @@ impl Title {
     fn new(raw: String) -> Self {
         Self {
             raw,
-            data: OnceLock::new(),
+            readings: OnceLock::new(),
+            context: OnceLock::new(),
         }
     }
 }
@@ -69,6 +66,7 @@ pub struct Batch {
     codes: Py<Codes>,
     scanner: Py<Quantities>,
     brands: Set,
+    attr_filter: regex::RegexSet,
     attributes: Vec<(String, Regex, Vec<String>)>,
     patterns: HashMap<String, Pattern>,
     series: Vec<(String, Pattern)>,
@@ -98,6 +96,15 @@ impl Batch {
             scanner,
             brands,
             filter,
+            // Dropping boundaries only adds candidates. The original patterns verify each hit.
+            attr_filter: regex::RegexSetBuilder::new(
+                attributes
+                    .iter()
+                    .map(|(_, s, _)| s.replace(r"\b", "").replace(r"\d", "[0-9]")),
+            )
+            .case_insensitive(true)
+            .build()
+            .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))?,
             attributes: attributes
                 .into_iter()
                 .map(|(key, s, values)| Ok((key, compile(&s)?, values)))
@@ -177,20 +184,36 @@ impl Batch {
         item: &'a Title,
         options: Option<&Options>,
     ) -> Option<Outcome<'a>> {
-        let evidence = item.data.get_or_init(|| self.prepare(&item.raw)).as_ref()?;
-        let mut title = &evidence.title;
-        let masked;
-        if let Some(policy) = options {
-            if policy.memory && item.raw.contains('/') && phone(&item.raw) {
-                return None;
-            }
-            if evidence
-                .readings
+        let readings = item
+            .readings
+            .get_or_init(|| {
+                if item.raw.len() > 65536 || !supported_title(&item.raw) {
+                    return None;
+                }
+                self.explicit(&item.raw)
+            })
+            .as_deref()?;
+        let original = item.raw.as_str();
+        if options.is_some_and(|o| o.memory) && original.contains('/') && phone(original) {
+            return None;
+        }
+        let raw = options.map_or(query.raw.as_str(), |o| o.raw.as_str());
+        let (status, checks) =
+            explicit_status::<DETAILS>(expected, readings, raw, original, options)?;
+        if status == "conflict" {
+            return Some((status, None, checks));
+        }
+
+        // Only rule evaluation needs codes, dimensions and model families.
+        // Policy-specific text must never populate the shared title cache.
+        let mut masked = None;
+        if let Some(policy) = options.filter(|o| !o.ignored.is_empty()) {
+            if readings
                 .iter()
                 .any(|r| policy.ignored.contains(&r.0) && !r.0.starts_with("total_"))
             {
-                let mut raw = item.raw.clone();
-                for r in &evidence.readings {
+                let mut raw = original.to_owned();
+                for r in readings {
                     if policy.ignored.contains(&r.0) && !r.0.starts_with("total_") {
                         // Repeated substrings require the reference boundary matcher.
                         if raw.matches(&r.3).count() != 1 {
@@ -201,56 +224,78 @@ impl Batch {
                         raw = raw.replace(&r.3, " ")
                     }
                 }
-                masked = self.parse(raw.trim())?;
-                title = &masked;
+                masked = Some(raw);
             }
         }
-        decide::<DETAILS>(engine, query, expected, evidence, title, &item.raw, options)
+        let temporary;
+        let t = if let Some(text) = masked {
+            temporary = self.parse(text.trim())?;
+            &temporary
+        } else {
+            item.context
+                .get_or_init(|| self.parse_context(original, readings))
+                .as_ref()?
+        };
+        let mut rule = None;
+        if !query.raw.is_empty() && !t.raw.is_empty() {
+            let plan = engine.build(query, t);
+            if !plan.complete {
+                return None;
+            }
+            rule = plan.hit.map(|i| engine.order[i].as_str());
+        }
+        let has = |k: &str| {
+            options.map_or_else(
+                || expected.iter().any(|(s, v)| s == k && !v.is_empty()),
+                |o| o.attributes.contains(k),
+            )
+        };
+        if rule == Some("measure")
+            && (has("mass") || has("volume"))
+            && look!(r"(?<!\w)[+-]\d|\d+[.,]\d{7,}")
+                .is_match(original)
+                .ok()?
+            || rule == Some("dimension") && (has("total_mass") || has("total_volume"))
+        {
+            rule = None
+        }
+        if !has("accessory")
+            && readings.iter().any(|r| r.0 == "accessory")
+            && phone(raw)
+            && phone(original)
+        {
+            rule = Some("accessory")
+        }
+        let status = if rule.is_some() { "conflict" } else { status };
+        Some((
+            status,
+            if DETAILS {
+                rule.map(str::to_owned)
+            } else {
+                None
+            },
+            checks,
+        ))
     }
 
-    fn prepare(&self, raw: &str) -> Option<Evidence> {
-        if !supported_title(raw) || raw.len() > 65536 {
-            return None;
-        }
-        let readings = self.explicit(raw)?;
+    fn parse_context(&self, raw: &str, readings: &[Spec]) -> Option<Facts> {
         let mut context = std::borrow::Cow::Borrowed(raw);
-        for r in &readings {
+        for r in readings {
             if r.4 != "eq" || r.0 == "shoe_size" {
                 context = std::borrow::Cow::Owned(context.replace(&r.3, " "));
             }
         }
-        let title = self.parse(context.trim())?;
-        Some(Evidence { title, readings })
+        self.parse(context.trim())
     }
 }
 
-fn ambiguous(a: &Spec, b: &Spec, x: &str, y: &str) -> bool {
-    let drive = rx!(r"(?i)\b(?:ssd|hdd|flash|microsd|накопитель|флешка)\b");
-    let (small, large) = if num(&a.1) <= num(&b.1) {
-        (a, b)
-    } else {
-        (b, a)
-    };
-    num(&small.1) <= 32.0
-        && num(&large.1) >= 64.0
-        && !small.3.contains('/')
-        && !drive.is_match(x)
-        && !drive.is_match(y)
-}
-
-fn phone(s: &str) -> bool {
-    rx!(r"(?i)\b(?:iphone|айфон|pixel|galaxy|samsung\s+s)\s*\d*").is_match(s)
-}
-fn decide<'a, const DETAILS: bool>(
-    engine: &RuleEngine,
-    q: &Facts,
+fn explicit_status<'a, const DETAILS: bool>(
     expected: &Expected,
-    row: &'a Evidence,
-    t: &Facts,
+    readings: &'a [Spec],
+    raw: &str,
     original: &str,
     options: Option<&Options>,
-) -> Option<Outcome<'a>> {
-    let raw = options.map_or(q.raw.as_str(), |o| o.raw.as_str());
+) -> Option<(&'static str, Vec<Check<'a>>)> {
     let mut checks: Vec<Check> = Vec::with_capacity(if DETAILS { expected.len() } else { 0 });
     let mut conflict = false;
     let mut matched = !expected.is_empty();
@@ -258,7 +303,7 @@ fn decide<'a, const DETAILS: bool>(
         let mut actual = Vec::new();
         let mut first: Option<&Spec> = None;
         let mut uncertain = false;
-        for reading in row.readings.iter().filter(|v| v.0 == *attr) {
+        for reading in readings.iter().filter(|v| v.0 == *attr) {
             let reference = first.get_or_insert(reading);
             uncertain |= reading.4 != "eq" || reading.1 != reference.1;
             if DETAILS {
@@ -286,63 +331,39 @@ fn decide<'a, const DETAILS: bool>(
         if DETAILS {
             checks.push((status, actual));
         } else if conflict {
-            return Some(("conflict", None, checks));
+            return Some(("conflict", checks));
         }
     }
     if DETAILS && checks.iter().all(|(_, v)| v.is_empty()) {
         checks.clear()
     }
-    if conflict {
-        return Some(("conflict", None, checks));
-    }
-    let mut rule = None;
-    if !q.raw.is_empty() && !t.raw.is_empty() {
-        let plan = engine.build(q, t);
-        if !plan.complete {
-            return None;
-        }
-        rule = plan.hit.map(|i| engine.order[i].as_str());
-    }
-    let has = |k: &str| {
-        options.map_or_else(
-            || expected.iter().any(|(s, v)| s == k && !v.is_empty()),
-            |o| o.attributes.contains(k),
-        )
-    };
-    if rule == Some("measure")
-        && (has("mass") || has("volume"))
-        && look!(r"(?<!\w)[+-]\d|\d+[.,]\d{7,}")
-            .is_match(original)
-            .ok()?
-        || rule == Some("dimension") && (has("total_mass") || has("total_volume"))
-    {
-        rule = None
-    }
-    if !has("accessory")
-        && row.readings.iter().any(|r| r.0 == "accessory")
-        && phone(raw)
-        && phone(original)
-    {
-        rule = Some("accessory")
-    }
-    let status = if rule.is_some() {
+    let status = if conflict {
         "conflict"
     } else if matched {
         "match"
     } else {
         "unknown"
     };
-    Some((
-        status,
-        if DETAILS {
-            rule.map(str::to_owned)
-        } else {
-            None
-        },
-        checks,
-    ))
+    Some((status, checks))
 }
 
+fn ambiguous(a: &Spec, b: &Spec, x: &str, y: &str) -> bool {
+    let drive = rx!(r"(?i)\b(?:ssd|hdd|flash|microsd|накопитель|флешка)\b");
+    let (small, large) = if num(&a.1) <= num(&b.1) {
+        (a, b)
+    } else {
+        (b, a)
+    };
+    num(&small.1) <= 32.0
+        && num(&large.1) >= 64.0
+        && !small.3.contains('/')
+        && !drive.is_match(x)
+        && !drive.is_match(y)
+}
+
+fn phone(s: &str) -> bool {
+    rx!(r"(?i)\b(?:iphone|айфон|pixel|galaxy|samsung\s+s)\s*\d*").is_match(s)
+}
 fn head(s: &str, n: usize) -> &str {
     &s[..s.char_indices().nth(n).map_or(s.len(), |x| x.0)]
 }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Speed up cold comparisons with attribute and model prefilters. Defer rule-specific parsing until explicit checks pass or need more evidence.
 - Filter search results with `filter_results()` and group them stably with `rerank()`. Both can return original indices.
 - Skip detailed result construction for supported search comparisons in Rust.
 

@@ -174,7 +174,8 @@ impl Batch {
         {
             return None;
         }
-        for (attr, r, terms) in &self.attributes {
+        for i in self.attr_filter.matches(raw).into_iter() {
+            let (attr, r, terms) = &self.attributes[i];
             for c in r.captures_iter(raw) {
                 let m = c.get(0)?;
                 if attr == "shoe_size" {

@@ -133,7 +133,30 @@ def _series_patterns() -> tuple[tuple[str, str, re.Pattern[str]], ...]:
 
 @lru_cache(maxsize=1)
 def _series_filter() -> Callable[[str], list[int]] | None:
-    return prefilter(prefix or rx.pattern for _, prefix, rx in _series_patterns())
+    # For patterns without a fixed prefix, test a necessary substring first.
+    # These are alternatives, never sufficient evidence of a series match.
+    guards = {
+        "bambu_printer": "bambu",
+        "bambu_h": "bambu",
+        "pms": "пмс|pms",
+        "revyline_rl": "rl",
+        "yandex_station": "танция|яндекс|yandex",
+        "playstation": "play|ps",
+        "cybex_pack": "1",
+        "rtx": "rtx|geforce|видеокарт",
+        "radeon": "rx",
+        "soundcore": "soundcore",
+        "buds": "buds",
+        "samsung_tab": "tab",
+        "matebook_ultra": "ultra",
+        "camon": "camon",
+        "redmond_ag": "ag",
+        "kugoo_v": "kugo",
+        "marantz": "sacd|nr|cd",
+    }
+    return prefilter(
+        prefix or guards.get(name, rx.pattern) for name, prefix, rx in _series_patterns()
+    )
 
 
 def _series_sig_uncached(text: str) -> list[tuple[str, tuple[str, ...]]]:

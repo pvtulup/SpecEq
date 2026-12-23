@@ -745,6 +745,11 @@ available when a compatible platform wheel is missing.
 raw titles outside the GIL, extracting attributes, quantities, ranges,
 dimensions and model variants. They check explicit requirements and
 evaluate up to 39 ordered conflict rules, stopping at the first conflict.
+In the 0.8 development version, prefilters narrow down candidate attribute
+and model patterns. The original patterns verify each hit. When explicit
+specifications already conflict, the comparison skips model and code parsing.
+Later queries can still request those details for the same cached title.
+
 The extension reuses identical frozen checks and results within each block,
 preserving the exact source text. Creating Python objects requires the GIL.
 
