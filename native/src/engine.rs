@@ -8,7 +8,7 @@ macro_rules! rx {
     }};
 }
 mod batch;
-pub use batch::{Batch, Projection, Title};
+pub use batch::{Batch, ProductParser, Projection, Title};
 mod categories;
 mod facts;
 mod identifiers;

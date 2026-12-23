@@ -5,15 +5,18 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import asdict, dataclass, replace
-from typing import TYPE_CHECKING
+from functools import lru_cache
+from typing import TYPE_CHECKING, Any
 
+from . import _batch
 from ._attributes import _DEVICE
 from ._attributes import _PATTERNS as _ATTRIBUTE_PATTERNS
 from ._identifiers import _CODE, identifiers
-from ._native import BLOCK_SIZE, batchable, prefilter
+from ._native import BLOCK_SIZE, _backend, batchable, prefilter
 from ._policy import Policy, Tolerance, build_units
-from ._quantities import UnitTable, phone_memory
+from ._quantities import BUILTIN, UnitTable, phone_memory
 from ._rules.brands import _extract_brands
+from ._rules.codes import _KNOWN_BRANDS
 from ._rules.phones import _phone_galaxy
 from ._spec import Spec
 from .core import Result, _compare_many, _compare_query, _extract
@@ -60,6 +63,7 @@ _INCH = re.compile(r"\b(1[0-9][.,]\d)(?=\s+(?:FHD|HD|UHD|QHD|IPS|OLED)\b)", re.I
 _SERIES = re.compile(
     r"\b(?:TUF Gaming|ROG Strix|ThinkPad|MacBook(?: Air| Pro)?|IdeaPad|Legion)\b", re.I
 )
+_DESKTOP = re.compile(r"\b(?:desktop|компьютер|системный блок|gaming pc)\b", re.I)
 _COMPONENT_BRANDS = {"AMD", "Intel", "NVIDIA"}
 _BRAND = re.compile(r"\b(?:" + "|".join(re.escape(s) for s in _BRANDS) + r")\b", re.I)
 _ACCESSORY = _ATTRIBUTE_PATTERNS["accessory"]
@@ -312,7 +316,7 @@ def _parse(text: str, parser: Parser, normalized: str | None = None) -> Product:
         category = "accessory"
     elif "laptop" in categories or series:
         category = "laptop"
-    elif re.search(r"\b(?:desktop|компьютер|системный блок|gaming pc)\b", title, re.I):
+    elif _DESKTOP.search(title):
         category = "desktop"
     elif devices:
         category = "phone"
@@ -395,6 +399,46 @@ class _Aliases:
         return {self.names[m[0]] for m in self.pattern.finditer(" ".join(text.casefold().split()))}
 
 
+@lru_cache(maxsize=1)
+def _product_parser() -> Any:
+    cls = getattr(_backend, "ProductParser", None)
+    if cls is None:
+        return None
+    patterns = {
+        "brand": _BRAND,
+        "label": _LABEL,
+        "series": _SERIES,
+        "accessory": _ACCESSORY,
+        "for": _FOR,
+        "android": _ANDROID,
+        "cpu": _CPU,
+        "gpu": _GPU,
+        "memory_type": _DDR,
+        "resolution": _SCREEN,
+    }
+    sources = {key: rx.pattern for key, rx in patterns.items()}
+    sources.update(
+        token=rf"\b{_CODE}\b",
+        non_sku=rf"^{_NON_SKU.pattern}$",
+        desktop=_DESKTOP.pattern,
+    )
+    return cls(
+        _batch.compiler(),
+        (Spec, Product),
+        (_BRANDS, {k: _BRANDS.get(k, k.title()) for k in _KNOWN_BRANDS}),
+        list(_CATEGORIES.items()),
+        sources,
+        {
+            "extra": _EXTRA.pattern,
+            "included": _INCLUDED.pattern,
+            "next_extra": "^" + _NEXT_EXTRA.pattern,
+            "ssd": _SSD_MODEL.pattern,
+            "multi": _MULTI_TARGET.pattern,
+            "inch": _INCH.pattern,
+        },
+    )
+
+
 class Parser:
     """Reusable parser with local vocabularies and numeric unit conversions."""
 
@@ -408,9 +452,19 @@ class Parser:
         self._brands = _Aliases(brands)
         self._categories = _Aliases(categories)
         self._table = build_units(attributes)
+        self._builtin = (
+            self._table is BUILTIN and not self._brands.names and not self._categories.names
+        )
 
     def parse(self, text: str) -> Product:
         """Parse one title with the configured vocabularies."""
+        if self._builtin and type(text) is str and (native := _product_parser()) is not None:
+            title = normalize(text)
+            try:
+                product: Product | None = native.parse(text, title)
+            except UnicodeEncodeError:
+                product = None
+            return product if product is not None else _parse(text, self, title)
         return _parse(text, self)
 
     def compare(
@@ -463,6 +517,7 @@ class Parser:
 
     def _parse_blocks(self, titles: list[str] | tuple[str, ...]) -> Iterator[Product]:
         assert _normalize_batch is not None
+        native = _product_parser() if self._builtin else None
         for start in range(0, len(titles), BLOCK_SIZE):
             block = titles[start : start + BLOCK_SIZE]
             if all(type(t) is str for t in block):
@@ -472,10 +527,13 @@ class Parser:
                 except UnicodeEncodeError:
                     pass
                 else:
-                    for raw, clean, value in zip(block, cleaned, normalized, strict=True):
-                        yield _parse(
-                            raw, self, value if value is not None else _normalize_python(clean)
-                        )
+                    rows = [
+                        (raw, value if value is not None else _normalize_python(clean))
+                        for raw, clean, value in zip(block, cleaned, normalized, strict=True)
+                    ]
+                    products = native.batch(rows) if native is not None else [None] * len(rows)
+                    for (raw, title), product in zip(rows, products, strict=True):
+                        yield product if product is not None else _parse(raw, self, title)
                     continue
             yield from map(self.parse, block)
 

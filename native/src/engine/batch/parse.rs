@@ -111,7 +111,7 @@ fn dimensions(batch: &Batch, p: &mut Parsed) -> Option<()> {
             .iter()
             .enumerate()
         {
-            for m in batch.patterns[*key].captures_iter(s) {
+            for m in batch.patterns[*key].get()?.captures_iter(s) {
                 let c = m.ok()?;
                 let value = |j| c.get(j).map_or("", |m| m.as_str());
                 let mut vals = vec![num(value(1)), num(value(if i == 2 { 3 } else { 2 }))];
@@ -150,7 +150,7 @@ fn dimensions(batch: &Batch, p: &mut Parsed) -> Option<()> {
     }
     if rx!(r"\d{3}[/ ]").is_match(s) {
         for key in ["tire0", "tire1", "tire2", "tire3", "tire4"] {
-            for m in batch.patterns[key].captures_iter(s) {
+            for m in batch.patterns[key].get()?.captures_iter(s) {
                 let c = m.ok()?;
                 let (a, b) = (c[1].parse().ok()?, c[2].parse().ok()?);
                 if c.len() == 3 {
@@ -205,7 +205,7 @@ impl Batch {
         {
             let mut masked = s.to_owned();
             let mut spans = Vec::new();
-            for cap in self.patterns["signed"].captures_iter(s) {
+            for cap in self.patterns["signed"].get()?.captures_iter(s) {
                 let c = cap.ok()?;
                 let x = num(&c[0].replace(' ', ""));
                 if x.abs() <= 40. {
@@ -276,10 +276,10 @@ impl Batch {
 
 fn extra(batch: &Batch, s: &str, f: &mut Features) -> Option<()> {
     if s.contains("сло") {
-        for m in batch.patterns["layers"].captures_iter(s) {
+        for m in batch.patterns["layers"].get()?.captures_iter(s) {
             f.layers.push(m.ok()?[1].parse().ok()?)
         }
-        for m in batch.patterns["layer_words"].captures_iter(s) {
+        for m in batch.patterns["layer_words"].get()?.captures_iter(s) {
             f.layers.push(match &m.ok()?[1] {
                 "одно" => 1,
                 "двух" | "дву" => 2,
@@ -299,7 +299,7 @@ fn extra(batch: &Batch, s: &str, f: &mut Features) -> Option<()> {
         }
     }
     if s.contains(':') {
-        for m in batch.patterns["ratio"].captures_iter(s) {
+        for m in batch.patterns["ratio"].get()?.captures_iter(s) {
             let c = m.ok()?;
             f.ratios.push((c[1].into(), c[2].into()))
         }
@@ -372,14 +372,14 @@ fn extra(batch: &Batch, s: &str, f: &mut Features) -> Option<()> {
 
 impl Batch {
     fn sizes(&self, s: &str, f: &mut Features) -> Option<()> {
-        let wear = self.patterns["wear"].is_match(s).ok()?;
+        let wear = self.patterns["wear"].get()?.is_match(s).ok()?;
         if !wear && !s.contains(['р', '-', '/']) {
             return Some(());
         }
-        let child = self.patterns["child"].is_match(s).ok()?;
+        let child = self.patterns["child"].get()?.is_match(s).ok()?;
         let plausible = |v: &f64| (15.0..=72.).contains(v) || child && (56.0..=188.).contains(v);
         for key in ["marked", "trailing"] {
-            for cap in self.patterns[key].captures_iter(s) {
+            for cap in self.patterns[key].get()?.captures_iter(s) {
                 let c = cap.ok()?;
                 if c[1].chars().any(|v| v.is_ascii_alphabetic()) {
                     f.wear.1.push(c[1].to_owned())
@@ -388,7 +388,7 @@ impl Batch {
                 }
             }
         }
-        for cap in self.patterns["between"].captures_iter(s) {
+        for cap in self.patterns["between"].get()?.captures_iter(s) {
             let c = cap.ok()?;
             let span = c.get(0)?;
             let (mut a, b) = (num(&c[1]), num(&c[2]));
@@ -412,7 +412,7 @@ impl Batch {
             }
         }
         if wear {
-            if let Some(c) = self.patterns["terminal"].captures(s).ok()? {
+            if let Some(c) = self.patterns["terminal"].get()?.captures(s).ok()? {
                 let x = num(&c[1]);
                 if plausible(&x) {
                     f.wear.0.push(x)

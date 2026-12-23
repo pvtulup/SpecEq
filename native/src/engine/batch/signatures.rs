@@ -90,6 +90,7 @@ impl Batch {
         let mut out = Vec::new();
         for i in self.filter.get().matches(s) {
             let (name, r) = self.series.get(i)?;
+            let r = r.get()?;
             let mut key = name.as_str();
             for m in r.captures_iter(s) {
                 let c = m.ok()?;

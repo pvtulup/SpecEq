@@ -754,8 +754,17 @@ The extension reuses identical frozen checks and results within each block,
 preserving the exact source text. Creating Python objects requires the GIL.
 
 Plain lists and tuples of at least 32 items are processed in blocks of up
-to 256, in input order. `parse_many()` parallelizes normalization. Iterators
-remain lazy. Custom units and diagnostics use the sequential comparison path.
+to 256, in input order. Iterators remain lazy. Custom units and diagnostics
+use the sequential comparison path.
+
+In the 0.8 development version, `parse()` and `parse_many()` use Rust for
+built-in product metadata, SKU detection and specification extraction.
+`parse_many()` parallelizes both normalization and product parsing. The first
+call has a one-time cost to compile patterns. Python handles Unicode cleanup,
+custom vocabularies and units, and unsupported rows. Both paths return the
+same `Product` and `Spec` types. Run `python benchmarks/throughput.py` to
+compare the first pass with repeated runs on the same inputs.
+
 Some inputs, including ambiguous phone models and unsupported Unicode
 characters, use the Python comparator for individual rows.
 

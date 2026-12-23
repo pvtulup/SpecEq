@@ -49,6 +49,7 @@ def test_native_results_equal_python(monkeypatch):
 
     assert _attributes._candidates and parsing._category_filter and series._series_filter()
     accelerated = snapshot()
+    monkeypatch.setattr(parsing, "_product_parser", lambda: None)
     monkeypatch.setattr(_attributes, "_candidates", None)
     monkeypatch.setattr(parsing, "_category_filter", None)
     monkeypatch.setattr(series, "_series_filter", lambda: None)
@@ -322,3 +323,54 @@ def test_native_batch_reuses_titles_across_queries_and_masks():
         assert [first_conflict_rule(t, query, products=True) for t in titles] == [
             first_conflict_rule(t, query, {}, products=True) for t in titles
         ]
+
+
+@pytest.mark.parametrize("size", [1, 31, 32, 255, 256, 257, 513])
+def test_native_product_projection_matches_reference(size, monkeypatch):
+    if parsing._product_parser() is None:
+        pytest.skip("native product parser unavailable")
+    examples = [
+        "ASUS TUF Gaming 15.6 FHD Ryzen 7 7735HS 16GB DDR5 SSD 1TB RTX 4060 8GB",
+        "Apple iPhone 15/256 GB Black",
+        "Galaxy S23 FE 8/128",
+        "Case for Samsung Galaxy S23 Ultra SKU: ab-123",
+        "Samsung SSD 970 EVO 1TB MZ-V7E1T0BW",
+        "SSD SN850X 2TB SN770",
+        "iPhone 15 + case + cable",
+        "Чехол для iPhone 15 EU 42",
+        "Монитор 27 дюймов 3840x2160",
+        "Кофе без кофеина 4 x 250 г",
+        "от 128 GB до 512 GB",
+        "RTX 4060 8GB 8GB DDR5",
+        "Redmi Note 13 Pro 12/512",
+        "Intel Core i7-12700K",
+        "не красный",
+        "ABC-1234 ABC-5678",
+        "",
+    ]
+    titles = [examples[i % len(examples)] for i in range(size)]
+    expected = [parsing._parse(t, parsing._default) for t in titles]
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("supported title fell back to Python parsing")
+
+    monkeypatch.setattr(parsing, "_parse", unexpected)
+    assert list(parsing.parse_many(titles)) == expected
+    assert list(map(parse, titles)) == expected
+
+
+def test_product_fallbacks_and_custom_settings(monkeypatch):
+    titles = ["iPhone 15 + case SKU: A123", "Кофе 250 г", "SSD １ TB", "10 mW", "📱"] * 8
+    reference = [parsing._parse(t, parsing._default) for t in titles]
+    assert list(parsing.parse_many(titles)) == reference
+    custom = parsing.Parser(
+        brands={"Example": ["ACME"]},
+        categories={"pump": ["compressor"]},
+        attributes={"pressure": {"unit": "bar", "units": {"MPa": 10}}},
+    )
+    items = list(custom.parse_many(["ACME compressor 0.8 MPa"] * 33))
+    assert all(
+        (p.brand, p.category, p.get("pressure")) == ("Example", "pump", "8 bar") for p in items
+    )
+    monkeypatch.setattr(parsing, "_product_parser", lambda: None)
+    assert list(parsing.parse_many(titles)) == reference

@@ -21,6 +21,8 @@ macro_rules! look {
 }
 mod explicit;
 mod parse;
+mod product;
+pub use product::ProductParser;
 mod results;
 pub use results::Projection;
 mod phones;
@@ -68,15 +70,38 @@ pub struct Batch {
     brands: Set,
     attr_filter: regex::RegexSet,
     attributes: Vec<(String, Regex, Vec<String>)>,
-    patterns: HashMap<String, Pattern>,
-    series: Vec<(String, Pattern)>,
+    patterns: HashMap<String, LazyPattern>,
+    series: Vec<(String, LazyPattern)>,
     filter: Py<PatternSet>,
 }
-fn pattern(s: &str) -> PyResult<Pattern> {
-    fancy_regex::RegexBuilder::new(&format!("(?i){}", s.replace(r"\d", "[0-9]")))
-        .seek(true)
-        .build()
-        .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))
+// A single product rarely needs the comparison grammar. Compile each shared
+// pattern once on first use, including when several Rayon workers need it.
+struct LazyPattern {
+    source: String,
+    compiled: OnceLock<Option<Pattern>>,
+}
+
+impl LazyPattern {
+    fn new(source: String) -> Self {
+        Self {
+            source,
+            compiled: OnceLock::new(),
+        }
+    }
+
+    fn get(&self) -> Option<&Pattern> {
+        self.compiled
+            .get_or_init(|| {
+                fancy_regex::RegexBuilder::new(&format!(
+                    "(?i){}",
+                    self.source.replace(r"\d", "[0-9]")
+                ))
+                .seek(true)
+                .build()
+                .ok()
+            })
+            .as_ref()
+    }
 }
 
 #[pymethods]
@@ -111,12 +136,12 @@ impl Batch {
                 .collect::<PyResult<_>>()?,
             patterns: patterns
                 .into_iter()
-                .map(|(k, s)| Ok((k, pattern(&s)?)))
-                .collect::<PyResult<_>>()?,
+                .map(|(k, s)| (k, LazyPattern::new(s)))
+                .collect(),
             series: series
                 .into_iter()
-                .map(|(k, s)| Ok((k, pattern(&s)?)))
-                .collect::<PyResult<_>>()?,
+                .map(|(k, s)| (k, LazyPattern::new(s)))
+                .collect(),
         })
     }
     fn compare(

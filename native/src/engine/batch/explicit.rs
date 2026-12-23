@@ -8,7 +8,7 @@ impl Batch {
 
     fn compound(&self, raw: &str, specs: &mut Vec<Spec>) -> Option<Vec<Reading>> {
         let mut rest = raw.to_owned();
-        for cap in self.patterns["constraint"].captures_iter(raw) {
+        for cap in self.patterns["constraint"].get()?.captures_iter(raw) {
             let c = cap.ok()?;
             let span = c.get(0)?;
             let unit = c.name("unit")?.as_str();
@@ -57,7 +57,7 @@ impl Batch {
         let mut out = Vec::new();
         for key in ["tire", "oil", "size", "memory", "amount", "count"] {
             let mut ranges = Vec::new();
-            for capture in self.patterns[key].captures_iter(rest.as_str()) {
+            for capture in self.patterns[key].get()?.captures_iter(rest.as_str()) {
                 let c = capture.ok()?;
                 let m = c.get(0)?;
                 ranges.push(m.start()..m.end());
@@ -188,7 +188,7 @@ impl Batch {
                     ));
                     continue;
                 }
-                if attr == "accessory" && !self.patterns["device"].is_match(raw).ok()? {
+                if attr == "accessory" && !self.patterns["device"].get()?.is_match(raw).ok()? {
                     continue;
                 }
                 let value = terms.get(c.iter().skip(1).position(|v| v.is_some())?)?;
@@ -219,7 +219,7 @@ impl Batch {
             }
         }
         if out.iter().any(|r| r.0 == "accessory") {
-            for cap in self.patterns["device"].captures_iter(raw) {
+            for cap in self.patterns["device"].get()?.captures_iter(raw) {
                 let c = cap.ok()?;
                 let mut name = c[1].to_lowercase().replace("айфон", "iphone");
                 if name.ends_with('s') {

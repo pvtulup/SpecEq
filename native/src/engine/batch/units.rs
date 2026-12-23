@@ -105,7 +105,7 @@ impl Batch {
         };
         if s.contains(['/', '+']) {
             for key in ["unit_pair", "explicit_pair", "pair"] {
-                for cap in self.patterns[key].captures_iter(s) {
+                for cap in self.patterns[key].get()?.captures_iter(s) {
                     let c = cap.ok()?;
                     let j = if key == "unit_pair" { 3 } else { 2 };
                     pair(
@@ -126,7 +126,7 @@ impl Batch {
             }
         }
         if s.contains([',', ';']) {
-            for cap in self.patterns["comma_pair"].captures_iter(s) {
+            for cap in self.patterns["comma_pair"].get()?.captures_iter(s) {
                 let c = cap.ok()?;
                 pair(num(&c[1]), num(&c[2]), false)
             }
@@ -172,7 +172,7 @@ impl Batch {
             if !enabled {
                 continue;
             }
-            for cap in self.patterns[key].captures_iter(s) {
+            for cap in self.patterns[key].get()?.captures_iter(s) {
                 let c = cap.ok()?;
                 if rx!(
                     r"\b(?:iphone|galaxy|redmi|realme|oneplus|honor|poco|pad|ipad|matepad|a|s) *$"
@@ -212,7 +212,7 @@ impl Batch {
                 "huawei",
             ],
         ) {
-            for cap in self.patterns["phone_storage"].captures_iter(s) {
+            for cap in self.patterns["phone_storage"].get()?.captures_iter(s) {
                 let c = cap.ok()?;
                 let span = c.get(0)?;
                 if any(
@@ -243,7 +243,7 @@ impl Batch {
             self.pairs(p, &mut m)?
         }
         if s.contains('-') {
-            for cap in self.patterns["range"].captures_iter(s) {
+            for cap in self.patterns["range"].get()?.captures_iter(s) {
                 let c = cap.ok()?;
                 let (kind, factor) = match &c[3] {
                     "л" | "l" => ("volume", 1000.),
@@ -282,7 +282,7 @@ impl Batch {
                 }
             }
         }
-        for capture in self.patterns["unit"].captures_iter(s) {
+        for capture in self.patterns["unit"].get()?.captures_iter(s) {
             let c = capture.ok()?;
             let span = c.get(0)?;
             let (a, b) = (span.start(), span.end());
@@ -389,7 +389,7 @@ impl Batch {
             ],
         ) {
             for k in ["ram", "storage", "vram"] {
-                for cap in self.patterns[k].captures_iter(s) {
+                for cap in self.patterns[k].get()?.captures_iter(s) {
                     let c = cap.ok()?;
                     if k == "vram"
                         && rx!(r"^ *(?:ssd|hdd)\b").is_match(head(&s[c.get(0)?.end()..], 8))
