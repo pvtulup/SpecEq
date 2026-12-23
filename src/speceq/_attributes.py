@@ -9,10 +9,10 @@ from ._spec import Spec, Status
 _TERMS = {
     "condition": {
         "open_box": r"open[- ]box|вскрытая упаковка|открытая упаковка|вскрыт(?:ый|ая|ое|ые)",
-        "like_new": r"like[- ]new|как нов(?:ый|ая|ое|ые)",
+        "like_new": r"like[- ]new|как нов(?:ый|ая|ое|ые)|wie\s+neu|como\s+nuev[oa]s?|jak\s+now[aye]",
         "refurbished": r"refurbished|renewed|восстановленн\w*|generalüberholt|reacondicionad[oa]|odnowion[ayеe]",
         "used": r"used|pre-owned|б/у|бу|подержанн\w*|gebraucht|usad[oa]|używan[aye]",
-        "new": r"new|brand new|нов(?:ый|ая|ое|ые)|neu|nuev[oa]|now[aye]",
+        "new": r"new|brand new|нов(?:ый|ая|ое|ые)|neu|nuev[oa]s?|now[aye]",
     },
     "grade": {"A": r"grade[- ]a", "B": r"grade[- ]b", "C": r"grade[- ]c"},
     "color": {
@@ -25,8 +25,8 @@ _TERMS = {
         "gray": r"gr[ae]y|сер(?:ый|ая|ое|ые)|grau|gris|szar[aye]",
     },
     "material": {
-        "synthetic leather": r"(?:faux|artificial|synthetic|vegan) leather|pu leather|эко[- ]?кожа|искусственная кожа|kunstleder|cuero sintético|skóra ekologiczna",
-        "genuine leather": r"(?:genuine|real) leather|натуральная кожа|echtleder|cuero natural|skóra naturalna",
+        "synthetic leather": r"(?:faux|artificial|synthetic|vegan) leather|pu leather|эко[- ]?кожа|искусственная кожа|kunstleder|cuero sint[eé]tico|skóra (?:ekologiczna|syntetyczna)",
+        "genuine leather": r"(?:genuine|real) leather|натуральная кожа|echtleder|cuero (?:natural|aut[eé]ntico)|skóra naturalna",
         "cotton": r"cotton|хлопок|baumwolle|algodón|bawełna",
         "polyester": r"polyester|полиэстер|poliéster|poliester",
     },

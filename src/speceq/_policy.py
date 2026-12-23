@@ -4,7 +4,7 @@ from collections.abc import Iterable, Mapping
 from decimal import Decimal
 
 from ._attributes import _TERMS
-from ._quantities import _UNITS, BUILTIN, UnitTable
+from ._quantities import _COUNT_UNITS, _UNITS, BUILTIN, UnitTable
 from .normalization import _LONG_UNITS
 
 Tolerance = Mapping[str, int | float | Decimal]
@@ -39,9 +39,7 @@ _RESERVED = (
         "specs",
     }
 )
-_RESERVED_UNITS = (
-    set(BUILTIN.lookup) | set(_LONG_UNITS) | {"pcs", "шт", "штук", "штуки", "штука", "pieces"}
-)
+_RESERVED_UNITS = set(BUILTIN.lookup) | set(_LONG_UNITS) | set(_COUNT_UNITS)
 
 
 def build_units(attributes: Mapping[str, Mapping[str, object]] | None) -> UnitTable:

@@ -118,6 +118,8 @@ def test_no_global_changes():
         {"pressure": {"unit": "bar", "units": {"MPa": 10}}, "other": {"unit": "MPa"}},
         {"pressure": {"unit": "bar", "units": {"kg": 1}}},
         {"pressure": {"unit": "GB"}},
+        {"pressure": {"unit": "Stück"}},
+        {"pressure": {"unit": "bar", "units": {"UDS": 2}}},
         {"pressure": {"unit": "bar"}, "second": {"unit": "bar"}},
     ],
 )

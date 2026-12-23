@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Distinguish like-new from new in German, Spanish and Polish. Expand Spanish and Polish leather terms.
+- Recognize German, Spanish and Polish piece counts on their own and after pack multipliers.
+  These built-in count units are now reserved in custom parser configurations.
+
 ## 0.9.0
 
 - Normalize dimensions, multipacks, numeric slashes and the Russian abbreviation for black in Rust.

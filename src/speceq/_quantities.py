@@ -10,6 +10,10 @@ from ._spec import Spec
 _NUM = r"\d{1,9}(?:[.,]\d{1,6})?"
 _X = r"\s*[xх×*]\s*"
 _START = r"(?<![\w.,+-])"
+_COUNT_UNITS = (
+    "шт штука штуки штук pcs pieces stück stücke ud uds unidad unidades szt sztuka sztuki sztuk"
+).split()
+_COUNT_UNIT = "(?:" + "|".join(_COUNT_UNITS) + ")"
 _UNITS = {
     'inches inch zoll pulgadas cali дюймов дюйма дюйм in. ′′ ″ "': ("diagonal", "in", 1),
     "kg кг": ("mass", "g", 1000),
@@ -43,7 +47,7 @@ class UnitTable:
         )
         self.amount = re.compile(
             rf"{_START}(?:(?P<count>\d{{1,5}}){_X})?(?P<num>{_NUM})\s*"
-            rf"(?P<unit>{self.units})(?:{_X}(?P<after>\d{{1,5}})(?:\s*(?:шт|pcs))?)?(?!\w)",
+            rf"(?P<unit>{self.units})(?:{_X}(?P<after>\d{{1,5}})(?:\s*{_COUNT_UNIT})?)?(?!\w)",
             re.I,
         )
 
@@ -59,7 +63,7 @@ _SIZE = re.compile(
 _TIRE = re.compile(rf"{_START}(\d{{3}})\s*/\s*(\d{{2}})\s*[rр](\d{{2}})(?!\d)", re.I)
 _OIL = re.compile(rf"{_START}(0|5|10|15|20|25)\s*w\s*[-–‑]?\s*(16|20|30|40|50|60)(?!\w)", re.I)
 _RAM = r"(?:ram|озу)"
-_COUNT = re.compile(rf"{_START}(\d{{1,5}})\s*(?:шт(?:ук[аи]?)?|pcs|pieces)(?!\w)", re.I)
+_COUNT = re.compile(rf"{_START}(\d{{1,5}})\s*{_COUNT_UNIT}(?!\w)", re.I)
 
 
 class _Scanner(Protocol):
@@ -76,7 +80,7 @@ def _make_scanner() -> _Scanner | None:
     complex_form = (
         rf"(?:{prefix})\s*[0-9]"
         rf"|[0-9]\s*(?:(?:{BUILTIN.units})\s*)?(?:{_RANGE}|{_ANY}|до|do|[xх×*/])\s*[0-9]"
-        rf"|[0-9]\s*(?:w\s*[-–‑]?\s*[0-9]|шт|pcs|pieces)|{_RAM}"
+        rf"|[0-9]\s*(?:w\s*[-–‑]?\s*[0-9]|{_COUNT_UNIT})|{_RAM}"
     )
     number = _NUM.replace(r"\d", "[0-9]")
     amount = rf"(?P<num>{number})\s*(?P<unit>{BUILTIN.units})"

@@ -85,6 +85,45 @@ the same development decisions and error reports. Of 213 errors:
   they can describe RAM. Review these examples before changing that policy.
 - **Two incomplete titles accepted as matches**, both in apparel.
 
-Review condition phrases and material recognition first to reduce confident
-false matches. Then investigate computer false conflicts and pack counts.
-Perfect scores on some template groups do not imply complete coverage.
+## 0.10 development update
+
+The same 4,000 development pairs guided the changes to condition phrases,
+materials and piece counts. No holdout examples were scored. No additional
+errors appeared on this split. Perfect scores on some template groups do
+not imply complete coverage.
+
+| Metric | 0.9.0 | Updated rules |
+| --- | ---: | ---: |
+| Correct decisions | 3,787 | 3,929 |
+| Macro F1 | 94.38% | 98.02% |
+| Conflict precision | 96.54% | 97.76% |
+| Conflict recall | 92.50% | 98.00% |
+| Predicted unknown | 888 | 821 |
+| Conflicts accepted as matches | 53 | 0 |
+| Condition conflicts detected | 191/240 | 240/240 |
+| Material conflicts detected | 65/80 | 80/80 |
+| Count conflicts detected | 56/80 | 80/80 |
+
+Of the 71 remaining errors, 33 concern computers, 32 mobile capacities
+and six displays. The computer cases account for 30 of 36 false conflicts.
+
+### Timing check
+
+Windows x64, CPython 3.13.5, four workers, same native extension and two
+processes alternating scans. Each cell shows the two session medians in
+milliseconds, reversing process startup order in the second session.
+The first four methods use the 1,000-title performance catalog and 150
+cold scans per session. Development scoring uses 20 scans per session,
+including check formatting. Four warmups precede each measurement.
+
+| Method | Before | Updated rules |
+| --- | ---: | ---: |
+| parse_many | 6.47 / 6.36 | 6.37 / 6.32 |
+| compare_many | 6.23 / 5.27 | 6.29 / 5.26 |
+| filter_results | 6.45 / 5.10 | 5.74 / 5.07 |
+| rerank | 5.84 / 5.04 | 6.07 / 5.02 |
+| Development scoring | 315.64 / 321.67 | 307.53 / 307.85 |
+
+Search timings varied between sessions. The first rerank run took about
+4% longer, while the second was nearly unchanged. These measurements do
+not establish a general speedup or a consistent slowdown.

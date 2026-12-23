@@ -73,7 +73,8 @@ assert compare("coffee 1 kg", "coffee").is_unknown
 
 The [synthetic benchmark](benchmarks/quality/README.md) contains 5,000 pairs
 in five languages across ten categories. On the 4,000 development pairs,
-SpecEq 0.9.0 detected 1,480 of 1,600 conflicts (92.5% recall, 96.54% precision).
+the development version detects 1,568 of 1,600 conflicts (98% recall,
+97.76% precision), up from 1,480 in 0.9.0. These examples guided rule changes.
 The remaining 1,000 pairs cover separate product families reserved for final evaluation.
 These template-based labels still need independent review.
 
@@ -849,12 +850,12 @@ for JSON serialization.
 | --- | --- | --- |
 | Storage and RAM | 8/256 GB, 16 GB RAM, ОЗУ 8 ГБ, 1 ТБ | unlabelled GB means storage, 1 TB = 1000 GB |
 | Mass and volume | 250 g, 0,25 кг, 750 мл, 1.5 L | grams and milliliters |
-| Packs | 6x500ml, 500 мл × 6, 12 pcs, 12 шт | explicit multipliers preserve unit size, count and total |
+| Packs | 6x500ml, 500 мл × 6, 12 pcs, 12 шт, 12 Stück, 12 uds, 12 szt | explicit multipliers preserve unit size, count and total |
 | Dimensions | 20×30 см, 200x300x10 mm | ordered axes, one trailing unit, millimeters |
 | Tires and oil | 205/55R16, 5W-30 | compare the whole designation |
 | Power, frequency, battery | 2 кВт, 120 Hz, 5000 mAh | W, Hz, mAh |
 | Diagonal | до 15 дюймов, 17.3", 24 Zoll | inches |
-| Attributes | refurbished, navy blue, натуральная кожа | selected condition, color and material labels |
+| Attributes | refurbished, wie neu, como nuevo, jak nowy, navy blue, cuero auténtico, skóra syntetyczna | selected condition, color and material labels |
 | Ingredients | decaf, без сахара, sin cafeína | explicit presence or absence |
 | Accessories | iPhone 15 case, защитное стекло Pixel 8 | type and target model |
 | Footwear | Nike men's shoes EU 42, Nike US 8.5 | limited adult Nike size tables |

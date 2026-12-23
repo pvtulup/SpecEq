@@ -77,6 +77,23 @@ from speceq import compare, compare_many, extract
         ("Kunstleder", "skóra naturalna", "conflict"),
         ("genuine leather", "искусственная кожа", "conflict"),
         ("хлопок", "cotton", "match"),
+        ("wie neu", "neu", "conflict"),
+        ("как новый", "JAK NOWY", "match"),
+        ("como nueva", "wie neu", "match"),
+        ("como nuevos", "nuevos", "conflict"),
+        ("nicht wie neu", "like new", "conflict"),
+        ("jak nowe", "nowe", "conflict"),
+        ("wie neu", "Kopfhörer", "unknown"),
+        ("cuero auténtico blanco", "cuero sintético blanco", "conflict"),
+        ("skóra syntetyczna", "Kunstleder", "match"),
+        ("cuero autentico", "натуральная кожа", "match"),
+        ("4 Stück", "8x1000ml", "conflict"),
+        ("6 uds.", "500 ml x 6szt.", "match"),
+        ("6 sztuk", "6 unidades", "match"),
+        ("1 sztuka", "1 ud.", "match"),
+        ("2 Stücke", "2 sztuki", "match"),
+        ("2 pcs", "2 Stückpreis", "unknown"),
+        ("2 pcs", "2 sztandar", "unknown"),
         ("used", "б/у", "match"),
         ("new", "не новый", "unknown"),
         ("не восстановленный", "refurbished", "conflict"),
@@ -116,6 +133,13 @@ def test_requirements(query, title, status):
     for check in result.checks:
         assert all(spec.source in query for spec in check.expected)
         assert all(spec.source in title for spec in check.actual)
+
+
+@pytest.mark.parametrize("title", ["500 ml x 6szt.", "6 Stück, 500 ml", "500 ml, 6 unidades"])
+def test_localized_pack_total(title):
+    specs = extract(title)
+    assert [(s.value, s.unit) for s in specs if s.attribute == "count"] == [("6", "pcs")]
+    assert [(s.value, s.unit) for s in specs if s.attribute == "total_volume"] == [("3000", "ml")]
 
 
 def test_constraint_evidence():
