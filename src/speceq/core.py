@@ -383,12 +383,7 @@ def _compare_many(
         for title in titles:
             yield evaluate(title)
         return
-    if _batch.available and not any(
-        s.attribute == "shoe_size"
-        or (s.attribute == "power" and s.source.endswith(("mW", "MW", "мВт", "МВт")))
-        for group in parsed.values()
-        for s in group
-    ):
+    if _supports_native_query(parsed):
         yield from _native_many(query, parsed, titles, policy)
         return
     normalized = query.strip() if available else _norm_text(query)
@@ -421,10 +416,18 @@ def _compare_many(
             yield evaluate(title)
 
 
-def _native_many(
-    query: str, parsed: dict[str, list[Spec]], titles: list[str] | tuple[str, ...], policy: Policy
-) -> Iterator[Result]:
-    """Only materialize public evidence after the worker finishes a row."""
+def _supports_native_query(parsed: dict[str, list[Spec]]) -> bool:
+    return _batch.available and not any(
+        s.attribute == "shoe_size"
+        or (s.attribute == "power" and s.source.endswith(("mW", "MW", "мВт", "МВт")))
+        for group in parsed.values()
+        for s in group
+    )
+
+
+def _native_inputs(
+    query: str, parsed: dict[str, list[Spec]], policy: Policy
+) -> tuple[object | None, list[tuple[str, tuple[Spec, ...]]], _batch.Options]:
     fields = [
         (attr, tuple(group))
         for attr, group in parsed.items()
@@ -440,12 +443,20 @@ def _native_many(
         query, set(policy.ignore), set(policy.tolerance), set(parsed), policy.memory
     )
     fields.extend((attr, ()) for attr in sorted(policy.required - parsed.keys()))
-    applied: tuple[_Rule, ...] = tuple(("required", k, None) for k in sorted(policy.required))
-    applied += tuple(("ignored", k, None) for k in parsed if k in policy.ignore)
     try:
         q = facts(_parse_query_cached(_context(query, parsed, policy, policy.ignore)))
     except (ValueError, OverflowError):
         q = None
+    return q, fields, options
+
+
+def _native_many(
+    query: str, parsed: dict[str, list[Spec]], titles: list[str] | tuple[str, ...], policy: Policy
+) -> Iterator[Result]:
+    """Only materialize public evidence after the worker finishes a row."""
+    q, fields, options = _native_inputs(query, parsed, policy)
+    applied: tuple[_Rule, ...] = tuple(("required", k, None) for k in sorted(policy.required))
+    applied += tuple(("ignored", k, None) for k in parsed if k in policy.ignore)
     compiler = _batch.compiler()
 
     projection = None

@@ -14,6 +14,7 @@ from .datasets import (
 from .normalization import normalize
 from .parsing import Parser, Product, parse, parse_many
 from .products import ProductResult, Relation, compare_products
+from .search import filter_results, rerank
 
 __all__ = [
     "AuditIssue",
@@ -32,9 +33,11 @@ __all__ = [
     "compare_many",
     "compare_products",
     "extract",
+    "filter_results",
     "generate_negatives",
     "mine_negatives",
     "normalize",
     "parse",
     "parse_many",
+    "rerank",
 ]

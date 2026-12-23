@@ -124,6 +124,35 @@ impl Batch {
         let rows = py.detach(|| self.evaluate(engine, query, &expected, &titles, options.as_ref()));
         Ok(rows.into_pyobject(py)?.into_any().unbind())
     }
+
+    /// One byte per title, in input order. 3 requests the Python fallback.
+    fn statuses<'py>(
+        &self,
+        py: Python<'py>,
+        engine: &RuleEngine,
+        query: &Facts,
+        expected: Expected,
+        titles: Vec<Py<Title>>,
+        options: Options,
+    ) -> Bound<'py, pyo3::types::PyBytes> {
+        let codes = py.detach(|| {
+            map_rows(&titles, |item| {
+                match self.evaluate_one::<false>(
+                    engine,
+                    query,
+                    &expected,
+                    item.get(),
+                    Some(&options),
+                ) {
+                    Some(("match", _, _)) => 0,
+                    Some(("unknown", _, _)) => 1,
+                    Some(("conflict", _, _)) => 2,
+                    _ => 3,
+                }
+            })
+        });
+        pyo3::types::PyBytes::new(py, &codes)
+    }
 }
 
 impl Batch {
@@ -136,37 +165,47 @@ impl Batch {
         options: Option<&Options>,
     ) -> Vec<Option<Outcome<'a>>> {
         map_rows(titles, |item| {
-            let item = item.get();
-            let evidence = item.data.get_or_init(|| self.prepare(&item.raw)).as_ref()?;
-            let mut title = &evidence.title;
-            let masked;
-            if let Some(policy) = options {
-                if policy.memory && item.raw.contains('/') && phone(&item.raw) {
-                    return None;
-                }
-                if evidence
-                    .readings
-                    .iter()
-                    .any(|r| policy.ignored.contains(&r.0) && !r.0.starts_with("total_"))
-                {
-                    let mut raw = item.raw.clone();
-                    for r in &evidence.readings {
-                        if policy.ignored.contains(&r.0) && !r.0.starts_with("total_") {
-                            // Repeated substrings require the reference boundary matcher.
-                            if raw.matches(&r.3).count() != 1 {
-                                return None;
-                            }
-                            raw = raw.replace(&r.3, " ");
-                        } else if r.4 != "eq" || r.0 == "shoe_size" {
-                            raw = raw.replace(&r.3, " ")
-                        }
-                    }
-                    masked = self.parse(raw.trim())?;
-                    title = &masked;
-                }
-            }
-            decide(engine, query, expected, evidence, title, &item.raw, options)
+            self.evaluate_one::<true>(engine, query, expected, item.get(), options)
         })
+    }
+
+    fn evaluate_one<'a, const DETAILS: bool>(
+        &self,
+        engine: &RuleEngine,
+        query: &Facts,
+        expected: &Expected,
+        item: &'a Title,
+        options: Option<&Options>,
+    ) -> Option<Outcome<'a>> {
+        let evidence = item.data.get_or_init(|| self.prepare(&item.raw)).as_ref()?;
+        let mut title = &evidence.title;
+        let masked;
+        if let Some(policy) = options {
+            if policy.memory && item.raw.contains('/') && phone(&item.raw) {
+                return None;
+            }
+            if evidence
+                .readings
+                .iter()
+                .any(|r| policy.ignored.contains(&r.0) && !r.0.starts_with("total_"))
+            {
+                let mut raw = item.raw.clone();
+                for r in &evidence.readings {
+                    if policy.ignored.contains(&r.0) && !r.0.starts_with("total_") {
+                        // Repeated substrings require the reference boundary matcher.
+                        if raw.matches(&r.3).count() != 1 {
+                            return None;
+                        }
+                        raw = raw.replace(&r.3, " ");
+                    } else if r.4 != "eq" || r.0 == "shoe_size" {
+                        raw = raw.replace(&r.3, " ")
+                    }
+                }
+                masked = self.parse(raw.trim())?;
+                title = &masked;
+            }
+        }
+        decide::<DETAILS>(engine, query, expected, evidence, title, &item.raw, options)
     }
 
     fn prepare(&self, raw: &str) -> Option<Evidence> {
@@ -202,7 +241,7 @@ fn ambiguous(a: &Spec, b: &Spec, x: &str, y: &str) -> bool {
 fn phone(s: &str) -> bool {
     rx!(r"(?i)\b(?:iphone|айфон|pixel|galaxy|samsung\s+s)\s*\d*").is_match(s)
 }
-fn decide<'a>(
+fn decide<'a, const DETAILS: bool>(
     engine: &RuleEngine,
     q: &Facts,
     expected: &Expected,
@@ -212,15 +251,25 @@ fn decide<'a>(
     options: Option<&Options>,
 ) -> Option<Outcome<'a>> {
     let raw = options.map_or(q.raw.as_str(), |o| o.raw.as_str());
-    let mut checks = Vec::with_capacity(expected.len());
+    let mut checks: Vec<Check> = Vec::with_capacity(if DETAILS { expected.len() } else { 0 });
     let mut conflict = false;
     let mut matched = !expected.is_empty();
     for (attr, left) in expected {
-        let actual: Vec<_> = row.readings.iter().filter(|v| v.0 == *attr).collect();
-        let status = match (left.first(), actual.first()) {
+        let mut actual = Vec::new();
+        let mut first: Option<&Spec> = None;
+        let mut uncertain = false;
+        for reading in row.readings.iter().filter(|v| v.0 == *attr) {
+            let reference = first.get_or_insert(reading);
+            uncertain |= reading.4 != "eq" || reading.1 != reference.1;
+            if DETAILS {
+                actual.push(reading);
+            } else if uncertain {
+                break;
+            }
+        }
+        let status = match (left.first(), first) {
             (_, None) => "unknown",
-            (_, Some(_)) if actual.iter().any(|r| r.4 != "eq") => "unknown",
-            (_, Some(b)) if actual.iter().any(|r| r.1 != b.1) => "unknown",
+            _ if uncertain => "unknown",
             (None, _) => "match",
             (_, Some(b)) if left.iter().any(|v| v.4 != "eq") => constraint(left, &b.1),
             (Some(a), _) if left.iter().any(|r| r.1 != a.1) => "unknown",
@@ -234,9 +283,13 @@ fn decide<'a>(
         }
         conflict |= status == "conflict";
         matched &= status == "match";
-        checks.push((status, actual));
+        if DETAILS {
+            checks.push((status, actual));
+        } else if conflict {
+            return Some(("conflict", None, checks));
+        }
     }
-    if checks.iter().all(|(_, v)| v.is_empty()) {
+    if DETAILS && checks.iter().all(|(_, v)| v.is_empty()) {
         checks.clear()
     }
     if conflict {
@@ -248,7 +301,7 @@ fn decide<'a>(
         if !plan.complete {
             return None;
         }
-        rule = plan.hit.map(|i| engine.order[i].clone());
+        rule = plan.hit.map(|i| engine.order[i].as_str());
     }
     let has = |k: &str| {
         options.map_or_else(
@@ -256,12 +309,12 @@ fn decide<'a>(
             |o| o.attributes.contains(k),
         )
     };
-    if rule.as_deref() == Some("measure")
+    if rule == Some("measure")
         && (has("mass") || has("volume"))
         && look!(r"(?<!\w)[+-]\d|\d+[.,]\d{7,}")
             .is_match(original)
             .ok()?
-        || rule.as_deref() == Some("dimension") && (has("total_mass") || has("total_volume"))
+        || rule == Some("dimension") && (has("total_mass") || has("total_volume"))
     {
         rule = None
     }
@@ -270,7 +323,7 @@ fn decide<'a>(
         && phone(raw)
         && phone(original)
     {
-        rule = Some("accessory".into())
+        rule = Some("accessory")
     }
     let status = if rule.is_some() {
         "conflict"
@@ -279,7 +332,15 @@ fn decide<'a>(
     } else {
         "unknown"
     };
-    Some((status, rule, checks))
+    Some((
+        status,
+        if DETAILS {
+            rule.map(str::to_owned)
+        } else {
+            None
+        },
+        checks,
+    ))
 }
 
 fn head(s: &str, n: usize) -> &str {

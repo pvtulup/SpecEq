@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Filter search results with `filter_results()` and group them stably with `rerank()`. Both can return original indices.
+- Skip detailed result construction for supported search comparisons in Rust.
+
 ## 0.7.0
 
 - Detect contradictory labels across batches with `check_duplicates=True`. Collect an `AuditSummary` during the same pass.

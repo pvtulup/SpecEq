@@ -1,12 +1,14 @@
 # SpecEq
 
+[![PyPI downloads per month](https://img.shields.io/pypi/dm/speceq)](https://pypistats.org/packages/speceq)
+
 **Because similar doesn't mean compatible.**
 
 Normalize product titles, extract specifications and explain mismatches in e-commerce search and catalogs.
 Python 3.10+, no required third-party runtime dependencies. Selected terms in English, Russian,
 German, Spanish and Polish.
 
-**[Installation](#installation)** · [Quick start](#quick-start) · [Parsing](#parse-and-normalize) · [Product cards](#compare-product-cards) · [Datasets](#dataset-audit-and-negative-mining) · [Pandas and Polars](#pandas-and-polars) · [Roadmap](#roadmap)
+**[Installation](#installation)** · [Quick start](#quick-start) · [Search](#search-results) · [Parsing](#parse-and-normalize) · [Product cards](#compare-product-cards) · [Datasets](#dataset-audit-and-negative-mining) · [Pandas and Polars](#pandas-and-polars) · [Roadmap](#roadmap)
 
 A search engine can rank a 128 GB phone highly for a 256 GB query. SpecEq
 shows which requested fields disagree and quotes the evidence for each decision.
@@ -66,6 +68,40 @@ assert compare("coffee 1 kg", "coffee").is_unknown
 | iPhone 15 Pro | iPhone 15 Pro Max | conflict | phone variant |
 | RTX 4060 | RTX 4060 Ti | conflict | graphics card series |
 | DDR4 | DDR5 | conflict | memory generation |
+
+## Search results
+
+Available in the 0.8 development version. Pass titles in the order returned
+by your search engine. Both helpers preserve duplicates and leave the input unchanged.
+
+```python
+from speceq import filter_results, rerank
+
+query = "SSD 256 GB"
+titles = ["SSD 512 GB", "SSD", "SSD 256 GB", "SSD 256 GB black"]
+
+# Keep missing information by default. Only the 512 GB drive conflicts.
+assert filter_results(query, titles) == ["SSD", "SSD 256 GB", "SSD 256 GB black"]
+assert filter_results(query, titles, mode="strict") == ["SSD 256 GB", "SSD 256 GB black"]
+
+# Keep IDs, scores and other metadata attached to the original rows.
+ids = [41, 12, 73, 15]
+order = rerank(query, titles, return_indices=True)
+assert [ids[i] for i in order] == [73, 15, 12, 41]
+```
+
+- `filter_results()` keeps the original order. The default `mode="safe"` removes
+  conflicts. Use `mode="strict"` to also drop unknowns.
+- `rerank()` places matches first, then unknowns, then conflicts. Within each
+  group the original ranking is preserved. It takes linear time and keeps every row.
+- Both return a list of titles or, with `return_indices=True`, zero-based positions.
+  They accept the same `parser`, `ignore`, `tolerance` and `required` settings as
+  [comparison](#comparison-settings). Iterators are materialized.
+
+A match only confirms the checked specifications. Use `compare_many()` for
+evidence. With the Rust extension, supported comparisons return a single
+status byte per title without constructing Python `Check` or `Result` objects.
+Unsupported cases use the regular comparison path automatically.
 
 ## Parse and normalize
 
@@ -814,7 +850,7 @@ Versions track engineering milestones. The core stays usable offline without mod
 | 0.5 · Product relationships | Implemented | Explain eight symmetric relationships, prioritize identifiers and compare bundles, condition and grades. Flag ambiguous targets in Python, CLI and DataFrames. |
 | 0.6 · Custom rules and policies | Implemented | Explain applied comparison settings and reuse custom attributes, unit aliases and conversions in Python and DataFrames. |
 | 0.7 · Dataset audit and generation | Implemented | Audit labels, find contradictions, summarize issues, mine real titles and generate reproducible synthetic negatives with one verified field change. |
-| 0.8 · Search filtering and reranking | Next | Filter or reorder candidates by explicit constraints. Measure relevant items lost and preserve input order on ties. |
+| 0.8 · Search filtering and reranking | In progress | Implemented safe and strict filtering, stable reranking and lightweight Rust decisions. Next, measure relevant items lost on labeled queries. |
 | 0.9 · Performance | Planned | Publish reproducible latency, memory and throughput results for individual titles and batches. |
 | 1.0 · Stable release | Planned | Publish a 5,000-pair independent benchmark with held-out families, per-category precision, recall, F1, unknown rate and throughput. Ship a demo, versioned docs and a verified PyPI package. |
 
@@ -850,6 +886,10 @@ mypy src
 python -m build
 twine check --strict dist/*
 ```
+
+Run `python benchmarks/search.py` to compare both search helpers against
+equivalent operations with `compare_many()` on cold and warm parse caches.
+Use `--csv pairs.csv` to include a local UTF-8 dataset with `query,title` columns.
 
 Hatchling builds the portable Python distribution. To build a local
 platform wheel with Rust, use a stable Rust toolchain and a linker, then run
