@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Expand Rust title processing to accented Latin letters, including Polish and German text.
+- Preserve the native cache prefix on oversized scans and reduce concurrent regex memory in pools above eight workers.
+
 ## 0.8.0
 
 - Publish 60 synthetic ranked search pools in five languages and a reproducible evaluation of filtering losses and Recall@3.

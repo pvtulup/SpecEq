@@ -728,6 +728,11 @@ import. Set both sizes to zero to disable retention between calls. Inspect
 `speceq.cache.parse_cache_stats()` or call `speceq.cache.clear_parse_cache()`
 after importing `speceq.cache`.
 
+In the 0.9 development version, native `compare_many()`, `filter_results()`
+and `rerank()` limit cache admission to the beginning of each scan. At the
+default limit a scan of 6,000 distinct short titles caches the first 5,000.
+The remaining titles bypass the cache and its hit/miss counters.
+
 For native `compare_many()`, a separate LRU keeps up to 64 titles of
 1,025–4,096 characters by default. Its capacity is capped at one sixteenth
 of the title cache size, rounded down. Longer titles are processed in full
@@ -789,7 +794,9 @@ See the [performance report](benchmarks/performance.md) for reproducible CPU and
 
 The pool defaults to four workers capped by available CPUs. Set
 `SPECEQ_THREADS=1` before starting Python for a single-threaded baseline.
-Run the benchmark in a new process for each thread count.
+Run the benchmark in a new process for each thread count. In 0.9 development
+builds, pools larger than eight workers use coarser tasks to limit memory
+usage per block. The thread count is an upper bound.
 Use `python benchmarks/throughput.py --batch` to measure a single query
 after clearing the parse caches, then six queries with warm caches.
 The cold measurement excludes one-time initialization. Two additional warm
@@ -884,7 +891,7 @@ Versions track engineering milestones. The core stays usable offline without mod
 | 0.6 · Custom rules and policies | Implemented | Explain applied comparison settings and reuse custom attributes, unit aliases and conversions in Python and DataFrames. |
 | 0.7 · Dataset audit and generation | Implemented | Audit labels, find contradictions, summarize issues, mine real titles and generate reproducible synthetic negatives with one verified field change. |
 | 0.8 · Search filtering and reranking | Implemented | Safe and strict filtering, stable reranking and lightweight Rust decisions. Measured filtering losses and Recall@3 on 60 synthetic search pools in five languages. |
-| 0.9 · Performance | In progress | [Baseline measurements](benchmarks/performance.md) cover latency, throughput, memory, worker counts and cache limits. Next, validate wider native language coverage and cache behavior on large scans. |
+| 0.9 · Performance | In progress | [Baseline measurements](benchmarks/performance.md) cover latency, throughput, memory, worker counts and cache limits. Tested wider Latin character support, bounded cache admission and reduced worker memory on large pools. |
 | 1.0 · Stable release | Planned | Publish a 5,000-pair independent benchmark with held-out families, per-category precision, recall, F1, unknown rate and throughput. Ship a demo, versioned docs and a verified PyPI package. |
 
 ### Longer-term directions

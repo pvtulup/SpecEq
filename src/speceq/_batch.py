@@ -44,6 +44,18 @@ def title(text: str) -> Any:
     return _title(text)
 
 
+def handles(block: list[str] | tuple[str, ...], start: int) -> list[Any]:
+    """Admit at most one cache capacity per scan, preserving the prefix on repeats."""
+    remaining = p._TITLE_PARSE_CACHE_SIZE - start
+    if remaining >= len(block):
+        return list(map(title, block))
+    if remaining <= 0:
+        return list(map(_title, block))
+    items = list(map(title, block[:remaining]))
+    items.extend(map(_title, block[remaining:]))
+    return items
+
+
 @lru_cache(maxsize=1)
 def compiler() -> Any:
     """Compile the same pattern tables as the reference parser once."""

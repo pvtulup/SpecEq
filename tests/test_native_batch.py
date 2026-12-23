@@ -228,3 +228,92 @@ def test_cached_titles_after_early_conflicts():
         assert filter_results(query, titles, **options) == [
             t for t, r in zip(titles, reference, strict=True) if not r.has_conflict
         ]
+
+
+def test_latin_titles_run_natively(monkeypatch):
+    from speceq import parsing, search
+    from speceq.normalization import _clean, _normalize_python
+
+    examples = [
+        "Ładowarka sieciowa USB-C 65 W",
+        "Zewnętrzny SSD 2 TB, żółty",
+        "Hülle für Pixel 9 weiß",
+        "Monitor 27 Zoll grün, Größe L",
+        "Portátil 32 GB RAM 1 TB SSD",
+        "Café sin cafeína 500 g",
+        "Câble USB 3.0 SKU ÉTÉ-42",
+        "Адаптер Weiß USB-C 65 Вт",
+        "BIAŁY SSD 256GB SKU ŁÓDŹ-127",
+    ]
+    titles = examples * 4
+    query = "SSD 2 TB"
+    expected = list(compare_many(query, titles, diagnostics={}))
+    products = [parsing._parse(t, parsing._default, _normalize_python(_clean(t))) for t in titles]
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("unexpected Python fallback for supported Latin text")
+
+    monkeypatch.setattr(core, "_compare", unexpected)
+    monkeypatch.setattr(search, "_compare", unexpected)
+    monkeypatch.setattr(parsing, "_parse", unexpected)
+    assert list(parsing.parse_many(titles)) == products
+    assert list(compare_many(query, titles)) == expected
+    assert filter_results(query, titles) == [
+        t for t, r in zip(titles, expected, strict=True) if not r.has_conflict
+    ]
+
+
+def test_unicode_boundaries_keep_original_evidence():
+    from speceq import parsing, rerank
+
+    titles = [
+        "Café 500 g",
+        "Cafe\u0301 500 g",
+        "Ł500g",
+        "500gü",
+        "ıphone 15",
+        "İPhone 15",
+        "ſSD 256GB",
+        "ССД ５００ г",
+        "Straße ẞ-12345",
+        "SSD 256 GB 📦",
+    ] * 4
+    reference = list(compare_many("500 g", titles, diagnostics={}))
+    assert list(compare_many("500 g", titles)) == reference
+    assert rerank("500 g", titles, return_indices=True) == [
+        i
+        for status in ("match", "unknown", "conflict")
+        for i, row in enumerate(reference)
+        if row.status == status
+    ]
+    assert list(parsing.parse_many(titles)) == [parsing._parse(t, parsing._default) for t in titles]
+
+
+@pytest.mark.parametrize("limit", [0, 1, 255, 256, 257])
+def test_oversize_scan_preserves_prefix_without_retaining_tail(limit):
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+from speceq import compare_many, filter_results, rerank
+from speceq.cache import parse_cache_stats, parse_cache_config, clear_parse_cache
+
+limit = parse_cache_config()["title_max_size"]
+titles = [f"SSD {i+128} GB" for i in range(513)]
+query = "SSD 256 GB"
+reference = list(compare_many(query, titles, diagnostics={}))
+clear_parse_cache()
+assert list(compare_many(query, titles)) == reference
+assert filter_results(query, titles) == ["SSD 256 GB"]
+assert rerank(query, titles)[0] == "SSD 256 GB"
+stats = parse_cache_stats()["native_title"]
+assert stats["currsize"] == limit
+assert stats["hits"] == 2 * limit
+clear_parse_cache()
+assert parse_cache_stats()["native_title"]["currsize"] == 0
+""",
+        ],
+        env={**os.environ, "SPECEQ_TITLE_PARSE_CACHE_SIZE": str(limit)},
+        check=True,
+    )

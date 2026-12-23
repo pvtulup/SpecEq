@@ -54,7 +54,7 @@ def _ranks(query: str, titles: list[str] | tuple[str, ...], policy: Policy) -> I
             continue
         unique = list(dict.fromkeys(block))
         try:
-            ranks: bytes = statuses(engine, q, expected, list(map(_batch.title, unique)), options)
+            ranks: bytes = statuses(engine, q, expected, _batch.handles(unique, start), options)
         except UnicodeEncodeError:
             yield from map(fallback, block)
             continue

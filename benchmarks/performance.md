@@ -6,6 +6,71 @@ cache unless specified. [All 38 measurements](windows-0.8.0.csv) include
 first-call timing, median, p95, throughput, cache statistics and process RSS.
 These numbers describe a single machine and a synthetic workload.
 
+## 0.9 development update
+
+The [three-build comparison](windows-0.9-dev.csv) uses the same machine,
+inputs and 21-run protocol as the baseline. All three builds use the local
+Windows GNU Rust toolchain. The package metadata still reads 0.8.0. Use the
+`build` column to distinguish the 0.8.0 control (`base`), the earlier
+Latin-only experiment (`latin`) and the updated implementation (`next`).
+Each measurement runs in a new process. Build order rotates between cases.
+
+### Mixed titles
+
+Milliseconds per pass over 1,000 titles, four workers. Cold runs retain
+compiled patterns. The previous version fell back to Python for 194 rows.
+The sample benefits from its high share of accented Latin text. Separate
+ASCII-only SSD and Cyrillic TV controls at the same size had changes of
+about 6% or less in either direction.
+
+| Method | Cold, base → next | Repeat, base → next |
+| --- | ---: | ---: |
+| parse | 29.64 → 17.39 | 29.59 → 17.58 |
+| parse_many | 18.52 → 8.08 | 18.73 → 8.12 |
+| compare_many | 33.89 → 5.29 | 13.66 → 0.94 |
+| filter_results | 34.04 → 4.95 | 13.55 → 0.72 |
+| rerank | 33.39 → 5.07 | 13.41 → 0.73 |
+
+Native title checks now accept Latin-1 letters, Polish letters and uppercase
+ẞ. Combining marks and exceptional case mappings still trigger the reference
+path where necessary. All 30,918 serialized records in the equivalence check
+below agreed with the control. Search relevance scores were unchanged in
+each of the five language pools.
+
+### Scans larger than the cache
+
+Repeated `filter_results()` scans at the default limit. The prefix of a
+scan can enter the native title cache. Subsequent blocks skip it so that
+streaming the tail cannot evict the entire prefix. This helps most when
+input order is stable. A reordered scan can have fewer hits, and frequent
+titles appearing only in the tail will be parsed again.
+
+| Titles | Base ms | Latin only ms | Next ms | Next native hits |
+| ---: | ---: | ---: | ---: | ---: |
+| 5,000 | 70.68 | 4.38 | 4.14 | 5,000 |
+| 5,001 | 96.07 | 29.14 | 4.28 | 5,000 |
+| 6,000 | 115.63 | 37.23 | 11.14 | 5,000 |
+
+### Concurrency and memory
+
+Peak process RSS in MiB on the same 1,000 titles. Pools above eight
+workers split each short block into fewer pieces, reducing the number
+of concurrent regex scratch buffers. The full pool remains available
+to concurrent callers.
+
+| Configured workers | filter_results, base → next | parse_many, base → next |
+| ---: | ---: | ---: |
+| 4 | 62.9 → 61.7 | 56.1 → 54.6 |
+| 8 | 82.7 → 81.3 | 72.8 → 74.5 |
+| 12 | 99.2 → 69.4 | 91.8 → 61.5 |
+| 24 | 136.6 → 79.9 | 135.8 → 81.1 |
+
+At 24 workers this saves memory at some cost to parallelism. Compared
+with the Latin-only build, cold parse_many rose from 12.78 to 14.81 ms.
+Four workers remained faster for this workload. With four workers and
+100,000 unique streamed titles, final RSS fell from 100.6 to 76.2 MiB.
+After clearing caches the corresponding readings were 82.0 and 66.0 MiB.
+
 ## Reproduce
 
 Run from the repository root in an isolated environment. The benchmark starts
@@ -64,7 +129,7 @@ A **local experiment** built the same source twice with the Windows GNU
 toolchain. The experimental build added the letters
 `áéíóúüñäößąćęłńśźż` and their single-character uppercase equivalents
 to `supported_title` in `native/src/lib.rs`. No text was transliterated.
-The production allowlist is unchanged.
+The released 0.8.0 wheel retains the original allowlist.
 
 | Method | Cold ms, control → experiment | Repeat ms, control → experiment |
 | --- | ---: | ---: |
@@ -74,9 +139,8 @@ The production allowlist is unchanged.
 
 All 30,918 serialized records agreed across these two builds (1,539
 products, 29,320 comparisons and 59 pairs of search outputs). This is
-a targeted equivalence check. Before broadening coverage, test independent
-examples with combining marks, mixed scripts, case folding, word boundaries
-and SKU punctuation. Repeat the worker and cache experiments after that change.
+a targeted equivalence check. Additional checks in the 0.9 work covered combining marks, mixed scripts,
+case folding, word boundaries and SKU punctuation.
 
 ## Memory and concurrency
 
@@ -102,9 +166,7 @@ latency rose from 68.5 to 92.0 ms. For 6,000 titles we measured the following tr
 | 10,000 | 6,000 | 83.8 | 79.9 |
 
 The setting also controls the Python title cache. Native hits alone do
-not account for the difference between 0 and 5,000. For scans larger
-than the cache, test an admission policy that retains frequently reused
-items during one-off scans.
+not account for the difference between 0 and 5,000. The 0.9 results above measure the effect of limiting cache admission.
 
 In a separate stream of 100 batches of 1,000 new titles, RSS was 30.8 MiB
 before processing, 75.0 at 5,000 rows, 100.3 at 50,000, and 100.7 at 100,000.

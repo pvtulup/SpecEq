@@ -61,5 +61,17 @@ fn compile(pattern: &str) -> PyResult<regex::Regex> {
 // Use the native boundary grammar only where word and decimal classes
 // agree with Python. Other scripts take the complete Python path.
 fn supported_title(text: &str) -> bool {
-    text.chars().all(|c| matches!(c, ' '..='~' | 'а'..='я' | 'А'..='Я' | 'ё' | 'Ё' | '×' | '№' | '–' | '‑' | '—' | '″' | '′' | '«' | '»' | '“' | '”' | '·' | '°' | '•' | '\t' | '®' | '…' | '，' | '（' | '）' | '₽' | '™' | '\u{2063}' | '\u{a0}'))
+    text.chars().all(|c| {
+        matches!(c,
+            ' '..='~' | '\t' | 'а'..='я' | 'А'..='Я' | 'ё' | 'Ё'
+            // Latin-1 letters plus the remaining German and Polish letters.
+            // Keep combining marks and special case folds (İ, ı, ſ) on Python.
+            | 'À'..='Ö' | 'Ø'..='ö' | 'ø'..='ÿ' | 'ẞ'
+            | 'Ą' | 'ą' | 'Ć' | 'ć' | 'Ę' | 'ę' | 'Ł' | 'ł'
+            | 'Ń' | 'ń' | 'Ś' | 'ś' | 'Ź' | 'ź' | 'Ż' | 'ż'
+            | '×' | '№' | '–' | '‑' | '—' | '″' | '′' | '«' | '»' | '“' | '”'
+            | '·' | '°' | '•' | '®' | '…' | '，' | '（' | '）' | '₽' | '™'
+            | '\u{2063}' | '\u{a0}'
+        )
+    })
 }

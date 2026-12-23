@@ -66,7 +66,14 @@ pub fn map_rows<'a, R: Sync, T: Send, F: Fn(&'a R) -> T + Sync>(rows: &'a [R], f
     });
     match pool {
         Some((pid, p)) if *pid == std::process::id() => {
-            p.install(|| rows.par_iter().map(&f).collect())
+            // Keep work stealing for small pools. In larger pools avoid paying
+            // for a regex scratch buffer per worker on a single short batch.
+            let grain = if p.current_num_threads() > 8 {
+                (rows.len() / 4).min(64)
+            } else {
+                1
+            };
+            p.install(|| rows.par_iter().with_min_len(grain).map(&f).collect())
         }
         _ => sequential(),
     }

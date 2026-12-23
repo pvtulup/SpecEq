@@ -478,9 +478,9 @@ def _native_many(
     def fallback(title: str) -> Result:
         return _compare(query, parsed, title, policy=policy)
 
-    def compare_block(block: list[str] | tuple[str, ...]) -> Iterator[Result]:
+    def compare_block(block: list[str] | tuple[str, ...], start: int) -> Iterator[Result]:
         try:
-            handles = list(map(_batch.title, block))
+            handles = _batch.handles(block, start)
             if projection is not None:
                 results, skipped = projection.run(compiler, engine, q, handles)
             else:
@@ -525,7 +525,7 @@ def _native_many(
             continue
         unique = list(dict.fromkeys(block))
         if len(unique) == len(block):
-            yield from compare_block(block)
+            yield from compare_block(block, start)
         else:
-            results = dict(zip(unique, compare_block(unique), strict=True))
+            results = dict(zip(unique, compare_block(unique, start), strict=True))
             yield from map(results.__getitem__, block)
