@@ -38,7 +38,7 @@ module-name = "speceq.speceq_native"
 packages = ["src/speceq"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "tests", "examples", "benchmarks", "README.md", "LICENSE", "CHANGELOG.md", "ROADMAP.md", "pyproject.toml"]
+include = ["src", "docs", "tests", "examples", "benchmarks", "README.md", "LICENSE", "CHANGELOG.md", "ROADMAP.md", "pyproject.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

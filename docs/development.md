@@ -1,0 +1,126 @@
+# Development and performance
+
+[SpecEq](../README.md) · [All guides](README.md) · [Development](#development) · [Rust acceleration](#rust-acceleration) · [Caching](#caching)
+
+## Development
+
+Create and activate a virtual environment. With pip 25.1 or later run
+
+```console
+python -m pip install -e ".[pandas,polars]" --group dev
+python -m pytest
+ruff check .
+ruff format --check .
+mypy src
+python -m build
+twine check --strict dist/*
+```
+
+Run `python benchmarks/search.py` to compare both search helpers against
+equivalent operations with `compare_many()` on cold and warm parse caches.
+Use `--csv pairs.csv` to include a local UTF-8 dataset with `query,title` columns.
+
+Hatchling builds the portable Python distribution. To build a local
+platform wheel with Rust, use a stable Rust toolchain and a linker, then run
+the following commands in the repository root.
+
+```console
+python -m pip install "maturin>=1.8,<2"
+maturin build --release --locked --out dist -i python
+python -m pip install --no-index --find-links dist --force-reinstall speceq
+python -c "from speceq import speceq_native; print(speceq_native.__file__)"
+```
+
+The tests use synthetic examples. Regression tests measure expected behavior on
+those cases and do not estimate accuracy on a production catalog.
+
+SpecEq uses the [MIT license](../LICENSE).
+
+## Rust acceleration
+
+Standard CPython 3.10–3.14 wheels are built for the following platforms.
+
+| Platform | Architectures |
+| --- | --- |
+| Linux (glibc 2.28+) | x86-64, ARM64 |
+| Alpine Linux (musl 1.2+) | x86-64, ARM64 |
+| Windows | x86-64, ARM64 |
+| macOS | Intel, Apple Silicon |
+
+Use a current pip version so Alpine can select the musllinux wheel.
+The platform wheels bundle the extension. A universal Python wheel remains
+available when a compatible platform wheel is missing.
+
+`compare_many()` prepares the query once in Python. Rayon workers process
+raw titles outside the GIL, extracting attributes, quantities, ranges,
+dimensions and model variants. They check explicit requirements and
+evaluate up to 39 ordered conflict rules, stopping at the first conflict.
+Since 0.8.0, prefilters narrow down candidate attribute
+and model patterns. The original patterns verify each hit. When explicit
+specifications already conflict, the comparison skips model and code parsing.
+Later queries can still request those details for the same cached title.
+
+The extension reuses identical frozen checks and results within each block,
+preserving the exact source text. Creating Python objects requires the GIL.
+
+Plain lists and tuples of at least 32 items are processed in blocks of up
+to 256, in input order. Iterators remain lazy. Custom units and diagnostics
+use the sequential comparison path.
+
+Since 0.8.0, `parse()` and `parse_many()` use Rust for
+built-in product metadata, SKU detection and specification extraction.
+`parse_many()` parallelizes both normalization and product parsing. The first
+call has a one-time cost to compile patterns. Python handles Unicode cleanup,
+custom vocabularies and units, and unsupported rows. Both paths return the
+same `Product` and `Spec` types. Run `python benchmarks/throughput.py` to
+compare the first pass with repeated runs on the same inputs.
+
+Some inputs, including ambiguous phone models and unsupported Unicode
+characters, use the Python comparator for individual rows.
+
+See the [performance report](../benchmarks/performance.md) for reproducible CPU and memory measurements and an optional CUDA experiment.
+
+The pool defaults to four workers capped by available CPUs. Set
+`SPECEQ_THREADS=1` before starting Python for a single-threaded baseline.
+Run the benchmark in a new process for each thread count. Since 0.9,
+pools larger than eight workers use coarser tasks to limit memory
+usage per block. The thread count is an upper bound.
+Use `python benchmarks/throughput.py --batch` to measure a single query
+after clearing the parse caches, then six queries with warm caches.
+The cold measurement excludes one-time initialization. Two additional warm
+runs compare synthetic SSD titles with repeated or distinct capacities.
+Each title has a unique SKU and the same color. The separate native timing
+measures the raw batch call, including conversion to intermediate rows.
+
+Set `SPECEQ_DISABLE_NATIVE=1` before starting Python to compare the same
+installation in pure Python mode. Add `--callers 4` to the batch benchmark
+to measure four independent queries sharing one Rayon pool.
+
+## Caching
+
+The process keeps separate LRU caches of parsed queries and titles. Configure
+`SPECEQ_QUERY_PARSE_CACHE_SIZE` (512), `SPECEQ_TITLE_PARSE_CACHE_SIZE`
+(5000) and `SPECEQ_PARSE_CACHE_MAX_TEXT_LENGTH` (1024 characters) before
+import. Set both sizes to zero to disable retention between calls. Inspect
+`speceq.cache.parse_cache_stats()` or call `speceq.cache.clear_parse_cache()`
+after importing `speceq.cache`.
+
+Since 0.9, native `compare_many()`, `filter_results()`
+and `rerank()` limit cache admission to the beginning of each scan. At the
+default limit a scan of 6,000 distinct short titles caches the first 5,000.
+The remaining titles bypass the cache and its hit/miss counters.
+
+For native `compare_many()`, a separate LRU keeps up to 64 titles of
+1,025–4,096 characters by default. Its capacity is capped at one sixteenth
+of the title cache size, rounded down. Longer titles are processed in full
+without retaining their native evidence. Setting
+`SPECEQ_PARSE_CACHE_MAX_TEXT_LENGTH` explicitly disables the extra LRU and
+uses your limit for all titles. Check `native_title` and `native_long_title`
+in `parse_cache_stats()` for hits, misses and entry counts.
+
+Product comparisons use the title cache for both inputs and share intermediate
+rule results only within one pair. To measure local throughput, run
+`python benchmarks/throughput.py` from a checkout with the desired version
+installed. Optionally add `--csv pairs.csv` for a UTF-8 file with `query,title`
+columns. The script reports the first pass after clearing parse caches and
+the median of five subsequent passes, excluding CSV loading.

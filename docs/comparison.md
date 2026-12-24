@@ -1,0 +1,228 @@
+# Comparing specifications
+
+[SpecEq](../README.md) · [All guides](README.md) · [Quick start](#quick-start) · [Decision rules](#decision-rules) · [Reading the result](#reading-the-result) · [Shopping requirements](#shopping-requirements) · [Comparison settings](#comparison-settings) · [Supported inputs](#supported-inputs)
+
+## Quick start
+
+The Python import and command-line executable are both named `speceq`.
+
+```python
+from speceq import compare
+
+result = compare("Pixel 8 256 ГБ", "Pixel 8 128 GB")
+assert result.has_conflict
+issue = result.conflicts[0]
+print(issue.attribute, issue.expected[0].source, issue.actual[0].source)
+# storage 256 ГБ 128 GB
+
+assert compare("coffee 1 kg", "кофе 1000 г").is_match
+assert compare("coffee 1 kg", "coffee").is_unknown
+```
+
+| Query | Title | Status | Evidence |
+| --- | --- | --- | --- |
+| 6 × 500 ml | 0,5 л × 6 | match | 6 units, 500 ml each, 3000 ml total |
+| 6 × 500 ml | 3 × 1 L | conflict | same total, different count and unit volume |
+| 8/256 GB | 256 GB | unknown | missing RAM |
+| 205/55 R16 | 205/60 R16 | conflict | different tire profile |
+| 1 TB | 1000 GB | match | decimal storage units |
+| 128 GB | 128 GB or 256 GB | unknown | multiple storage values |
+| iPhone 15 Pro | iPhone 15 Pro Max | conflict | phone variant |
+| RTX 4060 | RTX 4060 Ti | conflict | graphics card series |
+| DDR4 | DDR5 | conflict | memory generation |
+
+## Decision rules
+
+- `match` means every extracted query field has one matching value in the title.
+- `conflict` means a field disagrees or a contextual rule detects a mismatch.
+  A conflict takes priority over missing evidence.
+- `unknown` covers missing fields, multiple distinct values for one field,
+  and queries without recognized specifications. Keep these candidates for further review.
+
+The comparison is directional. Extra title attributes are ignored unless they trigger a contextual conflict.
+
+```python
+from speceq import compare_many, extract
+
+titles = ["8/128 GB", "8/256 GB", "phone"]
+print([r.status for r in compare_many("256 GB", titles)])
+# ['conflict', 'match', 'unknown']
+print(extract("12 × 0,33 л"))
+```
+
+`compare_many` parses the query once and yields results in order.
+`extract` returns immutable Spec objects. Each contains attribute, normalized
+value as a string, canonical unit and exact source text. Use `result.to_dict()`
+for JSON serialization.
+
+## Reading the result
+
+Use `compare` for field-level evidence and a three-way decision. It combines
+explicit unit checks with 39 ordered catalog rules. These cover phone variants,
+SIM types, electronics, brands and model codes, apparel sizes, tire indices,
+optical powers, packaging and more. Contextual conflicts quote the entire pair
+and identify the rule in `Check.attribute`. The first rule to fire wins.
+
+Exactly one of these boolean properties is true. The same fields appear in CLI JSON.
+
+| status | is_match | has_conflict | is_unknown |
+| --- | --- | --- | --- |
+| match | True | False | False |
+| conflict | False | True | False |
+| unknown | False | False | True |
+
+Use `result.is_match` to select confirmed matches. Use `not result.has_conflict`
+to keep both matches and candidates that need review.
+
+```python
+from speceq import compare_many
+
+titles = ["1 kg", "500 g", "coffee"]
+results = list(compare_many("coffee 1 kg", titles))
+assert [r.is_match for r in results] == [True, False, False]
+assert [r.has_conflict for r in results] == [False, True, False]
+assert results[2].is_unknown
+```
+
+Pass a dictionary as `compare_many(query, titles, diagnostics=stats)` to
+accumulate calls, hits and elapsed seconds for the contextual rules that run.
+Each iterator reuses the 256 most recently evaluated titles. Diagnostics
+use the sequential reference rules to keep per-rule counts and timings
+meaningful. Cache hits and explicit conflicts skip these checks.
+
+## Shopping requirements
+
+```python
+from speceq import compare
+
+assert compare("от 500 г до 1 кг", "750 g").is_match
+assert compare("128 или 256 ГБ", "512 GB").has_conflict
+assert compare("не менее 500 Вт", "0.6 kW").is_match
+assert compare("кофе без кофеина", "coffee").is_unknown
+assert compare("чехол iPhone 15", "case for iPhone 16").has_conflict
+assert compare("black", "czarny").is_match
+assert compare("EU 42", "US 9").is_unknown
+```
+
+In Python and JSON, each specification has an `operator`. Exact values use
+`eq`, exclusions use `ne`, inclusive bounds use `ge` and `le`, and strict bounds
+use `gt` and `lt`. A range produces two bounds with the original phrase as
+evidence. Two numeric alternatives use `any`. A title offering multiple values
+remains ambiguous even when one option satisfies the query.
+
+## Comparison settings
+
+The same optional keywords work
+with `compare`, `compare_many`, `compare_products`, `compare_dataframe` and
+`compare_product_dataframe`.
+
+```python
+from speceq import compare, compare_products
+
+pair = compare_products(
+    "Monitor 23.8 inch Black",
+    "Monitor 24 inch White",
+    ignore=["color"],
+    tolerance={"diagonal": 0.2},
+    required=["diagonal"],
+)
+assert pair.is_match and pair.differences == []
+assert pair.applied_rules == {
+    "ignored": ["color"],
+    "tolerance": {"diagonal": 0.2},
+    "required": ["diagonal"],
+}
+assert compare("coffee 1 kg", "coffee 995 g", tolerance={"mass": 5}).is_match
+assert compare("coffee", "coffee", required=["mass"]).is_unknown
+assert compare_products("iPhone 15", "iPhone 15", required=["storage"]).is_unknown
+```
+
+Python results expose `applied_rules`. It includes ignored fields encountered,
+required checks and tolerances evaluated for unequal readings, including those
+outside the limit. The CLI and `to_dict()` include the field when nonempty.
+
+- `ignore` removes fields from the checks. Product relationships use the same
+  settings, so two color variants can count as `same` when color is ignored.
+  Model and identifier checks remain active. Ignoring all available evidence gives `unknown`.
+- `tolerance` accepts an inclusive absolute difference between two single exact
+  values after unit conversion. Limits, ranges and alternatives keep their usual
+  meaning. A pack total is skipped when a component is ignored or accepted by
+  tolerance, unless the total has its own tolerance or is required.
+- `required` requires a field in the candidate for search and on both sides for
+  product comparisons. A missing or ambiguous value gives `unknown`. An explicit
+  conflict still wins. An ignored field cannot be required or given a tolerance.
+
+Use the following numeric fields and units for all three settings.
+
+| Fields | Unit |
+| --- | --- |
+| `diagonal` | inches |
+| `mass`, `total_mass` | g |
+| `volume`, `total_volume` | ml |
+| `storage`, `ram` | GB |
+| `battery`, `frequency`, `power`, `count` | mAh, Hz, W, pieces respectively |
+
+`ignore` and `required` also accept `color`, `material`, `condition`, `grade`,
+`caffeine`, `sugar`, `shoe_size`, `tire`, `dimensions` and `viscosity`.
+Pass one field name or an iterable of names. Unknown fields, conflicting
+settings and negative or non-finite tolerances raise an error.
+
+### Interfaces, panels and letter sizes
+
+The 0.10 development version exposes these fields through `extract()`,
+`parse().get()`, comparison checks, `ignore` and `required`.
+
+| Field | Examples | Canonical values |
+| --- | --- | --- |
+| `storage_interface` | NVMe, Serial ATA, SAS | NVMe, SATA, SAS |
+| `sata_version`, `pcie_version` | SATA III, PCI-E Gen 4, PCIe 4.0 | 3, 4, 4 |
+| `panel_type` | IPS, VA, TN, OLED, QD-OLED, AMOLED, QLED | QD-OLED and WOLED map to OLED |
+| `clothing_size` | T-shirt 2XL, Куртка XXL, talla M | XXS through 5XL, including XXL and XXXL |
+| `usb_connector` | Type-C, USB-A, USB-B, Micro-USB, Mini-USB | USB-C, USB-A, USB-B, Micro-USB, Mini-USB |
+| `video_connector` | HDMI, DP, DVI, VGA | HDMI, DisplayPort, DVI, VGA |
+| `usb_version`, `hdmi_version`, `displayport_version` | USB 3.2, HDMI 2.1, DP 1.4 | 3.2, 2.1, 1.4 |
+| `wifi_generation`, `bluetooth_version`, `thunderbolt_version` | Wi-Fi 6E, BT 5.3, Thunderbolt 4 | 6E, 5.3, 4 |
+
+```python
+from speceq import compare, parse
+
+assert parse("SSD NVMe PCIe Gen4").get("pcie_version") == "4"
+assert compare("T-shirt XXL", "Koszulka 2XL").is_match
+assert compare('Monitor 27" IPS', 'Monitor 27" OLED').has_conflict
+assert compare("USB 3.2", "USB-C").is_unknown
+assert compare("HDMI", "HDMI + DisplayPort").is_unknown
+```
+
+Versions are exact advertised requirements. A difference does not establish
+physical incompatibility. Multiple values of one field leave that check
+unknown. SpecEq does not infer a storage protocol from M.2, a USB version
+from the connector, or a numeric size from an apparel label. Letter sizes
+require a recognized clothing or size term or a standalone size code.
+
+## Supported inputs
+
+| Field | Examples | Convention |
+| --- | --- | --- |
+| Storage and RAM | 8/256 GB, 16 GB RAM, ОЗУ 8 ГБ, 1 ТБ | unlabelled GB means storage, 1 TB = 1000 GB |
+| Mass and volume | 250 g, 0,25 кг, 750 мл, 1.5 L | grams and milliliters |
+| Packs | 6x500ml, 500 мл × 6, 12 pcs, 12 шт, 12 Stück, 12 uds, 12 szt | explicit multipliers preserve unit size, count and total |
+| Dimensions | 20×30 см, 200x300x10 mm | ordered axes, one trailing unit, millimeters |
+| Tires and oil | 205/55R16, 5W-30 | compare the whole designation |
+| Power, frequency, battery | 2 кВт, 120 Hz, 5000 mAh | W, Hz, mAh |
+| Diagonal | до 15 дюймов, 17.3", 24 Zoll | inches |
+| Attributes | refurbished, wie neu, como nuevo, jak nowy, navy blue, cuero auténtico, skóra syntetyczna | selected condition, color and material labels |
+| Ingredients | decaf, без сахара, sin cafeína | explicit presence or absence |
+| Accessories | iPhone 15 case, защитное стекло Pixel 8 | type and target model |
+| Footwear | Nike men's shoes EU 42, Nike US 8.5 | limited adult Nike size tables |
+
+### Scope and limitations
+
+SpecEq checks recognized fields only. Two unrelated products with the same
+capacity can match. Model and accessory rules cover selected families only.
+Model-only queries with no detected conflict can return unknown. A small
+unlabelled memory capacity may be RAM instead of storage. Arbitrary logical
+expressions, unitless model numbers, thousands separators, binary storage
+units and mixed bundles beyond the [supported phone add-ons](catalog.md#bundles-and-condition) are outside the supported
+grammar. A decimal comma and a decimal point have the same meaning. Explicit
+fields use exact equality unless constrained. Validate on your own catalog before
+automatically discarding results.
