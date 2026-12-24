@@ -30,6 +30,49 @@ _TERMS = {
         "cotton": r"cotton|хлопок|baumwolle|algodón|bawełna",
         "polyester": r"polyester|полиэстер|poliéster|poliester",
     },
+    "storage_interface": {
+        "NVMe": r"nvme",
+        "SATA": r"(?:sata[123]?|serial[- ]ata)",
+        "SAS": r"sas",
+    },
+    "sata_version": {
+        "1": r"sata(?:1|[- ](?:i|1\.0))",
+        "2": r"sata(?:2|[- ](?:ii|2\.0))",
+        "3": r"sata(?:3|[- ](?:iii|3\.0))",
+    },
+    "panel_type": {
+        "IPS": r"ips",
+        "VA": r"(?:mva|pva|va)",
+        "TN": r"tn",
+        "OLED": r"(?:qd[- ]?)?oled|woled",
+        "AMOLED": r"amoled",
+        "QLED": r"qled",
+    },
+    "clothing_size": {
+        "XXS": r"xxs|2xs",
+        "XS": r"xs|x[- ]?small",
+        "S": r"s|small",
+        "M": r"m|medium|median[oa]",
+        "L": r"l|large",
+        "XL": r"xl|x[- ]?large",
+        "XXL": r"xxl|2xl",
+        "XXXL": r"xxxl|3xl",
+        "4XL": r"xxxxl|4xl",
+        "5XL": r"xxxxxl|5xl",
+    },
+    "video_connector": {
+        "HDMI": r"hdmi(?:[12]\.\d)?",
+        "DisplayPort": r"(?:display[- ]?port|dp)(?:[12]\.\d)?",
+        "DVI": r"dvi(?:-[aid])?",
+        "VGA": r"vga",
+    },
+    "usb_connector": {
+        "USB-C": r"(?:usb[- ]?)?type[- ]?c|usb[- ]?c",
+        "USB-A": r"usb[- ]?(?:type[- ]?)?a",
+        "USB-B": r"usb[- ]?(?:type[- ]?)?b",
+        "Micro-USB": r"micro[- ]?usb",
+        "Mini-USB": r"mini[- ]?usb",
+    },
     "caffeine": {
         "absent": r"decaf(?:feinated)?|caffeine[- ]free|without caffeine|без кофеина|koffeinfrei|sin cafeína|безкофеиновый|bez kofeiny",
         "present": r"caffeinated|with caffeine|с кофеином|mit koffein|con cafeína|z kofeiną",
@@ -56,31 +99,80 @@ _DEVICE = re.compile(
 _SIZE = re.compile(r"\b(EU|US|UK)\s*(\d{1,2}(?:[.,]5)?)\b", re.I)
 
 
-_ANY_ATTRIBUTE = re.compile(
-    r"\b(?:eu|us|uk|" + "|".join(rx for terms in _TERMS.values() for rx in terms.values()) + ")",
+# Version patterns capture the advertised value. A connector does not imply a version.
+_VERSIONS = {
+    "pcie_version": (r"pci[- ]?e\s*(?:gen\s*)?", r"([1-7])(?:\.0)?"),
+    "usb_version": (r"usb(?:[- ](?:type[- ]?)?[abc])?", r"([123]\.[0-2]|4)(?:\.0)?"),
+    "hdmi_version": (r"hdmi", r"([12]\.\d)"),
+    "displayport_version": (r"display[- ]?port|dp", r"([12]\.\d)"),
+    "wifi_generation": (r"wi[- ‑]?fi", r"(6e|[4-7])"),
+    "bluetooth_version": (r"bluetooth|bt", r"([2-6]\.\d)"),
+    "thunderbolt_version": (r"thunderbolt", r"([1-5])"),
+}
+_APPAREL = re.compile(
+    r"\b(?:size|размер\w*|größe|groesse|talla|rozmiar|shirts?|tshirts?|tees?|hoodies?|jackets?|"
+    r"trousers|jeans|pants|sweaters?|gloves?|helmets?|skirts?|dress|shorts|vest|"
+    r"футболк\w*|шлем\w*|худи|куртк\w*|рубашк\w*|свитер\w*|брюк\w*|платье|перчатк\w*|"
+    r"helm|hemd|jacke|hose|kleid|pullover|casco|camiseta|camisa|chaqueta|pantalones|vestido|"
+    r"kask|koszulka|koszula|kurtka|bluza|spodnie|sukienka)\b|^\s*(?:[sml]|xx?s|x{1,5}l|[2-5]xl)\s*$",
     re.I,
 )
-
-
-_GROUPS = (*_PATTERNS.items(), ("shoe_size", _SIZE))
-_candidates = prefilter(["|".join(terms.values()) for terms in _TERMS.values()] + [_SIZE.pattern])
+_SCREEN = re.compile(
+    r"\b(?:monitor\w*|монитор\w*|экран\w*|матриц\w*|диспле\w*|телевизор\w*|tv|panel|"
+    r'display|screen|laptop|ноутбук\w*|notebook|bildschirm|pantalla|ekran|\d+\s*(?:hz|гц))\b|["″]|^\s*(?:va|tn)\s*$',
+    re.I,
+)
+# These short tokens also occur in measurements, possessives and model names.
+_USB_ALTERNATIVE = re.compile(r"^\s*/\s*([abc])\b", re.I)
+_SIZE_PREFIX = re.compile(r"(?:\d\s*|['’])$")
+_VERSION_SUFFIX = re.compile(r"^(?:\.\d|\s*(?:ghz|ггц|m|м|cm|см|ft)\b)", re.I)
+_GROUPS = (
+    *_PATTERNS.items(),
+    *(
+        (name, re.compile(rf"\b(?:{prefix})\s*{version}(?:\s*/\s*{version})?\b", re.I))
+        for name, (prefix, version) in _VERSIONS.items()
+    ),
+    ("shoe_size", _SIZE),
+)
+_GUARDS = (
+    [
+        _APPAREL.pattern if key == "clothing_size" else "|".join(terms.values())
+        for key, terms in _TERMS.items()
+    ]
+    + [prefix for prefix, _ in _VERSIONS.values()]
+    + [_SIZE.pattern]
+)
+_ANY_ATTRIBUTE = re.compile(r"\b(?:" + "|".join(_GUARDS) + ")", re.I)
+_candidates = prefilter(_GUARDS)
 
 
 def attributes(text: str, candidates: list[int] | None = None) -> Iterator[Spec]:
     if _candidates is None:
-        if not _ANY_ATTRIBUTE.search(text):
+        if not _ANY_ATTRIBUTE.search(text.strip()):
             return
         groups = _GROUPS
     else:
         indices = _candidates(text) if candidates is None else candidates
         groups = tuple(_GROUPS[i] for i in indices)
     for attr, pattern in groups:
+        if attr == "clothing_size" and not _APPAREL.search(text):
+            continue
         if attr == "shoe_size":
             for m in pattern.finditer(text):
                 yield Spec("shoe_size", m[2].replace(",", "."), m[1].upper(), m[0])
             continue
         for m in pattern.finditer(text):
+            if attr in _VERSIONS:
+                if not _VERSION_SUFFIX.match(text[m.end() :]):
+                    for part in m.groups():
+                        if part:
+                            yield Spec(attr, part.upper(), "", m[0])
+                continue
             value = tuple(_TERMS[attr])[int(str(m.lastgroup)[1:])]
+            if attr == "clothing_size" and _SIZE_PREFIX.search(text[: m.start()]):
+                continue
+            if value in {"VA", "TN"} and not _SCREEN.search(text):
+                continue
             if value == "new" and re.match(r"\s+balance\b", text[m.end() :], re.I):
                 continue
             if attr in {"condition", "grade", "material", "color"}:
@@ -93,6 +185,8 @@ def attributes(text: str, candidates: list[int] | None = None) -> Iterator[Spec]
             if attr == "accessory" and not _DEVICE.search(text):
                 continue
             yield Spec(attr, value, "", m[0])
+            if attr == "usb_connector" and (other := _USB_ALTERNATIVE.match(text[m.end() :])):
+                yield Spec(attr, "USB-" + other[1].upper(), "", m[0] + other[0])
         if attr == "accessory" and pattern.search(text):
             yield from device_specs(text)
 

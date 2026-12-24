@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Compare drive interfaces, panel labels, apparel letter sizes, connectors and advertised standard versions in Python and Rust. The new field names are reserved for built-in comparisons.
+
 - Bind RAM and drive labels to a single capacity, preserving model conflicts and avoiding false SKU matches.
 - Exclude refresh rates from screen diagonal guesses and compare explicit monitor pixel resolutions.
 

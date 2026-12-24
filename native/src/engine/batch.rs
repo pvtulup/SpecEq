@@ -122,11 +122,14 @@ impl Batch {
             brands,
             filter,
             // Dropping boundaries only adds candidates. The original patterns verify each hit.
-            attr_filter: regex::RegexSetBuilder::new(
-                attributes
-                    .iter()
-                    .map(|(_, s, _)| s.replace(r"\b", "").replace(r"\d", "[0-9]")),
-            )
+            attr_filter: regex::RegexSetBuilder::new(attributes.iter().map(|(key, s, _)| {
+                let guard = if key == "clothing_size" {
+                    &patterns["apparel_context"]
+                } else {
+                    s
+                };
+                guard.replace(r"\b", "").replace(r"\d", "[0-9]")
+            }))
             .case_insensitive(true)
             .build()
             .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))?,

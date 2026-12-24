@@ -121,12 +121,12 @@ Unsupported cases use the regular comparison path automatically.
 
 The [multilingual benchmark](https://github.com/pvtulup/SpecEq/tree/main/benchmarks/relevance)
 contains 60 synthetic queries with eight ranked candidates each. On these
-pools, standalone `rerank()` raised mean Recall@3 from **46.0% to 62.8%**.
+pools, standalone `rerank()` raised mean Recall@3 from **46.0% to 64.2%**.
 
 | Filter | Relevant items lost | Irrelevant items removed |
 | --- | ---: | ---: |
-| `safe` | 6 / 185 (3.2%) | 193 / 295 (65.4%) |
-| `strict` | 51 / 185 (27.6%) | 207 / 295 (70.2%) |
+| `safe` | 6 / 185 (3.2%) | 197 / 295 (66.8%) |
+| `strict` | 51 / 185 (27.6%) | 211 / 295 (71.5%) |
 
 Strict mode discards incomplete matches. If retaining relevant items matters
 most, consider reranking first. These synthetic judgments have no independent
@@ -678,6 +678,38 @@ Use the following numeric fields and units for all three settings.
 Pass one field name or an iterable of names. Unknown fields, conflicting
 settings and negative or non-finite tolerances raise an error.
 
+### Interfaces, panels and letter sizes
+
+The 0.10 development version exposes these fields through `extract()`,
+`parse().get()`, comparison checks, `ignore` and `required`.
+
+| Field | Examples | Canonical values |
+| --- | --- | --- |
+| `storage_interface` | NVMe, Serial ATA, SAS | NVMe, SATA, SAS |
+| `sata_version`, `pcie_version` | SATA III, PCI-E Gen 4, PCIe 4.0 | 3, 4, 4 |
+| `panel_type` | IPS, VA, TN, OLED, QD-OLED, AMOLED, QLED | QD-OLED and WOLED map to OLED |
+| `clothing_size` | T-shirt 2XL, Куртка XXL, talla M | XXS through 5XL, including XXL and XXXL |
+| `usb_connector` | Type-C, USB-A, USB-B, Micro-USB, Mini-USB | USB-C, USB-A, USB-B, Micro-USB, Mini-USB |
+| `video_connector` | HDMI, DP, DVI, VGA | HDMI, DisplayPort, DVI, VGA |
+| `usb_version`, `hdmi_version`, `displayport_version` | USB 3.2, HDMI 2.1, DP 1.4 | 3.2, 2.1, 1.4 |
+| `wifi_generation`, `bluetooth_version`, `thunderbolt_version` | Wi-Fi 6E, BT 5.3, Thunderbolt 4 | 6E, 5.3, 4 |
+
+```python
+from speceq import compare, parse
+
+assert parse("SSD NVMe PCIe Gen4").get("pcie_version") == "4"
+assert compare("T-shirt XXL", "Koszulka 2XL").is_match
+assert compare('Monitor 27" IPS', 'Monitor 27" OLED').has_conflict
+assert compare("USB 3.2", "USB-C").is_unknown
+assert compare("HDMI", "HDMI + DisplayPort").is_unknown
+```
+
+Versions are exact advertised requirements. A difference does not establish
+physical incompatibility. Multiple values of one field leave that check
+unknown. SpecEq does not infer a storage protocol from M.2, a USB version
+from the connector, or a numeric size from an apparel label. Letter sizes
+require a recognized clothing or size term or a standalone size code.
+
 ## Shopping requirements
 
 ```python
@@ -906,7 +938,7 @@ Versions track engineering milestones. The core stays usable offline without mod
 | 0.7 · Dataset audit and generation | Implemented | Audit labels, find contradictions, summarize issues, mine real titles and generate reproducible synthetic negatives with one verified field change. |
 | 0.8 · Search filtering and reranking | Implemented | Safe and strict filtering, stable reranking and lightweight Rust decisions. Measured filtering losses and Recall@3 on 60 synthetic search pools in five languages. |
 | 0.9 · Performance | Implemented | Combine native normalization and parsing, support more Latin characters, limit cache churn and allocate comparison data on demand. [Performance measurements](benchmarks/performance.md) cover latency, throughput and memory. |
-| 0.10 · Comparison quality | In progress | [5,000 synthetic pairs and automatic scoring](benchmarks/quality/README.md). Investigate false matches, false conflicts and missing evidence on development families. |
+| 0.10 · Comparison quality | In progress | [5,000 synthetic pairs and automatic scoring](benchmarks/quality/README.md). Improve computer and display comparisons, interface versions, connector types and apparel sizes. |
 | 1.0 · Stable release | Planned | Independently review labels, evaluate held-out families and publish quality and throughput results. Ship a demo, versioned docs and a verified PyPI package. |
 
 ### Longer-term directions

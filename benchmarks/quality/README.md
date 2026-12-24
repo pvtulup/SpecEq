@@ -144,15 +144,15 @@ checks for 14 additional examples. These are exploratory cases outside both
 scored splits. Each pair differs on one requested property. A match here can
 mean that only the shared property was recognized.
 
-- The screen comparison detects different pixel resolutions, but can miss
-  IPS versus OLED. Storage capacity alone can hide a change from NVMe to
-  SATA or a different PCIe generation.
-- Letter sizes, paint finishes, appliance energy classes and coffee form
-  can also go unchecked when another attribute matches.
-- The example pairs for Wi-Fi generation, lens aperture, bolt thread and
-  HDMI version return unknown. A generic model code can catch lamp bases
-  without dedicated socket support.
+The interface and apparel update catches six previously missed differences:
+IPS versus OLED, NVMe versus SATA, PCIe generation, clothing size, Wi-Fi
+generation and HDMI version. On the separate 60 search pools, mean Recall@3
+rose from 62.8% to 64.2%. Both filters removed four additional irrelevant
+items without increasing relevant losses. Development accuracy stayed at
+99.2%. These checks informed development and do not estimate general accuracy.
 
-Prioritize explicit conflicts that currently pass as matches. Add both
-positive controls and missing-value cases before treating a field as covered.
-These examples cannot estimate error rates in an entire product category.
+Paint finishes, appliance energy classes and coffee form can still go
+unchecked. The example pairs for lens aperture and bolt thread return
+unknown. A generic model code can catch lamp bases without dedicated socket
+support. See `tests/test_interfaces.py` for positive, negative, missing and
+ambiguous cases for the new fields.

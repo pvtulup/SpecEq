@@ -3,14 +3,17 @@
 from collections.abc import Iterable, Mapping
 from decimal import Decimal
 
-from ._attributes import _TERMS
+from ._attributes import _TERMS, _VERSIONS
 from ._quantities import _COUNT_UNITS, _UNITS, BUILTIN, UnitTable
 from .normalization import _LONG_UNITS
 
 Tolerance = Mapping[str, int | float | Decimal]
 _NUMERIC = {attr for attr, _, _ in _UNITS.values()} | {"count", "ram", "total_mass", "total_volume"}
 _FIELDS = (
-    _NUMERIC | (set(_TERMS) - {"accessory"}) | {"shoe_size", "tire", "dimensions", "viscosity"}
+    _NUMERIC
+    | set(_VERSIONS)
+    | (set(_TERMS) - {"accessory"})
+    | {"shoe_size", "tire", "dimensions", "viscosity"}
 )
 
 

@@ -49,7 +49,18 @@ class ProductResult(Result):
         }
 
 
-_VARIANT_FIELDS = {"color", "storage", "ram", "vram", "material", "shoe_size", "condition", "grade"}
+_VARIANT_FIELDS = {
+    "color",
+    "storage",
+    "ram",
+    "vram",
+    "material",
+    "clothing_size",
+    "panel_type",
+    "shoe_size",
+    "condition",
+    "grade",
+}
 
 
 def _key(name: str) -> str:

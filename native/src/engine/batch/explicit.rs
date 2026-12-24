@@ -185,6 +185,11 @@ impl Batch {
         }
         for i in self.attr_filter.matches(raw).into_iter() {
             let (attr, r, terms) = &self.attributes[i];
+            if attr == "clothing_size"
+                && !self.patterns["apparel_context"].get()?.is_match(raw).ok()?
+            {
+                continue;
+            }
             for c in r.captures_iter(raw) {
                 let m = c.get(0)?;
                 if attr == "shoe_size" {
@@ -200,7 +205,39 @@ impl Batch {
                 if attr == "accessory" && !self.patterns["device"].get()?.is_match(raw).ok()? {
                     continue;
                 }
+                // Version fields capture their value directly instead of indexing a vocabulary.
+                if terms.is_empty() {
+                    if !self.patterns["version_suffix"]
+                        .get()?
+                        .is_match(&raw[m.end()..])
+                        .ok()?
+                    {
+                        for part in c.iter().skip(1).flatten() {
+                            out.push((
+                                attr.clone(),
+                                part.as_str().to_uppercase(),
+                                String::new(),
+                                m.as_str().into(),
+                                "eq".into(),
+                            ));
+                        }
+                    }
+                    continue;
+                }
                 let value = terms.get(c.iter().skip(1).position(|v| v.is_some())?)?;
+                if attr == "clothing_size"
+                    && self.patterns["size_prefix"]
+                        .get()?
+                        .is_match(&raw[..m.start()])
+                        .ok()?
+                {
+                    continue;
+                }
+                if matches!(value.as_str(), "VA" | "TN")
+                    && !self.patterns["screen_context"].get()?.is_match(raw).ok()?
+                {
+                    continue;
+                }
                 if value == "new" && rx!(r"(?i)^\s+balance\b").is_match(&raw[m.end()..]) {
                     continue;
                 }
@@ -224,7 +261,18 @@ impl Batch {
                     String::new(),
                     m.as_str().to_owned(),
                     "eq".into(),
-                ))
+                ));
+                if attr == "usb_connector" {
+                    if let Some(other) = rx!(r"(?i)^\s*/\s*([abc])\b").captures(&raw[m.end()..]) {
+                        out.push((
+                            attr.clone(),
+                            format!("USB-{}", other[1].to_uppercase()),
+                            String::new(),
+                            format!("{}{}", m.as_str(), &other[0]),
+                            "eq".into(),
+                        ));
+                    }
+                }
             }
         }
         if out.iter().any(|r| r.0 == "accessory") {
