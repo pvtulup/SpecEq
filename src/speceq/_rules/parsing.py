@@ -1200,7 +1200,7 @@ def _parse(text: str) -> Parsed:
         for m in re.finditer(r"(?<!\d)(1[0-9]{2}|2[0-9]{2})(?!\d)", norm):
             _add(measures, "length", float(m.group(1)) * 10.0, "mm", "bare_tree")
     if ("телевизор" in norm or "tv" in norm or "монитор" in norm) and not _is_tv_box(norm):
-        for m in re.finditer(r"(?<![\d.,])([2-9]\d)(?![\d.,])", norm):
+        for m in re.finditer(r"(?<![\d.,])([2-9]\d)(?![\d.,]|\s*(?:hz|гц)\b)", norm):
             val = float(m.group(1))
             if 20 <= val <= 98:
                 _add(measures, "diagonal", val * 25.4, "mm", "bare_diagonal")

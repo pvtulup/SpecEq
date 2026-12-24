@@ -645,7 +645,9 @@ def _tv_values(text: str) -> list[int]:
     out = [int(x) for x in re.findall(r"(?<!\d)([2-9]\d)\s*(?:\"|дюйм)", text, re.I)]
     out.extend(
         int(x)
-        for x in re.findall(r"(?:телевизор|tv|монитор).{0,24}?(?<!\d)([2-9]\d)(?!\d)", text, re.I)
+        for x in re.findall(
+            r"(?:телевизор|tv|монитор).{0,24}?(?<!\d)([2-9]\d)(?!\d|\s*(?:hz|гц)\b)", text, re.I
+        )
     )
     return [v for v in out if 20 <= v <= 98]
 

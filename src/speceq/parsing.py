@@ -244,7 +244,9 @@ def _memory(text: str, spec: Spec, start: int, model_end: int) -> Spec | None:
         if spec.attribute == "ram" and start + spec.source.index("/") == model_end:
             return None
         return spec
-    if re.search(r"\b(?:SSD|HDD|storage|накопитель)$", before, re.I):
+    if spec.attribute != "ram" and re.search(
+        r"\b(?:SSD|HDD|storage|накопитель)\s*:?$", before, re.I
+    ):
         return replace(spec, attribute="storage")
     if re.search(r"\bVRAM$", before, re.I) or re.match(r"VRAM\b", after, re.I):
         return replace(spec, attribute="vram")

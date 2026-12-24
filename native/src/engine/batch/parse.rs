@@ -360,7 +360,7 @@ fn extra(batch: &Batch, s: &str, f: &mut Features) -> Option<()> {
     if any(s, &["\"", "дюйм", "телевизор", "tv", "монитор"]) {
         for r in [
             look!(r#"(?<!\d)([2-9]\d)\s*(?:"|дюйм)"#),
-            look!(r"(?:телевизор|tv|монитор).{0,24}?(?<!\d)([2-9]\d)(?!\d)"),
+            look!(r"(?:телевизор|tv|монитор).{0,24}?(?<!\d)([2-9]\d)(?!\d|\s*(?:hz|гц)\b)"),
         ] {
             for m in r.captures_iter(s) {
                 let v = m.ok()?[1].parse().ok()?;

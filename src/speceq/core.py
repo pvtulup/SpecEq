@@ -119,7 +119,7 @@ def _group(specs: tuple[Spec, ...]) -> dict[str, list[Spec]]:
 
 
 _PHONE = re.compile(r"\b(?:iphone|айфон|pixel|galaxy|samsung\s+s)\s*\d*", re.I)
-_DRIVE = re.compile(r"\b(?:ssd|hdd|flash|microsd|накопитель|флешка)\b", re.I)
+_DRIVE = re.compile(r"\b(?:ssd|hdd|storage|flash|microsd|накопитель|флешка)\b", re.I)
 _UNSUPPORTED_QUANTITY = re.compile(r"(?<!\w)[+-]\d|\d+[.,]\d{7,}")
 
 
@@ -181,6 +181,10 @@ def _comparison_fields(
 def _context(
     raw: str, fields: dict[str, list[Spec]], policy: Policy, masked: set[str] | frozenset[str]
 ) -> str:
+    # Labelled capacities already have explicit checks. Context rules can
+    # otherwise read "RAM 24 GB" as a model code or mix RAM and drive sizes.
+    if "ram" in fields and ("storage" not in fields or _DRIVE.search(raw)):
+        masked = masked | {"ram", "storage"}
     for values in fields.values():
         for spec in values:
             if spec.attribute in policy.table.fields or (

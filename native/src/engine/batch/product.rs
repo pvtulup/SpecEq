@@ -474,7 +474,9 @@ fn memory(text: &str, model_end: Option<usize>, specs: &mut Vec<Spec>) {
         }
         let before = tail(&text[..start], 36).trim_end();
         let after = text[*offset..].trim_start();
-        let attr = if rx!(r"(?i)\b(?:SSD|HDD|storage|накопитель)$").is_match(before) {
+        let attr = if s.0 != "ram"
+            && rx!(r"(?i)\b(?:SSD|HDD|storage|накопитель)\s*:?$").is_match(before)
+        {
             "storage"
         } else if rx!(r"(?i)\bVRAM$").is_match(before) || rx!(r"(?i)^VRAM\b").is_match(after) {
             "vram"

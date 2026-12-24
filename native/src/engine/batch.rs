@@ -231,34 +231,18 @@ impl Batch {
 
         // Only rule evaluation needs codes, dimensions and model families.
         // Policy-specific text must never populate the shared title cache.
-        let mut masked = None;
-        if let Some(policy) = options.filter(|o| !o.ignored.is_empty()) {
-            if readings
-                .iter()
-                .any(|r| policy.ignored.contains(&r.0) && !r.0.starts_with("total_"))
-            {
-                let mut raw = original.to_owned();
-                for r in readings {
-                    if policy.ignored.contains(&r.0) && !r.0.starts_with("total_") {
-                        // Repeated substrings require the reference boundary matcher.
-                        if raw.matches(&r.3).count() != 1 {
-                            return None;
-                        }
-                        raw = raw.replace(&r.3, " ");
-                    } else if r.4 != "eq" || r.0 == "shoe_size" {
-                        raw = raw.replace(&r.3, " ")
-                    }
-                }
-                masked = Some(raw);
-            }
-        }
         let temporary;
-        let t = if let Some(text) = masked {
-            temporary = self.parse(text.trim())?;
+        let t = if let Some(policy) = options.filter(|o| {
+            !o.ignored.is_empty()
+                && readings
+                    .iter()
+                    .any(|r| o.ignored.contains(&r.0) && !r.0.starts_with("total_"))
+        }) {
+            temporary = self.parse_context(original, readings, Some(&policy.ignored))?;
             &temporary
         } else {
             item.context
-                .get_or_init(|| self.parse_context(original, readings).map(Box::new))
+                .get_or_init(|| self.parse_context(original, readings, None).map(Box::new))
                 .as_deref()?
         };
         let mut rule = None;
@@ -303,10 +287,18 @@ impl Batch {
         ))
     }
 
-    fn parse_context(&self, raw: &str, readings: &[Spec]) -> Option<Facts> {
+    fn parse_context(&self, raw: &str, readings: &[Spec], ignored: Option<&Set>) -> Option<Facts> {
+        let memory = readings.iter().any(|r| r.0 == "ram")
+            && (!readings.iter().any(|r| r.0 == "storage") || drive(raw));
         let mut context = std::borrow::Cow::Borrowed(raw);
         for r in readings {
-            if r.4 != "eq" || r.0 == "shoe_size" {
+            let mask = memory && matches!(r.0.as_str(), "ram" | "storage")
+                || ignored.is_some_and(|keys| keys.contains(&r.0) && !r.0.starts_with("total_"));
+            // Repeated substrings require the reference boundary matcher.
+            if mask && context.matches(&r.3).count() != 1 {
+                return None;
+            }
+            if mask || r.4 != "eq" || r.0 == "shoe_size" {
                 context = std::borrow::Cow::Owned(context.replace(&r.3, " "));
             }
         }
@@ -372,8 +364,11 @@ fn explicit_status<'a, const DETAILS: bool>(
     Some((status, checks))
 }
 
+fn drive(text: &str) -> bool {
+    rx!(r"(?i)\b(?:ssd|hdd|storage|flash|microsd|накопитель|флешка)\b").is_match(text)
+}
+
 fn ambiguous(a: &Spec, b: &Spec, x: &str, y: &str) -> bool {
-    let drive = rx!(r"(?i)\b(?:ssd|hdd|flash|microsd|накопитель|флешка)\b");
     let (small, large) = if num(&a.1) <= num(&b.1) {
         (a, b)
     } else {
@@ -382,8 +377,8 @@ fn ambiguous(a: &Spec, b: &Spec, x: &str, y: &str) -> bool {
     num(&small.1) <= 32.0
         && num(&large.1) >= 64.0
         && !small.3.contains('/')
-        && !drive.is_match(x)
-        && !drive.is_match(y)
+        && !drive(x)
+        && !drive(y)
 }
 
 fn phone(s: &str) -> bool {

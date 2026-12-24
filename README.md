@@ -1,6 +1,6 @@
 # SpecEq
 
-[![PyPI downloads per month](https://img.shields.io/pypi/dm/speceq)](https://pypistats.org/packages/speceq)
+[![PyPI downloads per month](https://badgen.net/pypi/dm/speceq)](https://pypistats.org/packages/speceq)
 
 **Because similar doesn't mean compatible.**
 
@@ -74,9 +74,11 @@ assert compare("coffee 1 kg", "coffee").is_unknown
 The [synthetic benchmark](benchmarks/quality/README.md) contains 5,000 pairs
 in five languages across ten categories. On the 4,000 development pairs,
 the development version detects 1,568 of 1,600 conflicts (98% recall,
-97.76% precision), up from 1,480 in 0.9.0. These examples guided rule changes.
+100% precision), up from 1,480 in 0.9.0. These examples guided rule changes.
 The remaining 1,000 pairs cover separate product families reserved for final evaluation.
 These template-based labels still need independent review.
+See [coverage gaps](benchmarks/quality/README.md#domain-probes) for examples
+where matching one attribute can hide a difference in another.
 
 Run `python benchmarks/quality/evaluate.py` with SpecEq installed to see
 per-category and per-language scores. [Baseline and confusion matrix](benchmarks/quality/baseline.md).
@@ -123,8 +125,8 @@ pools, standalone `rerank()` raised mean Recall@3 from **46.0% to 62.8%**.
 
 | Filter | Relevant items lost | Irrelevant items removed |
 | --- | ---: | ---: |
-| `safe` | 8 / 185 (4.3%) | 193 / 295 (65.4%) |
-| `strict` | 54 / 185 (29.2%) | 207 / 295 (70.2%) |
+| `safe` | 6 / 185 (3.2%) | 193 / 295 (65.4%) |
+| `strict` | 51 / 185 (27.6%) | 207 / 295 (70.2%) |
 
 Strict mode discards incomplete matches. If retaining relevant items matters
 most, consider reranking first. These synthetic judgments have no independent

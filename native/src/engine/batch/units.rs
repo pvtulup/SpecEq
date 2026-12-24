@@ -546,7 +546,7 @@ fn contextual(s: &str, m: &mut Measures, f: &mut Features) -> Option<()> {
     if has(&["телевизор", "tv", "монитор"])
         && !has(&["tv box", "mi box", "тв приставка", "тв-приставка"])
     {
-        for cap in look!(r"(?<![\d.,])([2-9]\d)(?![\d.,])").captures_iter(s) {
+        for cap in look!(r"(?<![\d.,])([2-9]\d)(?![\d.,]|\s*(?:hz|гц)\b)").captures_iter(s) {
             let x = num(&cap.ok()?[1]);
             if x <= 98. {
                 add(m, "diagonal", x * 25.4, "bare_diagonal")

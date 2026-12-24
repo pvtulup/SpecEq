@@ -63,6 +63,9 @@ _SIZE = re.compile(
 _TIRE = re.compile(rf"{_START}(\d{{3}})\s*/\s*(\d{{2}})\s*[rр](\d{{2}})(?!\d)", re.I)
 _OIL = re.compile(rf"{_START}(0|5|10|15|20|25)\s*w\s*[-–‑]?\s*(16|20|30|40|50|60)(?!\w)", re.I)
 _RAM = r"(?:ram|озу)"
+_MEMORY_LABEL = rf"({_RAM}|ssd|hdd|storage|накопитель)"
+_MEMORY_PREFIX = re.compile(rf"\b{_MEMORY_LABEL}\s*:?\s*$", re.I)
+_MEMORY_SUFFIX = re.compile(rf"\s*{_MEMORY_LABEL}\b", re.I)
 _COUNT = re.compile(rf"{_START}(\d{{1,5}})\s*{_COUNT_UNIT}(?!\w)", re.I)
 
 
@@ -139,6 +142,7 @@ def _complex_quantities(text: str, table: UnitTable) -> tuple[Spec, ...]:
     specs: list[Spec] = []
     # Consume compound forms first, so 8/256 GB is never parsed as two drives.
     specs, remaining = extract_constraints(text, table.units, table.resolve, _scale)
+    label_end = 0
     for pattern in (_TIRE, _OIL, _SIZE, _MEMORY, table.amount, _COUNT):
         spans = []
         for m in pattern.finditer(remaining):
@@ -170,12 +174,15 @@ def _complex_quantities(text: str, table: UnitTable) -> tuple[Spec, ...]:
                         continue
                 count = m["count"] or m["after"]
                 if attr == "storage":
-                    before = text[max(0, m.start() - 12) : m.start()]
-                    after = text[m.end() : m.end() + 12]
-                    if re.match(rf"\s*{_RAM}\b", after, re.I) or (
-                        re.search(rf"\b{_RAM}\s*:?\s*$", before, re.I)
-                        and not re.search(r"\d\s*(?:gb|гб)\s*(?:ram|озу)\s*$", before, re.I)
-                    ):
+                    # Bind a label once, on either side of its capacity.
+                    # Both "SSD 1 TB RAM 16 GB" and "1 TB SSD 16 GB RAM" are common.
+                    before = text[max(label_end, m.start() - 16) : m.start()]
+                    label = _MEMORY_PREFIX.search(before)
+                    if label is None:
+                        label = _MEMORY_SUFFIX.match(text, m.end())
+                        if label:
+                            label_end = label.end()
+                    if label and label[1].lower() in ("ram", "озу"):
                         attr = "ram"
                 value = _scale(m["num"], factor)
                 specs.append(Spec(attr, value, unit, source))

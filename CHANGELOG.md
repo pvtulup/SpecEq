@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Bind RAM and drive labels to a single capacity, preserving model conflicts and avoiding false SKU matches.
+- Exclude refresh rates from screen diagonal guesses and compare explicit monitor pixel resolutions.
+
 - Distinguish like-new from new in German, Spanish and Polish. Expand Spanish and Polish leather terms.
 - Recognize German, Spanish and Polish piece counts on their own and after pack multipliers.
   These built-in count units are now reserved in custom parser configurations.

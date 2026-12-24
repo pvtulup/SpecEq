@@ -55,6 +55,7 @@ impl Batch {
             );
         }
         let mut out = Vec::new();
+        let mut label_end = 0;
         for key in ["tire", "oil", "size", "memory", "amount", "count"] {
             let mut ranges = Vec::new();
             for capture in self.patterns[key].get()?.captures_iter(rest.as_str()) {
@@ -115,12 +116,20 @@ impl Batch {
                         }
                         let mut kind = attr.as_str();
                         if kind == "storage" {
-                            let left = tail(&raw[..m.start()], 12);
-                            let right = head(&raw[m.end()..], 12);
-                            if rx!(r"(?i)^\s*(?:ram|озу)\b").is_match(right)
-                                || rx!(r"(?i)\b(?:ram|озу)\s*:?\s*$").is_match(left)
-                                    && !rx!(r"(?i)\d\s*(?:gb|гб)\s*(?:ram|озу)\s*$").is_match(left)
-                            {
+                            // Keep the same single-use label binding as _complex_quantities.
+                            let left = tail(&raw[label_end..m.start()], 16);
+                            let label = rx!(r"(?i)\b(ram|озу|ssd|hdd|storage|накопитель)\s*:?\s*$")
+                                .captures(left)
+                                .or_else(|| {
+                                    let suffix =
+                                        rx!(r"(?i)^\s*(ram|озу|ssd|hdd|storage|накопитель)\b")
+                                            .captures(&raw[m.end()..])?;
+                                    label_end = m.end() + suffix.get(0)?.end();
+                                    Some(suffix)
+                                });
+                            if label.is_some_and(|c| {
+                                matches!(c[1].to_lowercase().as_str(), "ram" | "озу")
+                            }) {
                                 kind = "ram"
                             }
                         }

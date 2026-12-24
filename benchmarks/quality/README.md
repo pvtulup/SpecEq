@@ -107,7 +107,7 @@ not imply complete coverage.
 Of the 71 remaining errors, 33 concern computers, 32 mobile capacities
 and six displays. The computer cases account for 30 of 36 false conflicts.
 
-### Timing check
+### Timing check for condition, material and pack changes
 
 Windows x64, CPython 3.13.5, four workers, same native extension and two
 processes alternating scans. Each cell shows the two session medians in
@@ -127,3 +127,32 @@ including check formatting. Four warmups precede each measurement.
 Search timings varied between sessions. The first rerank run took about
 4% longer, while the second was nearly unchanged. These measurements do
 not establish a general speedup or a consistent slowdown.
+
+### Computers and displays
+
+Binding each capacity label once and excluding refresh rates from diagonal
+guesses resolved all 33 computer and six display errors. Development accuracy
+rose from 3,929 to 3,968 correct decisions out of 4,000. Macro F1 rose from
+98.02% to 99.01%. The remaining 32 disagreements concern ambiguous mobile
+capacities. The separate search pools lost six relevant items in safe mode,
+down from eight. Standalone Recall@3 stayed at 62.8%.
+
+## Domain probes
+
+Run `python benchmarks/quality/domains.py` to print the decisions and
+checks for 14 additional examples. These are exploratory cases outside both
+scored splits. Each pair differs on one requested property. A match here can
+mean that only the shared property was recognized.
+
+- The screen comparison detects different pixel resolutions, but can miss
+  IPS versus OLED. Storage capacity alone can hide a change from NVMe to
+  SATA or a different PCIe generation.
+- Letter sizes, paint finishes, appliance energy classes and coffee form
+  can also go unchecked when another attribute matches.
+- The example pairs for Wi-Fi generation, lens aperture, bolt thread and
+  HDMI version return unknown. A generic model code can catch lamp bases
+  without dedicated socket support.
+
+Prioritize explicit conflicts that currently pass as matches. Add both
+positive controls and missing-value cases before treating a field as covered.
+These examples cannot estimate error rates in an entire product category.

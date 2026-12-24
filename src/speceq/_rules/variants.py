@@ -20,9 +20,17 @@ def _ddr_conflict(q: Parsed, t: Parsed) -> bool:
     return bool(t_gen and q_gen.isdisjoint(t_gen))
 
 
+_PIXELS = re.compile(r"\b([1-9]\d{3})\s*[xх×]\s*([1-9]\d{2,3})(?:px)?\b(?!\s*(?:mm|cm|мм|см)\b)")
+
+
 def _resolution_conflict(q: Parsed, t: Parsed) -> bool:
-    if not any(w in q.text + " " + t.text for w in ("телевизор", "монитор", "tv")):
+    if not any(w in q.text + " " + t.text for w in ("телевизор", "монитор", "monitor", "tv")):
         return False
+    pixels = set(_PIXELS.findall(q.text))
+    if pixels:
+        offered = _PIXELS.findall(t.text)
+        if offered and pixels.isdisjoint(offered):
+            return True
     q_res = set(re.findall(r"(?<!\d)([248])\s*k(?![a-zа-я])", q.text, re.I))
     if not q_res:
         return False

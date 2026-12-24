@@ -128,6 +128,19 @@ fn values<'a>(rx: &Regex, text: &'a str, resolution: bool) -> Vec<(&'a str, &'a 
         .collect()
 }
 
+fn pixels(text: &str) -> Vec<(&str, &str)> {
+    rx!(r"\b([1-9]\d{3})\s*[xх×]\s*([1-9]\d{2,3})(?:px)?\b")
+        .captures_iter(text)
+        .filter_map(|c| {
+            let tail = &text[c.get(0)?.end()..];
+            if rx!(r"^\s*(?:mm|cm|мм|см)\b").is_match(tail) {
+                return None;
+            }
+            Some((c.get(1)?.as_str(), c.get(2)?.as_str()))
+        })
+        .collect()
+}
+
 fn disjoint<T: PartialEq>(a: &[T], b: &[T]) -> bool {
     !a.is_empty() && !b.is_empty() && !a.iter().any(|x| b.contains(x))
 }
@@ -242,12 +255,14 @@ impl RuleEngine {
                         && disjoint(&self.generations(q), &self.generations(t))
                 }
                 "resolution" => {
-                    tv && q.contains('k')
-                        && t.contains('k')
-                        && disjoint(
-                            &values(&self.resolution, q, true),
-                            &values(&self.resolution, t, true),
-                        )
+                    (tv || q.contains("monitor") || t.contains("monitor"))
+                        && (q.contains(['x', 'х', '×']) && disjoint(&pixels(q), &pixels(t))
+                            || q.contains('k')
+                                && t.contains('k')
+                                && disjoint(
+                                    &values(&self.resolution, q, true),
+                                    &values(&self.resolution, t, true),
+                                ))
                 }
                 "ratio" => {
                     if q.matches(':').count() <= 1 && t.matches(':').count() <= 1 {

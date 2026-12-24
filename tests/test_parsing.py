@@ -117,3 +117,20 @@ def test_ambiguous_or_conditional(title):
 def test_quantities():
     assert parse("6х500 г").get("total_mass") == "3000 g"
     assert parse("0,5 литра").get("volume") == "500 ml"
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "SSD 1 TB RAM 16 GB",
+        "SSD: 1 TB RAM: 16 GB",
+        "storage 1 TB RAM 16 GB",
+        "1 TB SSD 16 GB RAM",
+        "16 GB RAM 1 TB SSD",
+        "HDD 1000GB RAM 16GB",
+        "ОЗУ 16 ГБ накопитель 1 ТБ",
+    ],
+)
+def test_capacity_labels_bind_once(title):
+    product = parse(title)
+    assert (product.ram, product.storage) == ("16 GB", "1000 GB")
