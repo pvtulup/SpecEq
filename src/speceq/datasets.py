@@ -178,7 +178,9 @@ def mine_negatives(
     context = query
     for group in fields.values():
         for spec in group:
-            context = context.replace(spec.source, " ")
+            # DDR and GDDR families are useful product anchors even without a noun.
+            if spec.attribute not in {"memory_type", "graphics_memory_type"}:
+                context = context.replace(spec.source, " ")
     anchors = {t for t in _tokens(context) if len(t) > 1 and t.isalpha()} - _STOP
     if not anchors:
         return []

@@ -133,7 +133,7 @@ from speceq import compare, compare_many, extract
         ("Nike men's shoes US 9", "Nike EU 42.5", "match"),
         ("Nike shoes US 9", "Nike EU 42", "unknown"),
         ("Nike men's shoes US 9", "Nike women's shoes EU 42", "unknown"),
-        ("Adidas men's shoes US 9", "Adidas EU 42", "unknown"),
+        ("Adidas men's shoes US 9", "Adidas EU 42", "conflict"),
         ("Nike men's shoes US 14", "Nike EU 49", "unknown"),
         ("iPhone 15 до 256 ГБ", "iPhone 15 8 ГБ", "match"),
         ("iPhone 15 до 256 ГБ", "iPhone 16 128 ГБ", "conflict"),

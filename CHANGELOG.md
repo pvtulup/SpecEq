@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.11.0
+
+SpecEq now explains differences in memory, CPU sockets, SSD sizes, tires,
+finishes and clothing sizes. It also compares lenses, lighting, appliances
+and fasteners, with batch support in Rust.
+
+- Compare DDR, LPDDR and GDDR labels, memory data rates, module formats,
+  buffering, ECC, CPU sockets, motherboard and drive formats, and M.2 sizes.
+  Explicit DDR conflicts now use `memory_type`. Keep the contextual `ddr`
+  rule for compact slot counts. Bind capacities next to DDR and DIMM to RAM.
+
+- Compare tire seasons, surface finishes, protective coatings and W/L jeans.
+  Standard tire labels such as 91V now report `tire_load_index` and
+  `tire_speed_rating` separately in place of the generic `tire_index` conflict.
+- Compare EU, US and UK labels for selected adult Nike and adidas footwear
+  in both engines, including fractional EU sizes. Rust handles batch shoe comparisons.
+
+- Compare lens aperture and focal length, lamp bases, color temperature,
+  luminous flux, appliance energy classes and metric fasteners in Python and Rust.
+  The [field names](https://github.com/pvtulup/SpecEq/blob/v0.11.0/docs/comparison.md#specialized-product-fields) and lumen
+  aliases are now reserved for built-in rules.
+
 ## 0.10.0
 
 SpecEq now catches differences such as NVMe vs SATA, IPS vs OLED and Wi-Fi 6 vs 6E.

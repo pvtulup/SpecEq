@@ -165,8 +165,9 @@ rose from 62.8% to 64.2%. Both filters removed four additional irrelevant
 items without increasing relevant losses. Development accuracy stayed at
 99.2%. These checks informed development and do not estimate general accuracy.
 
-Paint finishes, appliance energy classes and coffee form can still go
-unchecked. The example pairs for lens aperture and bolt thread return
-unknown. A generic model code can catch lamp bases without dedicated socket
-support. See `tests/test_interfaces.py` for positive, negative, missing and
-ambiguous cases for the new fields.
+In 0.11, explicit fields now catch lens aperture, bolt thread,
+appliance energy class and lamp base differences. The first three previously
+returned unknown or match. The lamp example previously relied on a generic
+model code. Paint sheen differences now produce a finish conflict. Coffee form can still go unchecked.
+See [specialized fields](../../docs/comparison.md#specialized-product-fields)
+and `tests/test_domains.py` for additional multilingual examples.

@@ -64,7 +64,6 @@ _CPU = re.compile(
     r"\b(?:Ryzen\s+[3579]\s+\d{4}[a-z]{0,3}|(?:Core\s+)?i[3579][ -]\d{4,5}[a-z]{0,3})\b", re.I
 )
 _GPU = re.compile(r"\b(?:(?:RTX|GTX|RX)\s*\d{3,4}(?:\s*(?:ti|super|xtx?))?)\b", re.I)
-_DDR = re.compile(r"\b(?:LP)?DDR[345](?:X)?\b", re.I)
 _SCREEN = re.compile(r"\b(?:FHD|QHD|UHD|HD|4K|8K|\d{3,4} × \d{3,4})\b", re.I)
 _INCH = re.compile(r"\b(1[0-9][.,]\d)(?=\s+(?:FHD|HD|UHD|QHD|IPS|OLED)\b)", re.I)
 _SERIES = re.compile(
@@ -248,13 +247,17 @@ def _memory(text: str, spec: Spec, start: int, model_end: int) -> Spec | None:
         r"\b(?:SSD|HDD|storage|накопитель)\s*:?$", before, re.I
     ):
         return replace(spec, attribute="storage")
-    if re.search(r"\bVRAM$", before, re.I) or re.match(r"VRAM\b", after, re.I):
+    if re.search(r"\b(?:VRAM|GDDR[- ]?[3-7]X?)$", before, re.I) or re.match(
+        r"(?:VRAM|GDDR[- ]?[3-7]X?)\b", after, re.I
+    ):
         return replace(spec, attribute="vram")
-    if re.match(r"(?:RAM|(?:LP)?DDR[345]X?)\b", after, re.I):
+    if re.match(r"(?:RAM|(?:LP[- ]?)?DDR[- ]?[2-5][XLT]?)\b", after, re.I):
         return replace(spec, attribute="ram")
     if re.search(r"\b(?:RTX|GTX|RX)\s*\d{3,4}(?:\s*(?:ti|super|xtx?))?$", before, re.I):
         return replace(spec, attribute="vram")
-    if spec.attribute == "ram" or re.search(r"\b(?:LP)?DDR[345]X?$", before, re.I):
+    if spec.attribute == "ram" or re.search(
+        r"\b(?:LP[- ]?)?DDR[- ]?[2-5][XLT]?(?:-\d{4,5})?$", before, re.I
+    ):
         return replace(spec, attribute="ram")
     if re.match(r"(?:SSD|HDD)\b", after, re.I):
         return replace(spec, attribute="storage")
@@ -283,7 +286,6 @@ def _specs(
     for name, pattern in (
         ("cpu", _CPU),
         ("gpu", _GPU),
-        ("memory_type", _DDR),
         ("resolution", _SCREEN),
     ):
         for m in pattern.finditer(text):
@@ -293,7 +295,7 @@ def _specs(
                 and category not in {"monitor", "laptop", "television", "phone"}
             ):
                 continue
-            value = m[0].upper() if name in {"resolution", "memory_type"} else m[0]
+            value = m[0].upper() if name == "resolution" else m[0]
             result.append(Spec(name, value, "", m[0]))
     if category == "laptop" and not any(s.attribute == "diagonal" for s in result):
         for m in _INCH.finditer(text):
@@ -422,7 +424,6 @@ def _product_parser() -> Any:
         "android": _ANDROID,
         "cpu": _CPU,
         "gpu": _GPU,
-        "memory_type": _DDR,
         "resolution": _SCREEN,
     }
     sources = {key: rx.pattern for key, rx in patterns.items()}

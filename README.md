@@ -21,10 +21,11 @@ German, Spanish and Polish.
 ## What's New
 
 <!-- whats-new:start -->
-**[SpecEq 0.10.0](https://github.com/pvtulup/SpecEq/releases/tag/v0.10.0)**
+**[SpecEq 0.11.0](https://github.com/pvtulup/SpecEq/releases/tag/v0.11.0)**
 
-SpecEq now catches differences such as NVMe vs SATA, IPS vs OLED and Wi-Fi 6 vs 6E.
-A new benchmark covers 5,000 product pairs in five languages.
+SpecEq now explains differences in memory, CPU sockets, SSD sizes, tires,
+finishes and clothing sizes. It also compares lenses, lighting, appliances
+and fasteners, with batch support in Rust.
 <!-- whats-new:end -->
 
 [All releases](https://github.com/pvtulup/SpecEq/releases) · Get updates on GitHub via **Watch → Custom → Releases**.
@@ -203,8 +204,8 @@ speceq batch examples/pairs.csv
 ## Benchmarks
 
 On [60 synthetic search queries](https://github.com/pvtulup/SpecEq/blob/main/docs/search.md#search-quality) in five languages,
-reranking raised mean Recall@3 from **46.0% to 64.2%** in SpecEq 0.10.0.
-The default filter removed 197 of 295 irrelevant listings and 6 of 185 relevant
+reranking raised mean Recall@3 from **46.0% to 64.7%** in SpecEq 0.11.0.
+The default filter removed 199 of 295 irrelevant listings and 6 of 185 relevant
 ones. Check these trade-offs on your own catalog before enabling filtering.
 
 [Comparison benchmark](https://github.com/pvtulup/SpecEq/tree/main/benchmarks/quality) · [Speed and memory measurements](https://github.com/pvtulup/SpecEq/blob/main/benchmarks/performance.md)
@@ -215,6 +216,9 @@ ones. Check these trade-offs on your own catalog before enabling filtering.
 | --- | --- |
 | 0.9 · Released | Faster native parsing, broader Unicode coverage and lower cache overhead |
 | 0.10 · Released | Multilingual quality checks, computer interfaces, display panels, clothing sizes and connectivity standards |
+| 0.11 · Released | [Electronics, lenses, lighting, appliances, fasteners, tires, finishes and sizes](https://github.com/pvtulup/SpecEq/blob/main/docs/comparison.md#specialized-product-fields) |
+| 0.12 · Planned | Fewer false conflicts and better search results across languages |
+| 0.13 · Planned | Stable API, Python and Rust parity, speed and memory checks |
 | 1.0 · Planned | Independently reviewed labels, evaluation on held-out families, an interactive demo and versioned documentation |
 
 [Full roadmap](https://github.com/pvtulup/SpecEq/blob/main/ROADMAP.md) · [Changelog](https://github.com/pvtulup/SpecEq/blob/main/CHANGELOG.md) · [Development guide](https://github.com/pvtulup/SpecEq/blob/main/docs/development.md) · [MIT license](https://github.com/pvtulup/SpecEq/blob/main/LICENSE)

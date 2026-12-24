@@ -56,6 +56,7 @@ struct Options {
     memory: bool,
 }
 
+type ShoeCharts = HashMap<String, HashMap<String, usize>>;
 type Vocabulary = Vec<(String, String, Vec<String>)>;
 // Attribute, canonical value, unit, original evidence and operator.
 type Spec = (String, String, String, String, String);
@@ -69,6 +70,9 @@ pub struct Batch {
     scanner: Py<Quantities>,
     brands: Set,
     mobile_family: Regex,
+    memory_prefix: Regex,
+    memory_suffix: Regex,
+    shoe_charts: ShoeCharts,
     attr_filter: regex::RegexSet,
     attributes: Vec<(String, Regex, Vec<String>)>,
     patterns: HashMap<String, LazyPattern>,
@@ -112,23 +116,27 @@ impl Batch {
         codes: Py<Codes>,
         scanner: Py<Quantities>,
         brands: Set,
-        attributes: Vocabulary,
+        vocabulary: (Vocabulary, ShoeCharts),
         patterns: HashMap<String, String>,
         series: Vec<(String, String)>,
         filter: Py<PatternSet>,
     ) -> PyResult<Self> {
+        let (attributes, shoe_charts) = vocabulary;
         Ok(Self {
             codes,
             scanner,
             brands,
             filter,
+            shoe_charts,
+            memory_prefix: compile(&patterns["memory_prefix"])?,
+            memory_suffix: compile(&patterns["memory_suffix"])?,
             mobile_family: compile(&patterns["mobile_family"])?,
             // Dropping boundaries only adds candidates. The original patterns verify each hit.
             attr_filter: regex::RegexSetBuilder::new(attributes.iter().map(|(key, s, _)| {
                 let guard = if key == "clothing_size" {
                     &patterns["apparel_context"]
                 } else {
-                    s
+                    patterns.get(&format!("hint_{key}")).unwrap_or(s)
                 };
                 guard.replace(r"\b", "").replace(r"\d", "[0-9]")
             }))
@@ -228,14 +236,8 @@ impl Batch {
             return None;
         }
         let raw = options.map_or(query.raw.as_str(), |o| o.raw.as_str());
-        let (status, checks) = explicit_status::<DETAILS>(
-            expected,
-            readings,
-            raw,
-            original,
-            options,
-            &self.mobile_family,
-        )?;
+        let (status, checks) =
+            explicit_status::<DETAILS>(expected, readings, raw, original, options, self)?;
         if status == "conflict" {
             return Some((status, None, checks));
         }
@@ -317,13 +319,41 @@ impl Batch {
     }
 }
 
+fn shoe_status(batch: &Batch, a: &Spec, b: &Spec, raw: &str, title: &str) -> Option<&'static str> {
+    if a.2 == b.2 {
+        return Some(if a.1 == b.1 { "match" } else { "conflict" });
+    }
+    let has = |key: &str, text: &str| batch.patterns[key].get()?.is_match(text).ok();
+    let either = |key: &str| Some(has(key, raw)? || has(key, title)?);
+    let brand = match (either("nike")?, either("adidas")?) {
+        (true, false) => "nike",
+        (false, true) => "adidas",
+        _ => return Some("unknown"),
+    };
+    if !has(brand, raw)? || !has(brand, title)? || !either("shoes")? || either("kids")? {
+        return Some("unknown");
+    }
+    let gender = match (either("men")?, either("women")?) {
+        (true, false) => "men",
+        (false, true) => "women",
+        _ => return Some("unknown"),
+    };
+    let chart = batch.shoe_charts.get(&format!("{brand}_{gender}"))?;
+    let row = |s: &Spec| chart.get(&format!("{}{}", s.2, s.1));
+    Some(match (row(a), row(b)) {
+        (Some(x), Some(y)) if x == y => "match",
+        (Some(_), Some(_)) => "conflict",
+        _ => "unknown",
+    })
+}
+
 fn explicit_status<'a, const DETAILS: bool>(
     expected: &Expected,
     readings: &'a [Spec],
     raw: &str,
     original: &str,
     options: Option<&Options>,
-    mobile: &Regex,
+    batch: &Batch,
 ) -> Option<(&'static str, Vec<Check<'a>>)> {
     let mut checks: Vec<Check> = Vec::with_capacity(if DETAILS { expected.len() } else { 0 });
     let mut conflict = false;
@@ -333,6 +363,7 @@ fn explicit_status<'a, const DETAILS: bool>(
         let mut first: Option<&Spec> = None;
         let mut uncertain = false;
         for reading in readings.iter().filter(|v| v.0 == *attr) {
+            uncertain |= attr == "shoe_size" && !left.is_empty() && first.is_some();
             let reference = first.get_or_insert(reading);
             uncertain |= reading.4 != "eq" || reading.1 != reference.1;
             if DETAILS {
@@ -347,8 +378,17 @@ fn explicit_status<'a, const DETAILS: bool>(
             (None, _) => "match",
             (_, Some(b)) if left.iter().any(|v| v.4 != "eq") => constraint(left, &b.1),
             (Some(a), _) if left.iter().any(|r| r.1 != a.1) => "unknown",
-            (Some(a), Some(b)) if attr == "storage" && ambiguous(a, b, raw, original, mobile) => {
+            (Some(a), Some(b))
+                if attr == "storage" && ambiguous(a, b, raw, original, &batch.mobile_family) =>
+            {
                 "unknown"
+            }
+            (Some(a), Some(b)) if attr == "shoe_size" => {
+                if left.len() == 1 {
+                    shoe_status(batch, a, b, raw, original)?
+                } else {
+                    "unknown"
+                }
             }
             (Some(a), Some(b)) if a.1 == b.1 => "match",
             _ => "conflict",

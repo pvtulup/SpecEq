@@ -3,7 +3,7 @@
 from collections.abc import Iterable, Mapping
 from decimal import Decimal
 
-from ._attributes import _TERMS, _VERSIONS
+from ._attributes import _DOMAINS, _TERMS, _VERSIONS
 from ._quantities import _COUNT_UNITS, _UNITS, BUILTIN, UnitTable
 from .normalization import _LONG_UNITS
 
@@ -12,6 +12,8 @@ _NUMERIC = {attr for attr, _, _ in _UNITS.values()} | {"count", "ram", "total_ma
 _FIELDS = (
     _NUMERIC
     | set(_VERSIONS)
+    | set(_DOMAINS)
+    | {"thread_pitch", "fastener_length", "inseam", "tire_load_index", "tire_speed_rating"}
     | (set(_TERMS) - {"accessory"})
     | {"shoe_size", "tire", "dimensions", "viscosity"}
 )
@@ -34,7 +36,6 @@ _RESERVED = (
         "cpu",
         "gpu",
         "vram",
-        "memory_type",
         "resolution",
         "compatible_with",
         "original",

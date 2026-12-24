@@ -1,5 +1,80 @@
 use super::*;
 
+// Field patterns and context guards are supplied by the Python vocabulary.
+fn domain_specs(out: &mut Vec<Spec>, attr: &str, c: &regex::Captures<'_>) {
+    let mut add = |name: &str, value: String, unit: &str| {
+        out.push((name.into(), value, unit.into(), c[0].into(), "eq".into()));
+    };
+    let decimal = |s: &str| {
+        let v = s.replace(',', ".");
+        if v.contains('.') {
+            v.trim_end_matches('0').trim_end_matches('.').to_owned()
+        } else {
+            v
+        }
+    };
+    match attr {
+        "focal_length" if c.get(1).is_none() => (),
+        "color_temperature" if c.get(2).is_some() => {
+            add(attr, c[1].into(), "K");
+            add(attr, c[2].into(), "K");
+        }
+        "memory_type" | "graphics_memory_type" | "cpu_socket" => {
+            add(attr, c[1].replace(['-', ' '], "").to_uppercase(), "");
+        }
+        "memory_speed" | "m2_size" => {
+            let unit = if attr == "memory_speed" { "MT/s" } else { "" };
+            for value in c.iter().skip(1).flatten() {
+                add(attr, value.as_str().into(), unit);
+            }
+        }
+        "waist" => {
+            add("waist", c[1].into(), "in");
+            add("inseam", c[2].into(), "in");
+        }
+        "thread" => {
+            add(attr, format!("M{}", &c[1]), "");
+            if let Some(pitch) = c.get(2).or_else(|| c.get(4)) {
+                add("thread_pitch", decimal(pitch.as_str()), "mm");
+            }
+            if let Some(length) = c.get(3).or_else(|| c.get(5)) {
+                add("fastener_length", length.as_str().into(), "mm");
+            }
+        }
+        "lamp_base" | "energy_class" => {
+            let symbol = c.get(1).unwrap_or_else(|| c.get(2).unwrap());
+            let value = symbol
+                .as_str()
+                .to_uppercase()
+                .chars()
+                .filter(|ch| !ch.is_whitespace())
+                .map(|ch| match ch {
+                    'Е' => 'E',
+                    'А' => 'A',
+                    'В' => 'B',
+                    'С' => 'C',
+                    ',' => '.',
+                    other => other,
+                })
+                .collect();
+            add(attr, value, "");
+        }
+        _ => {
+            let mut value = decimal(&c[1]);
+            if let Some(end) = c.get(2) {
+                value.push('-');
+                value.push_str(&decimal(end.as_str()));
+            }
+            let unit = match attr {
+                "focal_length" => "mm",
+                "color_temperature" => "K",
+                _ => "",
+            };
+            add(attr, value, unit);
+        }
+    }
+}
+
 impl Batch {
     fn resolve(&self, unit: &str) -> Option<&(String, String, u64)> {
         let units = &self.scanner.get().units;
@@ -67,9 +142,38 @@ impl Batch {
                     out.push((name.to_owned(), value, unit.to_owned(), source.to_owned()))
                 };
                 match key {
-                    "tire" => add("tire", format!("{}/{} R{}", &c[1], &c[2], &c[3]), ""),
+                    "tire" => {
+                        out.push((
+                            "tire".into(),
+                            format!("{}/{} R{}", &c[1], &c[2], &c[3]),
+                            String::new(),
+                            raw[m.start()..c.get(3)?.end()].into(),
+                        ));
+                        if let Some(load) = c.get(4) {
+                            let label = &raw[load.start()..m.end()];
+                            out.push((
+                                "tire_load_index".into(),
+                                load.as_str().into(),
+                                String::new(),
+                                label.into(),
+                            ));
+                            out.push((
+                                "tire_speed_rating".into(),
+                                c[5].to_uppercase(),
+                                String::new(),
+                                label.into(),
+                            ));
+                        }
+                    }
                     "oil" => add("viscosity", format!("{}W-{}", &c[1], &c[2]), ""),
                     "size" => {
+                        if self.patterns["thread_prefix"]
+                            .get()?
+                            .is_match(&raw[..m.start()])
+                            .ok()?
+                        {
+                            continue;
+                        }
                         let factor = match c[4].to_lowercase().as_str() {
                             "mm" | "мм" => 1000,
                             "cm" | "см" => 10000,
@@ -117,19 +221,13 @@ impl Batch {
                         let mut kind = attr.as_str();
                         if kind == "storage" {
                             // Keep the same single-use label binding as _complex_quantities.
-                            let left = tail(&raw[label_end..m.start()], 16);
-                            let label = rx!(r"(?i)\b(ram|озу|ssd|hdd|storage|накопитель)\s*:?\s*$")
-                                .captures(left)
-                                .or_else(|| {
-                                    let suffix =
-                                        rx!(r"(?i)^\s*(ram|озу|ssd|hdd|storage|накопитель)\b")
-                                            .captures(&raw[m.end()..])?;
-                                    label_end = m.end() + suffix.get(0)?.end();
-                                    Some(suffix)
-                                });
-                            if label.is_some_and(|c| {
-                                matches!(c[1].to_lowercase().as_str(), "ram" | "озу")
-                            }) {
+                            let left = tail(raw.get(label_end..m.start())?, 16);
+                            let label = self.memory_prefix.captures(left).or_else(|| {
+                                let suffix = self.memory_suffix.captures(&raw[m.end()..])?;
+                                label_end = m.end() + suffix.get(0)?.end();
+                                Some(suffix)
+                            });
+                            if label.is_some_and(|c| c.get(1).is_some()) {
                                 kind = "ram"
                             }
                         }
@@ -185,6 +283,17 @@ impl Batch {
         }
         for i in self.attr_filter.matches(raw).into_iter() {
             let (attr, r, terms) = &self.attributes[i];
+            if terms.is_empty() {
+                if let Some(context) = self.patterns.get(attr) {
+                    for c in r.captures_iter(raw) {
+                        if !context.get()?.is_match(raw).ok()? {
+                            break;
+                        }
+                        domain_specs(&mut out, attr, &c);
+                    }
+                    continue;
+                }
+            }
             if attr == "clothing_size"
                 && !self.patterns["apparel_context"].get()?.is_match(raw).ok()?
             {
@@ -195,7 +304,11 @@ impl Batch {
                 if attr == "shoe_size" {
                     out.push((
                         attr.clone(),
-                        c[2].replace(',', "."),
+                        c[2].split_whitespace()
+                            .collect::<String>()
+                            .replace(',', ".")
+                            .replace("1/3", "⅓")
+                            .replace("2/3", "⅔"),
                         c[1].to_uppercase(),
                         m.as_str().into(),
                         "eq".into(),
@@ -225,6 +338,20 @@ impl Batch {
                     continue;
                 }
                 let value = terms.get(c.iter().skip(1).position(|v| v.is_some())?)?;
+                if attr == "tire_season"
+                    && !self.patterns["tire_context"].get()?.is_match(raw).ok()?
+                {
+                    continue;
+                }
+                if attr == "finish"
+                    && matches!(
+                        m.as_str().to_lowercase().as_str(),
+                        "mat" | "mate" | "brillante" | "satin"
+                    )
+                    && !self.patterns["surface"].get()?.is_match(raw).ok()?
+                {
+                    continue;
+                }
                 if attr == "clothing_size"
                     && self.patterns["size_prefix"]
                         .get()?
@@ -241,7 +368,10 @@ impl Batch {
                 if value == "new" && rx!(r"(?i)^\s+balance\b").is_match(&raw[m.end()..]) {
                     continue;
                 }
-                if matches!(attr.as_str(), "condition" | "grade" | "material" | "color") {
+                if matches!(
+                    attr.as_str(),
+                    "condition" | "grade" | "material" | "color" | "finish" | "coating"
+                ) {
                     if let Some(prefix) =
                         rx!(r"(?i)\b(?:not|не|nicht|no|nie)\s+$").find(tail(&raw[..m.start()], 16))
                     {

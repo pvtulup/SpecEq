@@ -430,8 +430,7 @@ def _compare_many(
 
 def _supports_native_query(parsed: dict[str, list[Spec]]) -> bool:
     return _batch.available and not any(
-        s.attribute == "shoe_size"
-        or (s.attribute == "power" and s.source.endswith(("mW", "MW", "мВт", "МВт")))
+        (s.attribute == "power" and s.source.endswith(("mW", "MW", "мВт", "МВт")))
         for group in parsed.values()
         for s in group
     )

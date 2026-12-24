@@ -13,8 +13,8 @@ from speceq import cache, compare, compare_many
         ("RTX 4060", "RTX 4060 Ti", "series"),
         ("Ryzen 5 5600", "Ryzen 5 7600", "series"),
         ("PlayStation 4", "PlayStation 5", "series"),
-        ("DDR4", "DDR5", "ddr"),
-        ("205/55 R16 91V", "205/55 R16 94W", "tire_index"),
+        ("DDR4", "DDR5", "memory_type"),
+        ("205/55 R16 91V", "205/55 R16 94W", "tire_load_index"),
     ],
 )
 def test_model_rules(query, title, rule):
@@ -49,10 +49,11 @@ def test_strict_pack_and_storage_override():
 
 
 def test_batch_diagnostics_and_deduplication():
-    titles = ["DDR5", "DDR4", "DDR5", ""]
+    # Compact slot counts use the contextual rule after explicit field extraction.
+    titles = ["2xDDR5", "2xDDR4", "2xDDR5", ""]
     stats = {}
-    results = list(compare_many("DDR4", titles, diagnostics=stats))
-    assert results == [compare("DDR4", title) for title in titles]
+    results = list(compare_many("2xDDR4", titles, diagnostics=stats))
+    assert results == [compare("2xDDR4", title) for title in titles]
     assert [r.has_conflict for r in results] == [True, False, True, False]
     assert stats["_ddr_conflict"]["hits"] == 1
     assert stats["_semantic_conflict"]["calls"] == 2

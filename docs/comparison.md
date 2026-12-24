@@ -31,6 +31,60 @@ assert compare("coffee 1 kg", "coffee").is_unknown
 | RTX 4060 | RTX 4060 Ti | conflict | graphics card series |
 | DDR4 | DDR5 | conflict | memory generation |
 
+## Specialized product fields
+
+The same fields work in `parse()`, `compare()`, `compare_products()` and batch search.
+
+| Example | Fields and canonical values |
+| --- | --- |
+| SO-DIMM DDR5-5600 | `memory_form_factor` SO-DIMM, `memory_type` DDR5, `memory_speed` 5600 MT/s |
+| ECC RDIMM | `memory_ecc` ECC, `memory_buffering` registered, `memory_form_factor` DIMM |
+| GPU 8 GB GDDR6 | `graphics_memory_type` GDDR6, `vram` 8 GB in parsed products |
+| mATX LGA 1700 | `motherboard_form_factor` microATX, `cpu_socket` LGA1700 |
+| SSD M.2 2280 NVMe | `drive_form_factor` M.2, `m2_size` 2280, `storage_interface` NVMe |
+| Lens 24–70 mm f/2.8 | `focal_length` 24-70 mm, `aperture` 2.8 |
+| Лампа Е27 3000 К 800 лм | `lamp_base` E27, `color_temperature` 3000 K, `luminous_flux` 800 lm |
+| Fridge 250 L class A++ | `volume` 250000 ml, `energy_class` A++ |
+| Bolt M8 × 1.25 × 30 mm | `thread` M8, `thread_pitch` 1.25 mm, `fastener_length` 30 mm |
+| Winter tires 205/55 R16 91V | `tire_season` winter, `tire` 205/55 R16, `tire_load_index` 91, `tire_speed_rating` V |
+| Paint semi-gloss | `finish` semi-gloss |
+| Zinc-plated bolt | `coating` zinc |
+| Jeans W32 L34 | `waist` 32 in, `inseam` 34 in |
+| adidas EU 42 2/3 | `shoe_size` 42⅔ EU |
+
+Use explicit data rates such as `DDR5-5600` or `5600 MT/s`. MHz alone does
+not specify a transfer rate. M.2 describes the format. A separate label
+such as NVMe or SATA identifies the interface. An offer listing both
+`M.2 2230/2280` leaves a request for one size unresolved.
+
+Tire ratings compare printed values exactly. A missing requested rating
+leaves the comparison unresolved. SpecEq does not evaluate safe substitutions.
+Finish describes sheen (matte, satin, semi-gloss or glossy). Coating identifies
+zinc plating, chrome plating or powder coating.
+
+For adult footwear, use the same brand on both sides and specify the men's
+or women's range. See the [supported charts](../ROADMAP.md#02--understand-shopping-requirements).
+Jeans require both W and L labels. A single letter size does not imply either measurement.
+
+```python
+from speceq import compare
+
+assert compare("adidas men's shoes US 9", "adidas EU 42 2/3").is_match
+assert compare("Nike men's shoes US 9", "Nike UK 8").is_match
+assert compare("Jeans W32L34", "Jeans W32 L30").has_conflict
+assert compare("205/55 R16 91V", "205/55 R16").is_unknown
+```
+
+Use product words such as `Lens`, `Lamp` or `Bolt` for ambiguous codes.
+For example, `ThinkPad E14` does not specify a lamp base. Lens ranges match
+the advertised endpoints exactly. Energy grades compare the printed label
+without converting between rating schemes. Litres and kilograms use the
+existing volume and mass rules, which cannot distinguish load from net weight.
+
+For metric fasteners, `M8x30` supplies length, `M8x1.25` supplies pitch and
+`M8x1x30` supplies both. No default pitch is inferred. Luminous flux accepts
+`lm`, `лм`, `lumen`, `lumens`, `люмен`, `люмена` and `люменов`.
+
 ## Decision rules
 
 - `match` means every extracted query field has one matching value in the title.
@@ -164,6 +218,7 @@ Use the following numeric fields and units for all three settings.
 
 `ignore` and `required` also accept `color`, `material`, `condition`, `grade`,
 `caffeine`, `sugar`, `shoe_size`, `tire`, `dimensions` and `viscosity`.
+The [specialized fields](#specialized-product-fields) also support both settings.
 Pass one field name or an iterable of names. Unknown fields, conflicting
 settings and negative or non-finite tolerances raise an error.
 
@@ -213,7 +268,7 @@ require a recognized clothing or size term or a standalone size code.
 | Attributes | refurbished, wie neu, como nuevo, jak nowy, navy blue, cuero auténtico, skóra syntetyczna | selected condition, color and material labels |
 | Ingredients | decaf, без сахара, sin cafeína | explicit presence or absence |
 | Accessories | iPhone 15 case, защитное стекло Pixel 8 | type and target model |
-| Footwear | Nike men's shoes EU 42, Nike US 8.5 | limited adult Nike size tables |
+| Footwear | Nike men's shoes EU 42, Nike US 8.5 | selected adult Nike and adidas charts |
 
 ### Scope and limitations
 

@@ -386,19 +386,17 @@ impl ProductParser {
         for (attr, values) in [("cpu", cpu), ("gpu", gpu)] {
             specs.extend(values.into_iter().map(|v| spec(attr, v, "", v)));
         }
-        for attr in ["memory_type", "resolution"] {
-            for m in self.re[attr].find_iter(title) {
-                let v = m.as_str();
-                if v.contains('×')
-                    && !matches!(
-                        category,
-                        Some("monitor" | "laptop" | "television" | "phone")
-                    )
-                {
-                    continue;
-                }
-                specs.push(spec(attr, &v.to_uppercase(), "", v));
+        for m in self.re["resolution"].find_iter(title) {
+            let v = m.as_str();
+            if v.contains('×')
+                && !matches!(
+                    category,
+                    Some("monitor" | "laptop" | "television" | "phone")
+                )
+            {
+                continue;
             }
+            specs.push(spec("resolution", &v.to_uppercase(), "", v));
         }
         if category == Some("laptop") && !specs.iter().any(|s| s.0 == "diagonal") {
             for c in self.special["inch"].get()?.captures_iter(title) {
@@ -478,14 +476,18 @@ fn memory(text: &str, model_end: Option<usize>, specs: &mut Vec<Spec>) {
             && rx!(r"(?i)\b(?:SSD|HDD|storage|накопитель)\s*:?$").is_match(before)
         {
             "storage"
-        } else if rx!(r"(?i)\bVRAM$").is_match(before) || rx!(r"(?i)^VRAM\b").is_match(after) {
+        } else if rx!(r"(?i)\b(?:VRAM|GDDR[- ]?[3-7]X?)$").is_match(before)
+            || rx!(r"(?i)^(?:VRAM|GDDR[- ]?[3-7]X?)\b").is_match(after)
+        {
             "vram"
-        } else if rx!(r"(?i)^(?:RAM|(?:LP)?DDR[345]X?)\b").is_match(after) {
+        } else if rx!(r"(?i)^(?:RAM|(?:LP[- ]?)?DDR[- ]?[2-5][XLT]?)\b").is_match(after) {
             "ram"
         } else if rx!(r"(?i)\b(?:RTX|GTX|RX)\s*\d{3,4}(?:\s*(?:ti|super|xtx?))?$").is_match(before)
         {
             "vram"
-        } else if s.0 == "ram" || rx!(r"(?i)\b(?:LP)?DDR[345]X?$").is_match(before) {
+        } else if s.0 == "ram"
+            || rx!(r"(?i)\b(?:LP[- ]?)?DDR[- ]?[2-5][XLT]?(?:-\d{4,5})?$").is_match(before)
+        {
             "ram"
         } else if rx!(r"(?i)^(?:SSD|HDD)\b").is_match(after) {
             "storage"

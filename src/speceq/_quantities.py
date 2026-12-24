@@ -25,6 +25,7 @@ _UNITS = {
     "mah мач": ("battery", "mAh", 1),
     "hz гц": ("frequency", "Hz", 1),
     "w вт": ("power", "W", 1),
+    "lm лм lumen lumens люмен люмена люменов": ("luminous_flux", "lm", 1),
     "kw квт": ("power", "W", 1000),
 }
 _LOOKUP = {u: info for aliases, info in _UNITS.items() for u in aliases.split()}
@@ -57,10 +58,16 @@ class UnitTable:
 
 BUILTIN = UnitTable({})
 _MEMORY = re.compile(rf"{_START}(\d{{1,3}})\s*/\s*(\d{{1,4}})\s*(gb|гб|tb|тб)(?!\w)", re.I)
+# In "M8 x 1.25 x 30 mm", pitch and length belong to a single thread spec.
+_THREAD_PREFIX = re.compile(rf"\b[mм]\s*\d{{1,3}}{_X}$", re.I)
 _SIZE = re.compile(
     rf"{_START}({_NUM}){_X}({_NUM})(?:{_X}({_NUM}))?\s*(mm|мм|cm|см|m|м)(?!\w)", re.I
 )
-_TIRE = re.compile(rf"{_START}(\d{{3}})\s*/\s*(\d{{2}})\s*[rр](\d{{2}})(?!\d)", re.I)
+_TIRE = re.compile(
+    rf"{_START}(\d{{3}})\s*/\s*(\d{{2}})\s*z?[rр](\d{{2}})(?!\d)"
+    r"(?:\s+(\d{2,3}(?:/\d{2,3})?)\s*([lmnpqrstuhvwy])\b)?",
+    re.I,
+)
 _OIL = re.compile(rf"{_START}(0|5|10|15|20|25)\s*w\s*[-–‑]?\s*(16|20|30|40|50|60)(?!\w)", re.I)
 # Each capture identifies one family across languages. Uncaptured matches
 # (RAM hints and computer terms) veto the portable-storage inference.
@@ -86,8 +93,8 @@ def mobile_family(text: str) -> int | None:
     return family
 
 
-_RAM = r"(?:ram|озу)"
-_MEMORY_LABEL = rf"({_RAM}|ssd|hdd|storage|накопитель)"
+_RAM = r"(?:ram|озу|(?:lp[- ]?)?ddr[- ]?[2-5][xlt]?(?:-\d{4,5})?|(?:so[- ]?|lr|u|r)?dimm)"
+_MEMORY_LABEL = rf"(?:({_RAM})|ssd|hdd|storage|накопитель)"
 _MEMORY_PREFIX = re.compile(rf"\b{_MEMORY_LABEL}\s*:?\s*$", re.I)
 _MEMORY_SUFFIX = re.compile(rf"\s*{_MEMORY_LABEL}\b", re.I)
 _COUNT = re.compile(rf"{_START}(\d{{1,5}})\s*{_COUNT_UNIT}(?!\w)", re.I)
@@ -173,10 +180,16 @@ def _complex_quantities(text: str, table: UnitTable) -> tuple[Spec, ...]:
             source = text[m.start() : m.end()]
             spans.append(m.span())
             if pattern is _TIRE:
-                specs.append(Spec("tire", f"{m[1]}/{m[2]} R{m[3]}", "", source))
+                specs.append(Spec("tire", f"{m[1]}/{m[2]} R{m[3]}", "", text[m.start() : m.end(3)]))
+                if m[4]:
+                    rating = text[m.start(4) : m.end()]
+                    specs.append(Spec("tire_load_index", m[4], "", rating))
+                    specs.append(Spec("tire_speed_rating", m[5].upper(), "", rating))
             elif pattern is _OIL:
                 specs.append(Spec("viscosity", f"{m[1]}W-{m[2]}", "", source))
             elif pattern is _SIZE:
+                if _THREAD_PREFIX.search(text[: m.start()]):
+                    continue
                 mm = {"mm": 1, "мм": 1, "cm": 10, "см": 10, "m": 1000, "м": 1000}[m[4].lower()]
                 dims = "x".join(_scale(s, mm) for s in m.groups()[:3] if s)
                 specs.append(Spec("dimensions", dims, "mm", source))
@@ -206,7 +219,7 @@ def _complex_quantities(text: str, table: UnitTable) -> tuple[Spec, ...]:
                         label = _MEMORY_SUFFIX.match(text, m.end())
                         if label:
                             label_end = label.end()
-                    if label and label[1].lower() in ("ram", "озу"):
+                    if label and label[1]:
                         attr = "ram"
                 value = _scale(m["num"], factor)
                 specs.append(Spec(attr, value, unit, source))

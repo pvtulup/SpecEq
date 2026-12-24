@@ -16,7 +16,24 @@ Versions track engineering milestones. The core stays usable offline without mod
 | 0.8 · Search filtering and reranking | Implemented | Safe and strict filtering, stable reranking and lightweight Rust decisions. Measured filtering losses and Recall@3 on 60 synthetic search pools in five languages. |
 | 0.9 · Performance | Implemented | Combine native normalization and parsing, support more Latin characters, limit cache churn and allocate comparison data on demand. [Performance measurements](benchmarks/performance.md) cover latency, throughput and memory. |
 | 0.10 · Comparison quality | Implemented | [5,000 synthetic pairs and automatic scoring](benchmarks/quality/README.md). Check development decisions in CI. Improve comparisons of PCs, displays, portable storage, interfaces and apparel sizes. |
+| 0.11 · Domain coverage | Implemented | [Electronics, lenses, lighting, appliances, fasteners, tires, finishes and sizes](docs/comparison.md#specialized-product-fields). Check explicit values, missing data and ambiguous model codes in both engines. |
+| 0.12 · Search quality | Planned | Review false conflicts and ambiguous requirements in five languages. Track relevant items lost, irrelevant items removed and Recall@3 on fresh examples. |
+| 0.13 · API stability | Planned | Audit public types, exceptions and compatibility. Check Python and Rust parity and benchmark cold and warm runs, memory use and large batches. |
 | 1.0 · Stable release | Planned | Independently review labels, evaluate held-out families and publish quality and throughput results. Ship a demo, versioned docs and a verified PyPI package. |
+
+## 0.11 · Domain coverage
+
+- [x] Compare fixed and zoom focal lengths and advertised f-numbers.
+- [x] Extract lamp bases, color temperatures and luminous flux.
+- [x] Compare explicit appliance energy classes alongside volume and mass.
+- [x] Separate metric thread designation, pitch and fastener length.
+- [x] Compare tire seasons, load indices and speed ratings separately.
+- [x] Distinguish surface finishes and protective coatings.
+- [x] Support W/L jeans labels and adult shoe conversions for Nike and adidas.
+- [x] Compare memory, CPU sockets, board and drive formats and M.2 sizes.
+
+Keep the 1,000 reserved pairs untouched while tuning rules. Use the development
+split, separate domain probes and search pools to measure each change.
 
 ## Longer-term directions
 
@@ -32,8 +49,12 @@ Versions track engineering milestones. The core stays usable offline without mod
 
 - [x] Test Python and JSON evidence, ambiguous titles and exact boundaries.
 - [x] Verify card order reversal and optional DataFrame backends.
+- [ ] Document public API compatibility and check the same examples in both engines.
 - [ ] Review new diagonal, color and condition conflicts on independently labeled data.
 - [x] Validate isolated installations with and without optional integrations.
+- [ ] Freeze rules and score the 1,000 reserved pairs once. Publish limitations, quality and throughput.
+- [ ] Ship an interactive demo and versioned documentation.
+- [ ] Verify installation from PyPI across supported platforms for the stable release.
 
 ## 0.2 · Understand shopping requirements
 
@@ -47,12 +68,15 @@ Versions track engineering milestones. The core stays usable offline without mod
 | Colors | Seven color labels including navy | Separate finish from color and support compound colors |
 | Materials | Cotton, polyester, genuine and synthetic leather | Compare blend percentages |
 | Condition | New, used, refurbished, like new, open box and Grade A/B/C | Review seller-specific grading systems |
-| International sizes | Exact EU/US/UK labels and limited Nike adult US–EU shoe conversion | Add a second manufacturer with independently verified examples |
+| International sizes | EU/US/UK labels for Nike and adidas adult footwear, plus W/L jeans | Check other manufacturers against their own charts |
 | Languages | Selected English, Russian, German, Spanish and Polish terms | Publish coverage by field and language, including missing-value tests |
 
 See [requirement tests](tests/test_requirements.py) for executable examples.
-Shoe conversion requires Nike in both strings, adult footwear context and one
-unambiguous gender. The supported US ranges are 7–12 in the
-[Nike men's chart](https://www.nike.com/size-fit/mens-footwear) and 6–11 in the
-[Nike women's chart](https://www.nike.com/size-fit/womens-footwear), in half sizes.
-Other cross-system cases return unknown when no independent conflict is found.
+Shoe conversion requires the same brand on both sides, footwear context
+and one unambiguous adult size chart. Coverage spans US 7–12 for men and
+US 6–11 for women, including half sizes. Sources include the
+[Nike men's chart](https://www.nike.com/size-fit/mens-footwear),
+[Nike women's chart](https://www.nike.com/size-fit/womens-footwear)
+and [adidas adult chart](https://www.adidas.com/us/help/size_charts/men-shoes).
+Nike men's UK 6 maps to multiple rows and is excluded from conversion.
+Unsupported conversions return unknown when no independent conflict is found.

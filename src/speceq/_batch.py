@@ -64,10 +64,15 @@ def compiler() -> Any:
         "tire": q._TIRE,
         "oil": q._OIL,
         "size": q._SIZE,
+        "thread_prefix": q._THREAD_PREFIX,
         "memory": q._MEMORY,
+        "memory_prefix": q._MEMORY_PREFIX,
         "mobile_family": q._MOBILE_FAMILY,
         "amount": q.BUILTIN.amount,
         "count": q._COUNT,
+        **attrs._DOMAIN_CONTEXT,
+        "surface": attrs._SURFACE,
+        "tire_context": attrs._TIRE_CONTEXT,
         "apparel_context": attrs._APPAREL,
         "screen_context": attrs._SCREEN,
         "size_prefix": attrs._SIZE_PREFIX,
@@ -93,6 +98,8 @@ def compiler() -> Any:
         **{f"tire{i}": rx for i, rx in enumerate(p._TIRE_PATTERNS)},
     }
     sources = {key: rx.pattern for key, rx in patterns.items()}
+    sources.update({f"hint_{key}": hint for key, hint in attrs._DOMAIN_HINTS.items()})
+    sources["memory_suffix"] = "^" + q._MEMORY_SUFFIX.pattern
     # fancy-regex spells a named capture condition (?(<name>)...).
     sources["constraint"] = (
         _expression(q.BUILTIN.units)
@@ -111,6 +118,7 @@ def compiler() -> Any:
         terminal=rf"(?<![\w.,])({n})\s*$",
         signed=p._SIGNED_DIOPTER_RX.pattern,
     )
+    sources.update(attrs._SHOE_CONTEXT)
     patterns_by_series = series._series_patterns()
     index = series._series_filter()
     assert _backend is not None and isinstance(index, PatternFilter)
@@ -118,7 +126,10 @@ def compiler() -> Any:
         p._code_index,
         q._scanner,
         set(_TOKEN_KNOWN_BRANDS),
-        [(key, rx.pattern, list(attrs._TERMS.get(key, {}))) for key, rx in attrs._GROUPS],
+        (
+            [(key, rx.pattern, list(attrs._TERMS.get(key, {}))) for key, rx in attrs._GROUPS],
+            attrs._SHOE_CHARTS,
+        ),
         sources,
         [(name, rx.pattern) for name, _, rx in patterns_by_series],
         index.index,

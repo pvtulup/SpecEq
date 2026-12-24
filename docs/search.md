@@ -40,12 +40,14 @@ Unsupported cases use the regular comparison path automatically.
 
 The [multilingual benchmark](../benchmarks/relevance/README.md)
 contains 60 synthetic queries with eight ranked candidates each. On these
-pools, standalone `rerank()` raised mean Recall@3 from **46.0% to 64.2%**.
+pools, standalone `rerank()` raised mean Recall@3 from **46.0% to 64.7%**
+in SpecEq 0.11.0. Tire season and paint finish checks removed two more
+irrelevant listings than in 0.10 without increasing relevant losses.
 
 | Filter | Relevant items lost | Irrelevant items removed |
 | --- | ---: | ---: |
-| `safe` | 6 / 185 (3.2%) | 197 / 295 (66.8%) |
-| `strict` | 51 / 185 (27.6%) | 211 / 295 (71.5%) |
+| `safe` | 6 / 185 (3.2%) | 199 / 295 (67.5%) |
+| `strict` | 51 / 185 (27.6%) | 213 / 295 (72.2%) |
 
 Strict mode discards incomplete matches. If retaining relevant items matters
 most, consider reranking first. These synthetic judgments have no independent
