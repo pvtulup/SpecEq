@@ -2,6 +2,9 @@
 
 ## 0.10.0
 
+SpecEq now catches differences such as NVMe vs SATA, IPS vs OLED and Wi-Fi 6 vs 6E.
+A new benchmark covers 5,000 product pairs in five languages.
+
 - Treat unlabelled 32 GB as storage in matching portable device families when comparing against at least 64 GB without RAM or computer hints.
 - Add a five-language synthetic benchmark and check the 4,000 development decisions in CI.
 - Compare drive interfaces, panel labels, apparel letter sizes, connectors and advertised standard versions in Python and Rust. The new field names are reserved for built-in comparisons.

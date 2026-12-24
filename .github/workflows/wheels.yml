@@ -36,6 +36,9 @@ jobs:
         with:
           python-version: '3.13'
           architecture: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
+      - name: Prepare release highlights for native packages
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.windows_arm64_only != 'true'
+        run: python .github/scripts/release_notes.py
       - if: matrix.os == 'windows-11-arm'
         uses: dtolnay/rust-toolchain@stable
         with:

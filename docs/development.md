@@ -124,3 +124,17 @@ rule results only within one pair. To measure local throughput, run
 installed. Optionally add `--csv pairs.csv` for a UTF-8 file with `query,title`
 columns. The script reports the first pass after clearing parse caches and
 the median of five subsequent passes, excluding CSV loading.
+
+## Publishing a release
+
+Set the version in `pyproject.toml` and add a matching `## X.Y.Z` section to
+`CHANGELOG.md`. Start with a short paragraph for What's New, then list the
+details. Preview the README and release notes with Python 3.11 or newer
+using `python .github/scripts/release_notes.py --notes release.md`.
+
+Run **Build and publish SpecEq** on main with **publish** enabled.
+The workflow renders the README before building the packages. After PyPI
+accepts the upload, it creates a GitHub Release at the build commit and
+pushes the README update to main. Windows ARM64-only uploads skip this step.
+If the announcement fails, rerun only the failed job. If main has advanced,
+regenerate the README on the updated branch before committing it.

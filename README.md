@@ -1,5 +1,9 @@
 # SpecEq
 
+[![Active development](https://img.shields.io/badge/status-active%20development-brightgreen)](https://github.com/pvtulup/SpecEq#roadmap)
+[![PyPI version](https://img.shields.io/pypi/v/speceq)](https://pypi.org/project/speceq/)
+[![Last commit](https://img.shields.io/github/last-commit/pvtulup/SpecEq/main)](https://github.com/pvtulup/SpecEq/commits/main/)
+[![CI](https://github.com/pvtulup/SpecEq/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pvtulup/SpecEq/actions/workflows/ci.yml)
 [![PyPI downloads per month](https://badgen.net/pypi/dm/speceq)](https://pypistats.org/packages/speceq)
 
 **SpecEq extracts product specifications from text and explains where they disagree.**
@@ -13,6 +17,17 @@ The rules run offline and recognize selected terms in English, Russian,
 German, Spanish and Polish.
 
 [Quick start](#quick-start) · [Documentation](https://github.com/pvtulup/SpecEq/tree/main/docs) · [Benchmarks](#benchmarks) · [Roadmap](#roadmap)
+
+## What's New
+
+<!-- whats-new:start -->
+**[SpecEq 0.10.0](https://github.com/pvtulup/SpecEq/releases/tag/v0.10.0)**
+
+SpecEq now catches differences such as NVMe vs SATA, IPS vs OLED and Wi-Fi 6 vs 6E.
+A new benchmark covers 5,000 product pairs in five languages.
+<!-- whats-new:end -->
+
+[All releases](https://github.com/pvtulup/SpecEq/releases) · Get updates on GitHub via **Watch → Custom → Releases**.
 
 ## Installation
 
