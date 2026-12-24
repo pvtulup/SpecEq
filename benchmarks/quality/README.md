@@ -137,6 +137,20 @@ rose from 3,929 to 3,968 correct decisions out of 4,000. Macro F1 rose from
 capacities. The separate search pools lost six relevant items in safe mode,
 down from eight. Standalone Recall@3 stayed at 62.8%.
 
+### Portable storage
+
+The last 32 development errors were abstentions on 32 GB versus 64 GB
+or more. The new heuristic treats 32 GB as storage when both titles
+indicate the same portable family (phone, tablet, e-reader or music player)
+and neither includes conflicting family, computer or RAM hints. Explicit
+RAM labels still identify RAM. Smaller unlabelled capacities retain the
+existing ambiguity check. Contextual rules can still find other conflicts.
+
+The change brought development accuracy from 99.2% to 100%. CI checks
+these 4,000 decisions against the unchanged CSV and reports failing IDs.
+The 1,000 reserved pairs were not scored. A new catalog can use different
+capacity conventions, so review false conflicts before deploying a filter.
+
 ## Domain probes
 
 Run `python benchmarks/quality/domains.py` to print the decisions and

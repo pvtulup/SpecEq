@@ -19,6 +19,7 @@ from ._quantities import (
     _complex_quantities,
     _scanner,
     extract_quantities,
+    mobile_family,
     phone_memory,
 )
 from ._rules.engine import Diagnostics, engine, first_conflict_rule
@@ -126,10 +127,17 @@ _UNSUPPORTED_QUANTITY = re.compile(r"(?<!\w)[+-]\d|\d+[.,]\d{7,}")
 def _ambiguous_storage(text: str, title: str, left: Spec, right: Spec) -> bool:
     # A small unlabelled capacity often refers to RAM on one side and storage
     # on the other. Defer to the context-sensitive rules in that case.
+    small, large = sorted((left, right), key=lambda s: Decimal(s.value))
+    if Decimal(small.value) > 32 or Decimal(large.value) < 64 or "/" in small.source:
+        return False
     if _DRIVE.search(text) or _DRIVE.search(title):
         return False
-    small, large = sorted((left, right), key=lambda s: Decimal(s.value))
-    return Decimal(small.value) <= 32 and Decimal(large.value) >= 64 and "/" not in small.source
+    # Keep smaller capacities ambiguous even on phones and tablets.
+    if small.value == "32":
+        family = mobile_family(text)
+        if family is not None and family == mobile_family(title):
+            return False
+    return True
 
 
 def _comparison_fields(

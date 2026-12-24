@@ -68,6 +68,7 @@ pub struct Batch {
     codes: Py<Codes>,
     scanner: Py<Quantities>,
     brands: Set,
+    mobile_family: Regex,
     attr_filter: regex::RegexSet,
     attributes: Vec<(String, Regex, Vec<String>)>,
     patterns: HashMap<String, LazyPattern>,
@@ -121,6 +122,7 @@ impl Batch {
             scanner,
             brands,
             filter,
+            mobile_family: compile(&patterns["mobile_family"])?,
             // Dropping boundaries only adds candidates. The original patterns verify each hit.
             attr_filter: regex::RegexSetBuilder::new(attributes.iter().map(|(key, s, _)| {
                 let guard = if key == "clothing_size" {
@@ -226,8 +228,14 @@ impl Batch {
             return None;
         }
         let raw = options.map_or(query.raw.as_str(), |o| o.raw.as_str());
-        let (status, checks) =
-            explicit_status::<DETAILS>(expected, readings, raw, original, options)?;
+        let (status, checks) = explicit_status::<DETAILS>(
+            expected,
+            readings,
+            raw,
+            original,
+            options,
+            &self.mobile_family,
+        )?;
         if status == "conflict" {
             return Some((status, None, checks));
         }
@@ -315,6 +323,7 @@ fn explicit_status<'a, const DETAILS: bool>(
     raw: &str,
     original: &str,
     options: Option<&Options>,
+    mobile: &Regex,
 ) -> Option<(&'static str, Vec<Check<'a>>)> {
     let mut checks: Vec<Check> = Vec::with_capacity(if DETAILS { expected.len() } else { 0 });
     let mut conflict = false;
@@ -338,7 +347,9 @@ fn explicit_status<'a, const DETAILS: bool>(
             (None, _) => "match",
             (_, Some(b)) if left.iter().any(|v| v.4 != "eq") => constraint(left, &b.1),
             (Some(a), _) if left.iter().any(|r| r.1 != a.1) => "unknown",
-            (Some(a), Some(b)) if attr == "storage" && ambiguous(a, b, raw, original) => "unknown",
+            (Some(a), Some(b)) if attr == "storage" && ambiguous(a, b, raw, original, mobile) => {
+                "unknown"
+            }
             (Some(a), Some(b)) if a.1 == b.1 => "match",
             _ => "conflict",
         };
@@ -371,7 +382,20 @@ fn drive(text: &str) -> bool {
     rx!(r"(?i)\b(?:ssd|hdd|storage|flash|microsd|накопитель|флешка)\b").is_match(text)
 }
 
-fn ambiguous(a: &Spec, b: &Spec, x: &str, y: &str) -> bool {
+// Group positions and uncaptured blockers come from the Python pattern.
+fn mobile_family(pattern: &Regex, text: &str) -> Option<usize> {
+    let mut family = None;
+    for hit in pattern.captures_iter(text) {
+        let index = hit.iter().skip(1).position(|m| m.is_some())?;
+        if family.is_some_and(|previous| previous != index) {
+            return None;
+        }
+        family = Some(index);
+    }
+    family
+}
+
+fn ambiguous(a: &Spec, b: &Spec, x: &str, y: &str, mobile: &Regex) -> bool {
     let (small, large) = if num(&a.1) <= num(&b.1) {
         (a, b)
     } else {
@@ -382,6 +406,8 @@ fn ambiguous(a: &Spec, b: &Spec, x: &str, y: &str) -> bool {
         && !small.3.contains('/')
         && !drive(x)
         && !drive(y)
+        && !(small.1 == "32"
+            && mobile_family(mobile, x).is_some_and(|f| Some(f) == mobile_family(mobile, y)))
 }
 
 fn phone(s: &str) -> bool {

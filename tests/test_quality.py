@@ -77,3 +77,15 @@ def test_predictions_ignore_labels():
         for t in ("SSD 1000 GB", "SSD 512 GB", "SSD")
     ]
     assert [r["predicted"] for r in evaluate["predict"](rows)] == ["match", "conflict", "unknown"]
+
+
+def test_development_decisions():
+    # Keep held-out families out of CI until the independent evaluation.
+    with (ROOT / "pairs.csv").open(encoding="utf-8", newline="") as stream:
+        dev = (row for row in csv.DictReader(stream) if row["split"] == "dev")
+        errors = [
+            (r["id"], r["expected"], r["predicted"], r["checks"])
+            for r in evaluate["predict"](dev)
+            if r["expected"] != r["predicted"]
+        ]
+    assert not errors, f"{len(errors)} development regressions: {errors[:10]}"

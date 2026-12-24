@@ -72,9 +72,9 @@ assert compare("coffee 1 kg", "coffee").is_unknown
 ## Comparison quality
 
 The [synthetic benchmark](benchmarks/quality/README.md) contains 5,000 pairs
-in five languages across ten categories. On the 4,000 development pairs,
-the development version detects 1,568 of 1,600 conflicts (98% recall,
-100% precision), up from 1,480 in 0.9.0. These examples guided rule changes.
+in five languages across ten categories. All 4,000 development decisions now
+agree with the synthetic labels, including 1,600 conflicts and 800 unknowns.
+These examples guided rule changes and serve as regression tests.
 The remaining 1,000 pairs cover separate product families reserved for final evaluation.
 These template-based labels still need independent review.
 See [coverage gaps](benchmarks/quality/README.md#domain-probes) for examples
@@ -82,6 +82,10 @@ where matching one attribute can hide a difference in another.
 
 Run `python benchmarks/quality/evaluate.py` with SpecEq installed to see
 per-category and per-language scores. [Baseline and confusion matrix](benchmarks/quality/baseline.md).
+
+For example, `Smartphone 32 GB` conflicts with `Smartfon 128 GB`.
+Without device context, `32 GB` versus `128 GB` remains unknown because
+the smaller capacity could describe RAM. See the [storage heuristic](benchmarks/quality/README.md#portable-storage).
 
 ## Search results
 
@@ -938,7 +942,7 @@ Versions track engineering milestones. The core stays usable offline without mod
 | 0.7 · Dataset audit and generation | Implemented | Audit labels, find contradictions, summarize issues, mine real titles and generate reproducible synthetic negatives with one verified field change. |
 | 0.8 · Search filtering and reranking | Implemented | Safe and strict filtering, stable reranking and lightweight Rust decisions. Measured filtering losses and Recall@3 on 60 synthetic search pools in five languages. |
 | 0.9 · Performance | Implemented | Combine native normalization and parsing, support more Latin characters, limit cache churn and allocate comparison data on demand. [Performance measurements](benchmarks/performance.md) cover latency, throughput and memory. |
-| 0.10 · Comparison quality | In progress | [5,000 synthetic pairs and automatic scoring](benchmarks/quality/README.md). Improve computer and display comparisons, interface versions, connector types and apparel sizes. |
+| 0.10 · Comparison quality | Implemented | [5,000 synthetic pairs and automatic scoring](benchmarks/quality/README.md). Check development decisions in CI. Improve comparisons of PCs, displays, portable storage, interfaces and apparel sizes. |
 | 1.0 · Stable release | Planned | Independently review labels, evaluate held-out families and publish quality and throughput results. Ship a demo, versioned docs and a verified PyPI package. |
 
 ### Longer-term directions

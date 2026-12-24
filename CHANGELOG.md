@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Treat unlabelled 32 GB as storage in matching portable device families when comparing against at least 64 GB without RAM or computer hints.
+- Add a five-language synthetic benchmark and check the 4,000 development decisions in CI.
+
 - Compare drive interfaces, panel labels, apparel letter sizes, connectors and advertised standard versions in Python and Rust. The new field names are reserved for built-in comparisons.
 
 - Bind RAM and drive labels to a single capacity, preserving model conflicts and avoiding false SKU matches.

@@ -152,3 +152,48 @@ def test_exclusive_booleans(title, expected):
     for key, value in zip(("is_match", "has_conflict", "is_unknown"), expected, strict=True):
         assert getattr(result, key) is value
         assert data[key] is value
+
+
+@pytest.mark.parametrize(
+    "small,large",
+    [
+        ("Smartphone 32 GB", "Smartfon 64GB"),
+        ("iPhone 7 32 GB", "iPhone 7 128 GB"),
+        ("Tableta 32 GB", "Планшет 128 ГБ"),
+        ("Kindle 32 GB", "Czytnik e-booków 128 GB"),
+        ("MP3 player 32 GB", "Аудиоплеер 64 ГБ"),
+    ],
+)
+def test_portable_storage(small, large):
+    for query, title in ((small, large), (large, small)):
+        result = compare(query, title)
+        assert [c.attribute for c in result.conflicts] == ["storage"]
+        assert result.conflicts[0].expected[0].source in query
+        assert result.conflicts[0].actual[0].source in title
+        assert list(compare_many(query, [title] * 32)) == [result] * 32
+
+
+@pytest.mark.parametrize(
+    "query,title",
+    [
+        ("32 GB", "128 GB"),
+        ("32 GB", "Tablet 128 GB"),
+        ("Laptop 32 GB", "Laptop 128 GB"),
+        ("Tablet 32 GB", "Smartphone 128 GB"),
+        ("Smartphone 32 GB RAM", "Smartphone 128 GB"),
+        ("Smartphone 32 GB LPDDR5", "Smartphone 128 GB"),
+        ("Smartphone 8 GB", "Smartphone 128 GB"),
+        ("Tablet 16 GB", "Tablet 64 GB"),
+        ("Tablet 32 GB", "Tablet 64 GB / 128 GB"),
+        ("Tablet 32 GB", "Tablet"),
+    ],
+)
+def test_uncertain_memory(query, title):
+    assert compare(query, title).is_unknown
+    assert all(r.is_unknown for r in compare_many(query, [title] * 32))
+
+
+def test_portable_storage_policy():
+    assert compare("Tablet 32 GB", "Tablet 32 GB").is_match
+    assert compare("Tablet 32 GB", "Tablet 64 GB", tolerance={"storage": 32}).is_match
+    assert compare("Tablet black 32 GB", "Tablet black 64 GB", ignore=["storage"]).is_match

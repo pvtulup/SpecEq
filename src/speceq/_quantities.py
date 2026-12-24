@@ -62,6 +62,30 @@ _SIZE = re.compile(
 )
 _TIRE = re.compile(rf"{_START}(\d{{3}})\s*/\s*(\d{{2}})\s*[rр](\d{{2}})(?!\d)", re.I)
 _OIL = re.compile(rf"{_START}(0|5|10|15|20|25)\s*w\s*[-–‑]?\s*(16|20|30|40|50|60)(?!\w)", re.I)
+# Each capture identifies one family across languages. Uncaptured matches
+# (RAM hints and computer terms) veto the portable-storage inference.
+_MOBILE_FAMILY = re.compile(
+    r"\b(?:(smartphone|smartfon|смартфон|мобильный телефон|mobile phone|tel[eé]fono m[oó]vil|"
+    r"handy|iphone|айфон|galaxy s\d+|pixel \d+|redmi note \d+)|"
+    r"(tablet|tableta|планшет|ipad|айпад|galaxy tab|matepad)|"
+    r"(e[- ‑]?(?:book[- ‑]?)?reader|электронная книга|lector electr[oó]nico|"
+    r"czytnik e[- ‑]?book[oó]w|kindle|kobo)|"
+    r"(music player|mp3[- ]?player|аудиоплеер|mp3[- ]?плеер|musikplayer|"
+    r"reproductor de m[uú]sica|odtwarzacz muzyczny|ipod|walkman)|"
+    r"v?ram|озу|оперативн\w*|(?:lp|g)?ddr\w*|laptop|notebook|ноутбук|chromebook|desktop|pc)\b",
+    re.I,
+)
+
+
+def mobile_family(text: str) -> int | None:
+    family = None
+    for hit in _MOBILE_FAMILY.finditer(text):
+        if hit.lastindex is None or (family is not None and family != hit.lastindex):
+            return None
+        family = hit.lastindex
+    return family
+
+
 _RAM = r"(?:ram|озу)"
 _MEMORY_LABEL = rf"({_RAM}|ssd|hdd|storage|накопитель)"
 _MEMORY_PREFIX = re.compile(rf"\b{_MEMORY_LABEL}\s*:?\s*$", re.I)

@@ -65,6 +65,7 @@ def compiler() -> Any:
         "oil": q._OIL,
         "size": q._SIZE,
         "memory": q._MEMORY,
+        "mobile_family": q._MOBILE_FAMILY,
         "amount": q.BUILTIN.amount,
         "count": q._COUNT,
         "apparel_context": attrs._APPAREL,
