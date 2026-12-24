@@ -188,7 +188,7 @@ speceq batch examples/pairs.csv
 ## Benchmarks
 
 On [60 synthetic search queries](https://github.com/pvtulup/SpecEq/blob/main/docs/search.md#search-quality) in five languages,
-reranking raised mean Recall@3 from **46.0% to 64.2%** in the development version.
+reranking raised mean Recall@3 from **46.0% to 64.2%** in SpecEq 0.10.0.
 The default filter removed 197 of 295 irrelevant listings and 6 of 185 relevant
 ones. Check these trade-offs on your own catalog before enabling filtering.
 
@@ -199,7 +199,7 @@ ones. Check these trade-offs on your own catalog before enabling filtering.
 | Milestone | Focus |
 | --- | --- |
 | 0.9 · Released | Faster native parsing, broader Unicode coverage and lower cache overhead |
-| 0.10 · In development | Multilingual quality checks, computer interfaces, display panels, clothing sizes and connectivity standards |
+| 0.10 · Released | Multilingual quality checks, computer interfaces, display panels, clothing sizes and connectivity standards |
 | 1.0 · Planned | Independently reviewed labels, evaluation on held-out families, an interactive demo and versioned documentation |
 
 [Full roadmap](https://github.com/pvtulup/SpecEq/blob/main/ROADMAP.md) · [Changelog](https://github.com/pvtulup/SpecEq/blob/main/CHANGELOG.md) · [Development guide](https://github.com/pvtulup/SpecEq/blob/main/docs/development.md) · [MIT license](https://github.com/pvtulup/SpecEq/blob/main/LICENSE)

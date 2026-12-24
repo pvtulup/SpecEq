@@ -1,15 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.10.0
 
 - Treat unlabelled 32 GB as storage in matching portable device families when comparing against at least 64 GB without RAM or computer hints.
 - Add a five-language synthetic benchmark and check the 4,000 development decisions in CI.
-
 - Compare drive interfaces, panel labels, apparel letter sizes, connectors and advertised standard versions in Python and Rust. The new field names are reserved for built-in comparisons.
-
 - Bind RAM and drive labels to a single capacity, preserving model conflicts and avoiding false SKU matches.
 - Exclude refresh rates from screen diagonal guesses and compare explicit monitor pixel resolutions.
-
 - Distinguish like-new from new in German, Spanish and Polish. Expand Spanish and Polish leather terms.
 - Recognize German, Spanish and Polish piece counts on their own and after pack multipliers.
   These built-in count units are now reserved in custom parser configurations.

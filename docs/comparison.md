@@ -169,7 +169,7 @@ settings and negative or non-finite tolerances raise an error.
 
 ### Interfaces, panels and letter sizes
 
-The 0.10 development version exposes these fields through `extract()`,
+SpecEq 0.10 exposes these fields through `extract()`,
 `parse().get()`, comparison checks, `ignore` and `required`.
 
 | Field | Examples | Canonical values |
