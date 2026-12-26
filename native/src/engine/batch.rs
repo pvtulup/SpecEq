@@ -7,6 +7,7 @@ use crate::{
 };
 use fancy_regex::Regex as Pattern;
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 macro_rules! look {
     ($pattern:literal) => {{
@@ -31,6 +32,8 @@ mod units;
 
 #[pyclass(frozen)]
 pub struct Title {
+    reusable: bool,
+    absent_types: AtomicU64,
     raw: String,
     readings: OnceLock<Option<Box<[Spec]>>>,
     context: OnceLock<Option<Box<Facts>>>,
@@ -38,8 +41,11 @@ pub struct Title {
 #[pymethods]
 impl Title {
     #[new]
-    fn new(raw: String) -> Self {
+    #[pyo3(signature=(raw, reusable=false))]
+    fn new(raw: String, reusable: bool) -> Self {
         Self {
+            reusable,
+            absent_types: AtomicU64::new(0),
             raw,
             readings: OnceLock::new(),
             context: OnceLock::new(),
@@ -54,6 +60,7 @@ struct Options {
     tolerance: Set,
     attributes: Set,
     memory: bool,
+    incompatible: Vec<(usize, Option<usize>)>,
 }
 
 type ShoeCharts = HashMap<String, HashMap<String, usize>>;
@@ -75,6 +82,7 @@ pub struct Batch {
     shoe_charts: ShoeCharts,
     attr_filter: regex::RegexSet,
     attributes: Vec<(String, Regex, Vec<String>)>,
+    types: Vec<LazyPattern>,
     patterns: HashMap<String, LazyPattern>,
     series: Vec<(String, LazyPattern)>,
     filter: Py<PatternSet>,
@@ -116,12 +124,12 @@ impl Batch {
         codes: Py<Codes>,
         scanner: Py<Quantities>,
         brands: Set,
-        vocabulary: (Vocabulary, ShoeCharts),
+        vocabulary: (Vocabulary, ShoeCharts, Vec<String>),
         patterns: HashMap<String, String>,
         series: Vec<(String, String)>,
         filter: Py<PatternSet>,
     ) -> PyResult<Self> {
-        let (attributes, shoe_charts) = vocabulary;
+        let (attributes, shoe_charts, types) = vocabulary;
         Ok(Self {
             codes,
             scanner,
@@ -147,6 +155,7 @@ impl Batch {
                 .into_iter()
                 .map(|(key, s, values)| Ok((key, compile(&s)?, values)))
                 .collect::<PyResult<_>>()?,
+            types: types.into_iter().map(LazyPattern::new).collect(),
             patterns: patterns
                 .into_iter()
                 .map(|(k, s)| (k, LazyPattern::new(s)))
@@ -157,6 +166,24 @@ impl Batch {
                 .collect(),
         })
     }
+    fn query_specs(&self, text: &str) -> Option<Vec<Spec>> {
+        if text.len() > 65536 || !supported_title(text) {
+            return None;
+        }
+        let specs = self.explicit(text)?;
+        // The reference parser places device evidence immediately after
+        // the accessory, before any subsequent domain fields.
+        (!specs.iter().any(|s| s.0 == "device")).then_some(specs)
+    }
+
+    // The query arrives after policy masking, just like a title in parse_context.
+    fn query_facts(&self, text: &str) -> Option<Facts> {
+        if text.len() > 65536 || !supported_title(text) {
+            return None;
+        }
+        self.parse(text, true)
+    }
+
     fn compare(
         &self,
         py: Python<'_>,
@@ -182,18 +209,32 @@ impl Batch {
     ) -> Bound<'py, pyo3::types::PyBytes> {
         let codes = py.detach(|| {
             map_rows(&titles, |item| {
-                match self.evaluate_one::<false>(
+                self.rank(engine, query, &expected, item.get(), &options)
+            })
+        });
+        pyo3::types::PyBytes::new(py, &codes)
+    }
+
+    /// Outside the LRU, keep transient evidence on its worker. No Python
+    /// handle or serial destruction of parsed title data is needed.
+    fn uncached_statuses<'py>(
+        &self,
+        py: Python<'py>,
+        engine: &RuleEngine,
+        query: &Facts,
+        expected: Expected,
+        titles: Vec<String>,
+        options: Options,
+    ) -> Bound<'py, pyo3::types::PyBytes> {
+        let codes = py.detach(|| {
+            map_rows(&titles, |raw| {
+                self.rank(
                     engine,
                     query,
                     &expected,
-                    item.get(),
-                    Some(&options),
-                ) {
-                    Some(("match", _, _)) => 0,
-                    Some(("unknown", _, _)) => 1,
-                    Some(("conflict", _, _)) => 2,
-                    _ => 3,
-                }
+                    &Title::new(raw.clone(), false),
+                    &options,
+                )
             })
         });
         pyo3::types::PyBytes::new(py, &codes)
@@ -201,6 +242,22 @@ impl Batch {
 }
 
 impl Batch {
+    fn rank(
+        &self,
+        engine: &RuleEngine,
+        query: &Facts,
+        expected: &Expected,
+        item: &Title,
+        options: &Options,
+    ) -> u8 {
+        match self.evaluate_one::<false>(engine, query, expected, item, Some(options)) {
+            Some(("match", _, _)) => 0,
+            Some(("unknown", _, _)) => 1,
+            Some(("conflict", _, _)) => 2,
+            _ => 3,
+        }
+    }
+
     fn evaluate<'a>(
         &self,
         engine: &RuleEngine,
@@ -212,6 +269,19 @@ impl Batch {
         map_rows(titles, |item| {
             self.evaluate_one::<true>(engine, query, expected, item.get(), options)
         })
+    }
+
+    // A cached title can be shared by workers. Races only repeat a regex check.
+    fn type_marker(&self, item: &Title, index: usize) -> Option<bool> {
+        let bit = 1u64.checked_shl(index as u32).unwrap_or(0);
+        if item.absent_types.load(Ordering::Relaxed) & bit != 0 {
+            return Some(false);
+        }
+        let found = self.types.get(index)?.get()?.is_match(&item.raw).ok()?;
+        if !found && bit != 0 {
+            item.absent_types.fetch_or(bit, Ordering::Relaxed);
+        }
+        Some(found)
     }
 
     fn evaluate_one<'a, const DETAILS: bool>(
@@ -245,18 +315,30 @@ impl Batch {
         // Only rule evaluation needs codes, dimensions and model families.
         // Policy-specific text must never populate the shared title cache.
         let temporary;
-        let t = if let Some(policy) = options.filter(|o| {
+        let policy = options.filter(|o| {
             !o.ignored.is_empty()
                 && readings
                     .iter()
                     .any(|r| o.ignored.contains(&r.0) && !r.0.starts_with("total_"))
-        }) {
-            temporary = self.parse_context(original, readings, Some(&policy.ignored))?;
-            &temporary
-        } else {
+        });
+        let t = if item.reusable && policy.is_none() {
             item.context
-                .get_or_init(|| self.parse_context(original, readings, None).map(Box::new))
+                .get_or_init(|| {
+                    self.parse_context(original, readings, None, true)
+                        .map(Box::new)
+                })
                 .as_deref()?
+        } else {
+            // Codes, model families and brands can only contradict a
+            // corresponding query signal. Never cache a partial context.
+            let identity = !query.codes.is_empty()
+                || !query.f.brands.is_empty()
+                || !query.f.phones.is_empty()
+                || !query.f.series.is_empty()
+                || !query.f.suffix.is_empty();
+            temporary =
+                self.parse_context(original, readings, policy.map(|o| &o.ignored), identity)?;
+            &temporary
         };
         let mut rule = None;
         if !query.raw.is_empty() && !t.raw.is_empty() {
@@ -288,6 +370,23 @@ impl Batch {
         {
             rule = Some("accessory")
         }
+        if rule.is_none() {
+            if let Some(policy) = options {
+                for &(hit, veto) in &policy.incompatible {
+                    if self.type_marker(item, hit)?
+                        && match veto {
+                            Some(v) => !self.type_marker(item, v)?,
+                            None => true,
+                        }
+                    {
+                        if !self.patterns["bundle"].get()?.is_match(original).ok()? {
+                            rule = Some("product_type");
+                        }
+                        break;
+                    }
+                }
+            }
+        }
         let status = if rule.is_some() { "conflict" } else { status };
         Some((
             status,
@@ -300,7 +399,13 @@ impl Batch {
         ))
     }
 
-    fn parse_context(&self, raw: &str, readings: &[Spec], ignored: Option<&Set>) -> Option<Facts> {
+    fn parse_context(
+        &self,
+        raw: &str,
+        readings: &[Spec],
+        ignored: Option<&Set>,
+        identity: bool,
+    ) -> Option<Facts> {
         let memory = readings.iter().any(|r| r.0 == "ram")
             && (!readings.iter().any(|r| r.0 == "storage") || drive(raw));
         let mut context = std::borrow::Cow::Borrowed(raw);
@@ -311,11 +416,23 @@ impl Batch {
             if mask && context.matches(&r.3).count() != 1 {
                 return None;
             }
-            if mask || r.4 != "eq" || r.0 == "shoe_size" {
+            if mask
+                || r.4 != "eq"
+                || matches!(
+                    r.0.as_str(),
+                    "shoe_size"
+                        | "diameter"
+                        | "fan_size"
+                        | "hose_length"
+                        | "hose_diameter"
+                        | "port_count"
+                        | "link_speed"
+                )
+            {
                 context = std::borrow::Cow::Owned(context.replace(&r.3, " "));
             }
         }
-        self.parse(context.trim())
+        self.parse(context.trim(), identity)
     }
 }
 

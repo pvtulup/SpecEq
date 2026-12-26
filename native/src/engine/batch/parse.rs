@@ -1,12 +1,23 @@
 use super::*;
 
 fn normalize(raw: &str) -> Option<String> {
-    let mut s = raw
-        .to_lowercase()
-        .replace('ё', "е")
-        .replace(['–', '—', '‑'], "-")
-        .replace('×', "x")
-        .replace(['\u{2063}', '\u{a0}'], " ");
+    // Supported titles need only single-character folds. Avoid allocating
+    // five intermediate strings on every cold title.
+    let mut s = if raw.is_ascii() {
+        raw.to_ascii_lowercase()
+    } else {
+        let mut folded = String::with_capacity(raw.len());
+        for ch in raw.chars() {
+            match ch {
+                'ё' | 'Ё' => folded.push('е'),
+                '–' | '—' | '‑' => folded.push('-'),
+                '×' => folded.push('x'),
+                '\u{2063}' | '\u{a0}' => folded.push(' '),
+                _ => folded.extend(ch.to_lowercase()),
+            }
+        }
+        folded
+    };
     macro_rules! sub {
         ($pattern:literal,$replacement:literal) => {
             if let std::borrow::Cow::Owned(next) =
@@ -106,7 +117,7 @@ fn sim(s: &str) -> &'static str {
 
 fn dimensions(batch: &Batch, p: &mut Parsed) -> Option<()> {
     let s = p.text.as_str();
-    if s.contains(['x', 'х', '*']) || s.contains("на") {
+    if rx!(r"(?:[xх*]|на)\s*\d").is_match(s) {
         for (i, key) in ["dim_x", "dim_na", "dim_between", "dim_suffix"]
             .iter()
             .enumerate()
@@ -148,7 +159,7 @@ fn dimensions(batch: &Batch, p: &mut Parsed) -> Option<()> {
             }
         }
     }
-    if rx!(r"\d{3}[/ ]").is_match(s) {
+    if rx!(r"\d{3}\s*(?:/|\s)\s*\d{2}").is_match(s) {
         for key in ["tire0", "tire1", "tire2", "tire3", "tire4"] {
             for m in batch.patterns[key].get()?.captures_iter(s) {
                 let c = m.ok()?;
@@ -172,7 +183,7 @@ fn any_prefix(s: &str, w: &[&str]) -> bool {
 }
 
 impl Batch {
-    pub(super) fn parse(&self, raw: &str) -> Option<Facts> {
+    pub(super) fn parse(&self, raw: &str, identity: bool) -> Option<Facts> {
         let text = normalize(raw)?;
         let (tokens, compact) = tokenize(&text)?;
         let mut p = Parsed {
@@ -226,43 +237,45 @@ impl Batch {
                 masked.replace_range(span, " ")
             }
             p.codes = self.codes.get().extract(&masked)?;
-        } else {
+        } else if identity {
             p.codes = self.codes.get().extract(s)?
         }
         self.sizes(s, &mut f)?;
 
-        f.brands = p
-            .tokens
-            .iter()
-            .filter(|v| self.brands.contains(*v))
-            .cloned()
-            .collect();
-        if rx!(r"\ba4tech\b").is_match(s) {
-            f.brands.insert("a4tech".into());
-        }
-        if s.contains("redmi book") {
-            f.brands.insert("redmibook".into());
-        }
-        if s.contains("bambu lab") {
-            f.brands.insert("bambu".into());
-        }
-        if !f.brands.is_empty() {
-            f.models = p
-                .codes
+        if identity {
+            f.brands = p
+                .tokens
                 .iter()
-                .filter(|c| signatures::modelish(c))
+                .filter(|v| self.brands.contains(*v))
                 .cloned()
-                .collect()
+                .collect();
+            if rx!(r"\ba4tech\b").is_match(s) {
+                f.brands.insert("a4tech".into());
+            }
+            if s.contains("redmi book") {
+                f.brands.insert("redmibook".into());
+            }
+            if s.contains("bambu lab") {
+                f.brands.insert("bambu".into());
+            }
+            if !f.brands.is_empty() {
+                f.models = p
+                    .codes
+                    .iter()
+                    .filter(|c| signatures::modelish(c))
+                    .cloned()
+                    .collect()
+            }
+            let phones = [
+                signatures::iphone(s)?,
+                signatures::galaxy(s),
+                phones::simple(s)?,
+            ];
+            if phones.iter().any(Option::is_some) {
+                f.phones = Vec::from(phones);
+            }
+            f.series = self.signatures(s)?;
         }
-        let phones = [
-            signatures::iphone(s)?,
-            signatures::galaxy(s),
-            phones::simple(s)?,
-        ];
-        if phones.iter().any(Option::is_some) {
-            f.phones = Vec::from(phones);
-        }
-        f.series = self.signatures(s)?;
         if any(s, &["tv box", "mi box", "тв приставка", "тв-приставка"]) {
             f.tv_gen = first(rx!(r"\b([2-4])(?:st|nd|rd|th)?\s*gen\b"), s)
                 .unwrap_or("")
@@ -331,7 +344,7 @@ fn extra(batch: &Batch, s: &str, f: &mut Features) -> Option<()> {
             s,
         )
     }
-    if s.contains(['г', 'g']) || s.contains("кило") {
+    if rx!(r"\d\s*(?:[кk]?[гg]|кило)").is_match(s) {
         for m in look!(r"(?<![\w.,])(\d+(?:[.,]\d+)?)\s*(кг|kg|килограмм(?:а|ов)?|г|гр|g)\b")
             .captures_iter(s)
         {
@@ -346,15 +359,16 @@ fn extra(batch: &Batch, s: &str, f: &mut Features) -> Option<()> {
             )
         }
     }
-    if s.contains(['а', 'a']) {
+    if rx!(r"[aа]\s*[0-6]").is_match(s) {
         for m in look!(r"(?<![a-zа-я0-9])[aа]\s*([0-6])(?![a-zа-я0-9])").captures_iter(s) {
             f.formats.push(m.ok()?[1].into())
         }
     }
-    if s.contains('л') {
-        for m in look!(r"(?<!\d)(\d{2,4})\s*(?:лист(?:ов|а)?\b|л\b(?!\s*/))").captures_iter(s)
-        {
-            f.sheets.push(m.ok()?[1].parse().ok()?)
+    if rx!(r"\d\d\s*л").is_match(s) {
+        for m in batch.patterns["sheets"].get()?.captures_iter(s) {
+            let c = m.ok()?;
+            let packs = c.get(1).map_or("1", |v| v.as_str()).parse::<u32>().ok()?;
+            f.sheets.push(packs * c[2].parse::<u32>().ok()?);
         }
     }
     if any(s, &["\"", "дюйм", "телевизор", "tv", "монитор"]) {
@@ -381,36 +395,40 @@ impl Batch {
         }
         let child = self.patterns["child"].get()?.is_match(s).ok()?;
         let plausible = |v: &f64| (15.0..=72.).contains(v) || child && (56.0..=188.).contains(v);
-        for key in ["marked", "trailing"] {
-            for cap in self.patterns[key].get()?.captures_iter(s) {
-                let c = cap.ok()?;
-                if c[1].chars().any(|v| v.is_ascii_alphabetic()) {
-                    f.wear.1.push(c[1].to_owned())
-                } else {
-                    f.wear.0.push(num(&c[1]))
+        if s.contains('р') {
+            for key in ["marked", "trailing"] {
+                for cap in self.patterns[key].get()?.captures_iter(s) {
+                    let c = cap.ok()?;
+                    if c[1].chars().any(|v| v.is_ascii_alphabetic()) {
+                        f.wear.1.push(c[1].to_owned())
+                    } else {
+                        f.wear.0.push(num(&c[1]))
+                    }
                 }
             }
         }
-        for cap in self.patterns["between"].get()?.captures_iter(s) {
-            let c = cap.ok()?;
-            let span = c.get(0)?;
-            let (mut a, b) = (num(&c[1]), num(&c[2]));
-            if !look!(r"размер|(?:^| )р\.?(?!\w)")
-                .is_match(units::window(s, span.start(), span.end(), 12))
-                .ok()?
-                && !(plausible(&a) && plausible(&b))
-            {
-                continue;
-            }
-            let step = if a.fract() != 0. || b.fract() != 0. {
-                0.5
-            } else {
-                1.
-            };
-            if b - a <= 100. {
-                while a <= b {
-                    f.wear.0.push(a);
-                    a += step
+        if s.contains(['-', '/']) {
+            for cap in self.patterns["between"].get()?.captures_iter(s) {
+                let c = cap.ok()?;
+                let span = c.get(0)?;
+                let (mut a, b) = (num(&c[1]), num(&c[2]));
+                if !look!(r"размер|(?:^| )р\.?(?!\w)")
+                    .is_match(units::window(s, span.start(), span.end(), 12))
+                    .ok()?
+                    && !(plausible(&a) && plausible(&b))
+                {
+                    continue;
+                }
+                let step = if a.fract() != 0. || b.fract() != 0. {
+                    0.5
+                } else {
+                    1.
+                };
+                if b - a <= 100. {
+                    while a <= b {
+                        f.wear.0.push(a);
+                        a += step
+                    }
                 }
             }
         }

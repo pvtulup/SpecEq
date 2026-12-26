@@ -2,9 +2,21 @@
 
 import re
 from collections.abc import Iterator
+from typing import Literal
 
+from ._constraints import _PREFIX
 from ._native import prefilter
+from ._quantities import _scale
 from ._spec import Spec, Status
+
+_EXTERNAL = r"extern(?:al|[eo][rns]?)|portable|внешн(?:ий|его)|переносн(?:ой|ого)|tragbare[rns]?|zewnętrzn[yegao]+|przenośn[yegao]+"
+_INTERNAL = r"intern(?:al|[eo][rns]?)|внутренн(?:ий|его)|wewnętrzn[yegao]+"
+_DRIVE = r"(?:ssd|hdd)"
+
+
+def _drive_label(label: str) -> str:
+    return rf"(?:{label}) {_DRIVE}|{_DRIVE} (?:{label})"
+
 
 _TERMS = {
     "condition": {
@@ -16,19 +28,50 @@ _TERMS = {
     },
     "grade": {"A": r"grade[- ]a", "B": r"grade[- ]b", "C": r"grade[- ]c"},
     "color": {
-        "black": r"black|ч[её]рн\w*|schwarz|negr[oa]|czarn[aye]",
-        "white": r"white|бел(?:ый|ая|ое|ые)|weiß|weiss|blanc[oa]|biał[aye]",
+        "black": r"black|ч[её]рн\w*|(?:graphit|tief|matt)?schwarz(?:e[nrsm]?)?|negr[oa]|czarn[aye]",
+        "white": r"white|бел(?:ый|ая|ое|ые)|wei(?:ß|ss)(?:e[nrsm]?)?|blanc[oa]|biał[aye]",
         "red": r"red|красн\w*|rot|roj[oa]|czerwon[aye]",
         "navy": r"navy(?: blue)?|т[её]мно[- ]син\w*|dunkelblau|azul marino|granatow[aye]",
         "blue": r"blue|син(?:ий|яя|ее|ие)|blau|azul|niebiesk(?:i|a|ie)",
         "green": r"green|зел[её]н\w*|grün|verde|zielon[aye]",
+        "brown": r"brown|коричнев\w*|braune[nmrs]?|marrón|marrones|brązow[aye]",
         "gray": r"gr[ae]y|сер(?:ый|ая|ое|ые)|grau|gris|szar[aye]",
     },
     "material": {
         "synthetic leather": r"(?:faux|artificial|synthetic|vegan) leather|pu leather|эко[- ]?кожа|искусственная кожа|kunstleder|cuero sint[eé]tico|skóra (?:ekologiczna|syntetyczna)",
         "genuine leather": r"(?:genuine|real) leather|натуральная кожа|echtleder|cuero (?:natural|aut[eé]ntico)|skóra naturalna",
+        "aluminium": r"alumin[i]?um|алюминий|алюминиев\w*|aluminio",
+        "cast iron": r"cast[- ]iron|чугун(?:н\w*)?|gusseisen|hierro fundido|żeliwo",
+        "stainless steel": r"stainless[- ]steel|нержавейка|нержавеющая сталь|edelstahl|acero inoxidable|stal nierdzewna",
+        "wool": r"wool|шерсть|wolle|lana|wełna",
+        "jute": r"jute|джут|yute|juta",
+        "linen": r"linen|л[её]н|leinen|lino|len",
+        "nylon": r"nylon|нейлон|nailon",
         "cotton": r"cotton|хлопок|baumwolle|algodón|bawełna",
         "polyester": r"polyester|полиэстер|poliéster|poliester",
+    },
+    "flour_grain": {
+        "wheat": r"wheat|пшеничн(?:ая|ой)|weizen(?:mehl)?|trigo|pszenna",
+        "rice": r"rice|рисов(?:ая|ой)|reis(?:mehl)?|arroz|ryżowa",
+        "corn": r"corn|maize|кукурузн(?:ая|ой)|mais(?:mehl)?|ma[ií]z|kukurydziana",
+        "rye": r"rye|ржан(?:ая|ой)|roggen(?:mehl)?|centeno|żytnia",
+    },
+    "pet_food_flavor": {
+        "chicken": r"chicken|куриц(?:а|ей)|huhn|hähnchen|pollo|kurczak",
+        "beef": r"beef|говядин(?:а|ой)|rind|ternera|vacuno|wołowina",
+        "salmon": r"salmon|лосос(?:ь|ем)|lachs|salmón|łosoś",
+        "lamb": r"lamb|ягн[её]н(?:ок|ком)|lamm|cordero|jagnięcina",
+    },
+    "psu_form_factor": {"SFX-L": r"sfx[- ]l", "SFX": r"sfx", "ATX": r"atx", "TFX": r"tfx"},
+    "filament_material": {
+        "PLA": r"pla",
+        "ABS": r"abs",
+        "PETG": r"pet[- ]?g",
+        "TPU": r"tpu",
+    },
+    "network_management": {
+        "unmanaged": r"unmanaged|неуправляемый|no gestionable|niezarządzalny",
+        "managed": r"managed|управляемый|gestionable|zarządzalny",
     },
     "tire_season": {
         "winter": r"winter(?:reifen)?|зимн\w*|зима|invierno|zimow\w*",
@@ -111,9 +154,31 @@ _TERMS = {
         "Micro-USB": r"micro[- ]?usb",
         "Mini-USB": r"mini[- ]?usb",
     },
+    "card_format": {
+        "microSD": r"micro[- ]?sd(?:hc|xc|uc)?",
+        "SD": r"sd(?:hc|xc|uc)|sd[- ](?:card|karte)|(?:karta|карта|tarjeta) sd",
+    },
+    "drive_location": {
+        "external": _drive_label(_EXTERNAL),
+        "internal": _drive_label(_INTERNAL),
+    },
+    "carbonation": {
+        "still": r"still water|water still|без газа|негазированн\w*|stilles (?:quell)?wasser|sin gas|niegazowan[ay]",
+        "sparkling": r"sparkling water|carbonated water|газированн\w*|с газом|sprudelwasser|con gas|gazowan[ay]",
+    },
+    "coffee_form": {
+        "beans": r"beans?|з[её]рна[х]?|зернов\w*|(?:kaffee)?bohnen|granos?|ziarnista|ziarna(?:ch)?",
+        "ground": r"ground|молот\w*|gemahlen\w*|molido|mielona",
+        "capsules": r"capsules?|капсул\w*|(?:kaffee)?kapseln|cápsulas?|kapsuł\w*",
+    },
+    "light_tone": {
+        "warm": r"warm[- ]white|т[её]плый белый|warmweiß|blanco cálido|ciepła biel",
+        "cool": r"(?:cool|cold)[- ]white|холодный белый|kaltweiß|blanco frío|zimna biel",
+        "neutral": r"neutral[- ]white|нейтральный белый|neutralweiß|blanco neutro|neutralna biel",
+    },
     "caffeine": {
-        "absent": r"decaf(?:feinated)?|caffeine[- ]free|without caffeine|без кофеина|koffeinfrei|sin cafeína|безкофеиновый|bez kofeiny",
-        "present": r"caffeinated|with caffeine|с кофеином|mit koffein|con cafeína|z kofeiną",
+        "absent": r"decaf(?:feinated)?|caffeine[- ]free|without caffeine|без кофеина|koffeinfrei|entkoffeiniert\w*|descafeinad[oa]s?|sin cafeína|бескофеинов\w*|безкофеиновый|bezkofeinow\w*|bez kofeiny",
+        "present": r"regular|caffeinated|with caffeine|с кофеином|mit koffein|con cafeína|z kofeiną",
     },
     "sugar": {
         "absent": r"sugar[- ]free|without sugar|без сахара|zuckerfrei|sin azúcar|bez cukru",
@@ -155,6 +220,13 @@ _APPAREL = re.compile(
     r"kask|koszulka|koszula|kurtka|bluza|spodnie|sukienka)\b|^\s*(?:[sml]|xx?s|x{1,5}l|[2-5]xl)\s*$",
     re.I,
 )
+# Restrict the ambiguous label to coffee variants, excluding regular grind/size.
+_REGULAR_COFFEE = re.compile(r"\bregular coffee\b|\bcoffee\b.{0,60}\bregular\s*$", re.I)
+_CAFFEINE_FREE = re.compile(r"\b(?:" + _TERMS["caffeine"]["absent"] + r")\b", re.I)
+_COFFEE = re.compile(
+    r"\b(?:coffee|кофе|kaffee\w*|café|kawa|decaf|entkoffeiniert\w*|descafeinad\w*|bezkofeinow\w*)\b",
+    re.I,
+)
 _TIRE_CONTEXT = re.compile(
     r"\b(?:tires?|tyres?|(?:авто)?шин[аы]|резина|reifen|neumáticos?|opon[ay]|(?:winter|sommer|ganzjahres)reifen)\b"
     r"|\b\d{3}\s*/\s*\d{2}\s*z?[rр]\d{2}\b",
@@ -174,6 +246,11 @@ _USB_ALTERNATIVE = re.compile(r"^\s*/\s*([abc])\b", re.I)
 _SIZE_PREFIX = re.compile(r"(?:\d\s*|['’])$")
 _VERSION_SUFFIX = re.compile(r"^(?:\.\d|\s*(?:ghz|ггц|m|м|cm|см|ft)\b)", re.I)
 # Context gates keep model numbers (M8, E14, 4000K) out of unrelated products.
+_IP_CAMERA = (
+    r"\b(?:ip[- ]?(?:camera|kamera|камера)|(?:c[aá]mara|kamera|camera|камера)[- ]?ip|"
+    r"cctv|security camera|network camera|surveillance camera|камера видеонаблюдения|"
+    r"netzwerkkamera|überwachungskamera|cámara de vigilancia|kamera sieciowa)\b"
+)
 _LENS = r"\b(?:lens(?:es)?|объектив\w*|objektiv\w*|objetivo\w*|obiektyw\w*)\b|\bf\s*(?:/\s*\d|\d{1,2}[.,]\d)"
 _LIGHT = (
     r"\b(?:lamps?|bulbs?|light(?:ing)?|led|socket|ламп\w*|светильник\w*|цокол\w*|"
@@ -194,7 +271,67 @@ _SEP = r"\s*[xх×*]\s*"
 _RANGE_SEP = r"\s*[-–—]\s*"
 _FSTOP = r"[0-9]{1,2}(?:[.,][0-9]{1,2})?"
 # Each pattern captures the advertised value(s), preserving the full source.
+_HOSE = r"\b(?:hose|шланг|gartenschlauch|manguera|wąż)\b"
+_FAN = r"\b(?:fans?|вентилятор|gehäuselüfter|lüfter|ventilador|wentylator)\b"
+_ROUND = (
+    r"\b(?:pan|skillet|saucepan|pot|кастрюля|сковорода|bratpfanne|sartén|patelnia|lens filter|светофильтр|"
+    r"objektivfilter|filtro fotográfico|filtr fotograficzny|diameter|диаметр|durchmesser|diámetro|średnica)\b|[ø⌀]"
+)
+_NETWORK = re.compile(
+    r"\b(?:switch|router|коммутатор|маршрутизатор|роутер|conmutador|przełącznik)\b", re.I
+)
+_FILAMENT = re.compile(r"\b(?:filament|3d-druckfilament|filamento|пластик|филамент)\b", re.I)
+_TERM_CONTEXT = {
+    "flour_grain": re.compile(
+        r"\b(?:flour|мук[аи]|(?:weizen|reis|mais|roggen)?mehl|harina|mąka)\b", re.I
+    ),
+    "pet_food_flavor": re.compile(
+        r"\b(?:(?:dog|cat|pet) food|корм|hundefutter|katzenfutter|(?:comida|pienso) para (?:perros|gatos)|karma dla (?:psa|kota))\b",
+        re.I,
+    ),
+    "psu_form_factor": re.compile(
+        r"\b(?:psu|power supply|блок питания|бп|netzteil|fuente de alimentación|zasilacz)\b", re.I
+    ),
+    "filament_material": _FILAMENT,
+    "network_management": _NETWORK,
+}
+_FOOD_EXCLUSION = re.compile(r"\b(?:without|no|без|sin|ohne|bez)\s+$", re.I)
+_FREE_SUFFIX = re.compile(r"^(?:[- ]free|frei)\b", re.I)
+_ATX_VERSION = re.compile(r"^\s*\d\.\d", re.I)
+# Skip whole dimension tuples so their final component cannot become a
+# standalone diameter. Share the quantity grammar for one-sided bounds.
+_BOUND = "|".join(
+    f"(?P<{op}>"
+    + "|".join((r"\b" if part[0].isalpha() else "") + part for part in pattern.split("|"))
+    + ")"
+    for op, pattern in _PREFIX.items()
+)
+_START_VALUE = rf"(?:(?:{_BOUND})\s*|\b)"
+_DISTANCE = r"\d{1,5}(?:[.,]\d{1,3})?"
+_LINEAR = (
+    rf"\b{_DISTANCE}(?:(?:{_SEP}|{_RANGE_SEP}){_DISTANCE}){{1,2}}\s*(?:mm|мм|cm|см|m|м)\b|"
+    rf"(?:{_START_VALUE}(?:[ø⌀]\s*)?|[ø⌀]\s*)(?P<value>{_DISTANCE})\s*"
+)
+_SIZE_DOMAINS = {
+    "megapixels": (
+        _IP_CAMERA,
+        _START_VALUE
+        + r"(?P<value>\d{1,3}(?:[.,]\d{1,2})?)\s*(?:mp|mpx|мп|мпикс|megapixels?|мегапиксел(?:ь|я|ей))\b",
+    ),
+    "port_count": (
+        _NETWORK.pattern,
+        r"\b\d+[.,]\d+\s+(?:port|порт|puerto)\b|"
+        + _START_VALUE
+        + r"(?P<value>[1-9]\d{0,2})(?:[- ]+(?:lan|ethernet|rj45|poe\+?)[- ]+(?:ports?|порт(?:а|ов)?|puertos?|porty|portów)|\s+(?:port|порт|puerto))\b",
+    ),
+    "diameter": (_ROUND, _LINEAR + r"(?P<unit>mm|мм|cm|см)\b"),
+    "fan_size": (_FAN, _LINEAR + r"(?P<unit>mm|мм|cm|см)\b"),
+    "pin_count": (_FAN, r"\b([2-6])[- ]?(?:pin|пин)\b"),
+    "hose_length": (_HOSE, _LINEAR + r"(?P<unit>m|м|cm|см)\b"),
+    "hose_diameter": (_HOSE, _LINEAR + r"(?P<unit>mm|мм)\b"),
+}
 _DOMAINS = {
+    **_SIZE_DOMAINS,
     "memory_type": (r"ddr", r"\b((?:lp[- ]?)?ddr[- ]?(?:[345]x?|3l|5t|2))\b"),
     "graphics_memory_type": (r"gddr", r"\b(gddr[- ]?[3-7]x?)\b"),
     "memory_speed": (
@@ -204,11 +341,12 @@ _DOMAINS = {
     "cpu_socket": (r"lga|am", r"\b(lga[- ]?\d{3,4}|am[45])\b"),
     "m2_size": (r"m\.2", r"\bm\.2[- ]+(22(?:30|42|60|80|110))(?:/(22(?:30|42|60|80|110)))?\b"),
     "waist": (r"\bw", r"\bw\s*(\d{2})\s*[-/]?\s*l\s*(\d{2})\b"),
-    "aperture": (_LENS, rf"\bf\s*/?\s*({_FSTOP})(?:{_RANGE_SEP}({_FSTOP}))?\b"),
+    "aperture": (_LENS + "|" + _IP_CAMERA, rf"\bf\s*/?\s*({_FSTOP})(?:{_RANGE_SEP}({_FSTOP}))?\b"),
     "focal_length": (
-        _LENS,
+        _LENS + "|" + _IP_CAMERA,
         r"\b(?:filter|фильтр\w*|filtro|filtr)\s*\d+\s*(?:mm|мм)\b|"
-        rf"\b([1-9]\d{{0,3}})(?:{_RANGE_SEP}([1-9]\d{{0,3}}))?\s*(?:mm|мм)\b",
+        rf"\b{_DISTANCE}(?:{_SEP}{_DISTANCE}){{1,2}}\s*(?:mm|мм)\b|"
+        rf"\b([1-9]\d{{0,3}}(?:[.,]\d{{1,3}})?)(?:{_RANGE_SEP}([1-9]\d{{0,3}}(?:[.,]\d{{1,3}})?))?\s*(?:mm|мм)\b",
     ),
     "lamp_base": (_LIGHT, r"\b([eе]\s*(?:10|12|14|17|26|27|40)|gu10|gu5[.,]3|g4|g9|gx53|b22)\b"),
     "color_temperature": (_LIGHT, rf"\b([1-9]\d{{3,4}})(?:{_RANGE_SEP}([1-9]\d{{3,4}}))?\s*[kк]\b"),
@@ -226,6 +364,13 @@ _DOMAINS = {
 _DOMAIN_CONTEXT = {k: re.compile(v[0], re.I) for k, v in _DOMAINS.items()}
 # Cheap literal hints for both native regex sets. Full patterns verify every hit.
 _DOMAIN_HINTS = {
+    "megapixels": "c[aá]m|kam|кам|ip|cctv|netzwerk|überwach",
+    "port_count": _NETWORK.pattern.replace(r"\b", ""),
+    "diameter": _ROUND.replace(r"\b", ""),
+    "fan_size": _FAN.replace(r"\b", ""),
+    "pin_count": "pin|пин",
+    "hose_length": _HOSE.replace(r"\b", ""),
+    "hose_diameter": _HOSE.replace(r"\b", ""),
     "memory_type": "ddr",
     "graphics_memory_type": "gddr",
     "memory_speed": "ddr|mt/s|мт/с",
@@ -245,6 +390,20 @@ _SYMBOLS = str.maketrans("ЕАВС,", "EABC.")
 
 def _domain_specs(attr: str, m: re.Match[str]) -> Iterator[Spec]:
     source = m[0]
+    if attr in _SIZE_DOMAINS and attr != "pin_count":
+        if not m["value"]:
+            return
+        unit = {"port_count": "ports", "megapixels": "MP"}.get(attr, "mm")
+        factor = (
+            1
+            if unit != "mm"
+            else {"mm": 1, "мм": 1, "cm": 10, "см": 10, "m": 1000, "м": 1000}[m["unit"].lower()]
+        )
+        op: Literal["ge", "le", "gt", "lt", "eq"] = (
+            "ge" if m["ge"] else "gt" if m["gt"] else "le" if m["le"] else "lt" if m["lt"] else "eq"
+        )
+        yield Spec(attr, _scale(m["value"], factor), unit, source, op)
+        return
     if attr == "focal_length" and not m[1]:
         return  # A labelled filter diameter is not a focal length.
     if attr in {"memory_type", "graphics_memory_type", "cpu_socket"}:
@@ -287,26 +446,69 @@ _GROUPS = (
     ("shoe_size", _SIZE),
     *((name, re.compile(pattern, re.I)) for name, (_, pattern) in _DOMAINS.items()),
 )
+# Candidate filters only need a necessary marker. Full Unicode stems with
+# trailing wildcards can exhaust the regex set's DFA cache on mixed catalogs.
+_TERM_HINTS = {
+    # Only truncate terminal wildcards. A stem in the middle of a phrase
+    # (e.g. Polish powder coating) still needs to match its inflection.
+    **{
+        key: re.sub(r"\\w\*(?=\||$)", "", "|".join(terms.values()))
+        for key, terms in _TERMS.items()
+        if any(r"\w*" in rx for rx in terms.values())
+    },
+    "flour_grain": "flour|мук|weizen|reis|mais|roggen|mehl|harina|mąka",
+    "pet_food_flavor": "food|корм|hundefutter|katzenfutter|comida|pienso|karma",
+    "drive_location": r"extern|intern|portabl|внешн|внутренн|переносн|tragbar|zewnętrz|wewnętrz|przenoś",
+    "light_tone": r"warm|cool|cold|neutral|тёпл|тепл|холодн|нейтральн|kalt|blanco|ciepła|zimna|neutralna",
+    "coffee_form": _COFFEE.pattern.replace(r"\w*", "").replace(r"\b", ""),
+    "carbonation": "still|sparkl|carbonated|без газа|негаз|газиров|с газом|sprudel|sin gas|con gas|niegaz|gazow",
+}
 _GUARDS = (
     [
-        _APPAREL.pattern if key == "clothing_size" else "|".join(terms.values())
+        _APPAREL.pattern
+        if key == "clothing_size"
+        else _TERM_HINTS.get(key, "|".join(terms.values()))
         for key, terms in _TERMS.items()
     ]
     + [prefix for prefix, _ in _VERSIONS.values()]
-    + [_SIZE.pattern]
+    + [_SIZE.pattern.lower()]
 )
-_ANY_ATTRIBUTE = re.compile(r"\b(?:" + "|".join(_GUARDS) + ")", re.I)
-_ANY_DOMAIN = re.compile("|".join(_DOMAIN_HINTS.values()))
+# In pure Python, reject small groups of unrelated fields before running
+# each pattern. Preserve declaration order, including overlapping attributes.
+_BUCKET_SIZE = 3
+_BUCKETS = tuple(
+    (
+        re.compile(r"\b(?:" + "|".join(_GUARDS[i : i + _BUCKET_SIZE]) + ")"),
+        _GROUPS[i : min(i + _BUCKET_SIZE, len(_GUARDS))],
+    )
+    for i in range(0, len(_GUARDS), _BUCKET_SIZE)
+)
+# Broad hints such as "mm" should not run every bound expression. Check
+# product words first for the context-specific size and port fields.
+_domain_start = len(_GUARDS)
+_other_start = _domain_start + len(_SIZE_DOMAINS)
+_SIZE_GROUPS = _GROUPS[_domain_start:_other_start]
+_SIZE_HINT = re.compile(
+    r"\b(?:" + "|".join(_DOMAIN_HINTS[key] for key, _ in _SIZE_GROUPS) + r")|[ø⌀]"
+)
+_ANY_DOMAIN = re.compile("|".join(_DOMAIN_HINTS[key] for key, _ in _GROUPS[_other_start:]))
 _candidates = prefilter([*_GUARDS, *(_DOMAIN_HINTS[key] for key in _DOMAINS)])
 
 
 def attributes(text: str, candidates: list[int] | None = None) -> Iterator[Spec]:
     if _candidates is None:
-        common = _ANY_ATTRIBUTE.search(text.strip())
-        domain = _ANY_DOMAIN.search(text.lower())
-        if not common and not domain:
-            return
-        groups = _GROUPS[0 if common else len(_GUARDS) : None if domain else len(_GUARDS)]
+        lower = text.lower().strip()
+        groups: tuple[tuple[str, re.Pattern[str]], ...] = ()
+        if any(c in text for c in "İıſ"):
+            groups = _GROUPS
+        else:
+            for guard, bucket in _BUCKETS:
+                if guard.search(lower):
+                    groups += bucket
+            if _SIZE_HINT.search(lower):
+                groups += _SIZE_GROUPS
+            if _ANY_DOMAIN.search(lower):
+                groups += _GROUPS[_other_start:]
     else:
         indices = _candidates(text) if candidates is None else candidates
         groups = tuple(_GROUPS[i] for i in indices)
@@ -334,6 +536,30 @@ def attributes(text: str, candidates: list[int] | None = None) -> Iterator[Spec]
                             yield Spec(attr, part.upper(), "", m[0])
                 continue
             value = tuple(_TERMS[attr])[int(str(m.lastgroup)[1:])]
+            if (context := _TERM_CONTEXT.get(attr)) and not context.search(text):
+                continue
+            if attr in {"flour_grain", "pet_food_flavor"} and (
+                _FOOD_EXCLUSION.search(text[: m.start()]) or _FREE_SUFFIX.match(text[m.end() :])
+            ):
+                continue
+            if value == "ATX" and (
+                (
+                    attr == "motherboard_form_factor"
+                    and _TERM_CONTEXT["psu_form_factor"].search(text)
+                )
+                or (attr == "psu_form_factor" and _ATX_VERSION.match(text[m.end() :]))
+            ):
+                continue
+            if attr == "light_tone" and not re.search(_LIGHT, text, re.I):
+                continue
+            if (
+                attr == "caffeine"
+                and m[0].lower() == "regular"
+                and (not _REGULAR_COFFEE.search(text) or _CAFFEINE_FREE.search(text))
+            ):
+                continue
+            if attr == "coffee_form" and not _COFFEE.search(text):
+                continue
             if attr == "tire_season" and not _TIRE_CONTEXT.search(text):
                 continue
             if (

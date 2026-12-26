@@ -960,7 +960,10 @@ _CODE_STOP = {
 _CODE_CHUNK_RE = re.compile(r"[0-9a-zа-яё]+(?:[./-][0-9a-zа-яё]+)*", re.I)
 
 
-_CODE_UNIT_RX = re.compile(r"\d+(gb|гб|tb|тб|mah|мач|hz|гц|mm|мм|cm|см)", re.I)
+# A quantity with a unit is not a bare numeric model code.
+_CODE_MEASURE = r"(?:kw|квт|w|вт|ml|мл|l|л)"
+_CODE_MEASURE_SUFFIX = re.compile(rf"^\s+{_CODE_MEASURE}\b", re.I)
+_CODE_UNIT_RX = re.compile(rf"\d+(gb|гб|tb|тб|mah|мач|hz|гц|mm|мм|cm|см|{_CODE_MEASURE})", re.I)
 
 
 _CODE_YEAR_RX = re.compile(r"\d{4}")
@@ -1057,6 +1060,7 @@ def _make_code_scanner() -> Any:
             "memory": _CODE_RAW_MEMORY_PAIR_RX.pattern,
             "unit": _CODE_UNIT_RX.pattern,
             "under": _CODE_UNDER_RX.pattern,
+            "measure": _CODE_MEASURE_SUFFIX.pattern,
             "pair": _CODE_PAIR_RE.pattern,
         },
         [
@@ -1094,7 +1098,6 @@ def _extract_codes(text: str) -> set[str]:
         if not raw or not any(ch.isdigit() for ch in raw):
             continue
         before = text[max(0, m.start() - 10) : m.start()]
-        text[m.end() : m.end() + 8]
         if _CODE_RAW_MEMORY_PAIR_RX.fullmatch(raw):
             continue
         norm = _code_norm(raw)
@@ -1102,7 +1105,7 @@ def _extract_codes(text: str) -> set[str]:
             continue
         if norm.isdigit() and _CODE_UNDER_RX.search(before):
             continue
-        if norm.isdigit() and len(norm) < 4:
+        if norm.isdigit() and (len(norm) < 4 or _CODE_MEASURE_SUFFIX.match(text[m.end() :])):
             continue
         if _CODE_YEAR_RX.fullmatch(norm) and 1990 <= int(norm) <= 2035:
             continue

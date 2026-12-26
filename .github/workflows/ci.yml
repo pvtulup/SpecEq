@@ -48,5 +48,10 @@ jobs:
       - run: speceq batch examples/pairs.csv
       - name: Report synthetic comparison quality on development families
         run: python -I benchmarks/quality/evaluate.py --timing >> "$GITHUB_STEP_SUMMARY"
+      - name: Report search quality on both synthetic datasets
+        run: |
+          python -I benchmarks/relevance/evaluate.py >> "$GITHUB_STEP_SUMMARY"
+          echo >> "$GITHUB_STEP_SUMMARY"
+          python -I benchmarks/relevance/evaluate.py --dataset v2 >> "$GITHUB_STEP_SUMMARY"
   native:
     uses: ./.github/workflows/wheels.yml

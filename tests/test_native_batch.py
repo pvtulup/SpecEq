@@ -344,3 +344,111 @@ assert parse_cache_stats()["native_title"]["currsize"] == 0
         env={**os.environ, "SPECEQ_TITLE_PARSE_CACHE_SIZE": str(limit)},
         check=True,
     )
+
+
+def test_cold_query_uses_native_parser_and_respects_masks(monkeypatch):
+    query = "Laptop 16 GB RAM 1 TB SSD black"
+    titles = ["Laptop 16 GB RAM 1 TB SSD white", "Laptop 32 GB RAM 1 TB SSD black"] * 16
+    expected = list(compare_many(query, titles, ignore="color", diagnostics={}))
+    clear_parse_cache()
+
+    def unexpected(*args):
+        pytest.fail("supported query fell back to Python parsing")
+
+    monkeypatch.setattr(core, "_parse_query_cached", unexpected)
+    assert list(compare_many(query, titles, ignore="color")) == expected
+    assert filter_results(query, titles, ignore="color") == titles[::2]
+    assert filter_results(query, titles) == []
+    assert filter_results(query, titles, ignore="color") == titles[::2]
+    stats = parse_cache_stats()
+    for key in ("native_query", "query_specs"):
+        assert stats[key]["maxsize"] == parse_cache_config()["query_max_size"]
+        if stats[key]["maxsize"] and len(query) <= parse_cache_config()["max_text_length"]:
+            assert stats[key]["hits"] > 0
+    clear_parse_cache()
+    assert parse_cache_stats()["native_query"]["currsize"] == 0
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "東京 SSD 128 GB",
+        "Case for iPhone 15 EU 42",
+        "TV ５０ inch",
+        "IP camera at least 4 MP 2.8 mm",
+        "Кроссовки размер 40–42",
+        "Шины 205/55 R16",
+        "Oil 5W-30 4 L",
+        "2×500 ml",
+        "2*500 ml",
+        "RAM 16 GB",
+        "2 kg do 3 kg",
+        "at most 2 pcs",
+        "500 ml or 1 L",
+    ],
+)
+def test_query_evidence_matches_reference(query):
+    clear_parse_cache()
+    assert core._query_specs(query, True) == core.extract(query)
+    titles = [query, "500 ml", "SSD 256 GB", "Laptop 16 GB RAM"] * 8
+    reference = list(compare_many(query, titles, diagnostics={}))
+    assert list(compare_many(query, titles)) == reference
+    assert filter_results(query, titles) == [
+        title for title, row in zip(titles, reference, strict=True) if not row.has_conflict
+    ]
+
+
+@pytest.mark.parametrize(
+    "query", ["SSD 256 GB", "Samsung Galaxy S23", "ThinkPad T14", "iPhone 14 SE"]
+)
+def test_uncached_tail_matches_reusable_titles(query, monkeypatch):
+    from speceq import rerank, search
+
+    # End the cache partway through the first block. The second block
+    # contains both repeated titles and rows requiring the Python parser.
+    monkeypatch.setattr(search, "_TITLE_PARSE_CACHE_SIZE", 3)
+    monkeypatch.setattr(_batch.p, "_TITLE_PARSE_CACHE_SIZE", 3)
+    titles = [
+        "SSD 256 GB",
+        "SSD 512 GB",
+        "Samsung Galaxy S22",
+        "Lenovo ThinkPad T14",
+        "Lenovo ThinkPad T16",
+        "iPhone 14",
+        "iPhone 14 SE",
+        "東京 SSD 256 GB",
+        "SSD black 256 GB",
+        "SSD 1 TB",
+        "Samsung Galaxy S23",
+    ] * 52
+    expected = list(compare_many(query, titles, diagnostics={}))
+    clear_parse_cache()
+    assert list(compare_many(query, titles)) == expected
+    assert filter_results(query, titles, return_indices=True) == [
+        i for i, x in enumerate(expected) if not x.has_conflict
+    ]
+    assert filter_results(query, titles, mode="strict", return_indices=True) == [
+        i for i, x in enumerate(expected) if x.is_match
+    ]
+    assert rerank(query, titles, return_indices=True) == [
+        i
+        for status in ("match", "unknown", "conflict")
+        for i, x in enumerate(expected)
+        if x.status == status
+    ]
+
+
+def test_batch_cleanup_preserves_raw_titles_and_unicode():
+    from speceq import parse, parse_many
+
+    titles = [
+        "  SSD\t256   GB ",
+        "Монитор\u00a027″",
+        "Cafe\u0301 500 g",
+        "Чехол\u200biPhone 15",
+        " \t ",
+        "  Laptop  16 GB   SKU T14001  ",
+        "Ładowarka 65 W",
+        "東京 32 GB",
+    ] * 5
+    assert list(parse_many(titles)) == list(map(parse, titles))

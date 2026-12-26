@@ -6,7 +6,7 @@ from typing import Protocol
 
 from ._attributes import _PATTERNS, _TERMS
 from ._native import _backend
-from ._quantities import _LOOKUP, _NUM, _scale
+from ._quantities import _LOOKUP, _NUM, _scale, _unit_pattern
 
 _BRANDS = {
     name.lower(): name
@@ -97,6 +97,11 @@ _LONG_UNITS = {
     "литров": "л",
     "litre": "l",
     "litres": "l",
+    "litro": "l",
+    "litros": "l",
+    "litr": "l",
+    "litry": "l",
+    "litrów": "l",
     "liter": "l",
     "liters": "l",
     "грамм": "г",
@@ -110,7 +115,7 @@ _LONG_UNITS = {
     "гигабайтов": "гб",
 }
 _UNIT_NAMES = "|".join(
-    re.escape(u) for u in sorted(set(_LOOKUP) | set(_LONG_UNITS), key=len, reverse=True)
+    _unit_pattern(u) for u in sorted(set(_LOOKUP) | set(_LONG_UNITS), key=len, reverse=True)
 )
 _MEASURE = re.compile(rf"(?<![\w.,-])({_NUM})\s*({_UNIT_NAMES})(?!\w)", re.I)
 _MULTIPLIER = re.compile(
@@ -124,6 +129,9 @@ _DISPLAY = {
     "л": "L",
     "tb": "TB",
     "тб": "TB",
+    "gbps": "Gbps",
+    "gbit/s": "Gbps",
+    "гбит/с": "Gbps",
     "kw": "kW",
     "квт": "kW",
 }

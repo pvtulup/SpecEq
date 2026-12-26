@@ -23,11 +23,14 @@ def title_parse_cache_info() -> _CacheInfo:
 
 def parse_cache_stats() -> dict[str, dict[str, int | None]]:
     from . import _batch
+    from .core import _cached_query_facts, _query_specs
 
     query_info = query_parse_cache_info()
     title_info = title_parse_cache_info()
     return {
         "query": query_info._asdict(),
+        "query_specs": _query_specs.cache_info()._asdict(),
+        "native_query": _cached_query_facts.cache_info()._asdict(),
         "title": title_info._asdict(),
         "native_title": _batch._cached.cache_info()._asdict(),
         "native_long_title": _batch._long_cached.cache_info()._asdict(),
@@ -45,8 +48,13 @@ def parse_cache_config() -> dict[str, int]:
 
 def clear_parse_cache() -> None:
     from . import _batch
+    from ._rules import product_type
+    from .core import _cached_query_facts, _query_specs
     from .datasets import _alternatives
 
+    _cached_query_facts.cache_clear()
+    _query_specs.cache_clear()
+    product_type._cached.cache_clear()
     _alternatives.cache_clear()
     _batch._cached.cache_clear()
     _batch._long_cached.cache_clear()

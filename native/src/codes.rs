@@ -13,6 +13,7 @@ pub struct Codes {
     memory: Regex,
     unit: Regex,
     under: Regex,
+    measure: Regex,
     pair: Regex,
     compound: Vec<Regex>,
 }
@@ -61,6 +62,7 @@ impl Codes {
             chunk: compile(pattern("chunk")?)?,
             memory: compile(&format!(r"^(?:{})$", pattern("memory")?))?,
             unit: compile(&format!(r"^(?:{})$", pattern("unit")?))?,
+            measure: compile(pattern("measure")?)?,
             under: compile(pattern("under")?)?,
             pair: compile(pattern("pair")?)?,
             compound: compounds
@@ -78,12 +80,15 @@ impl Codes {
         if !text.bytes().any(|b| b.is_ascii_digit()) {
             return Some(codes);
         }
-        for cap in self.number.captures_iter(text) {
-            codes.insert(cap[1].to_owned());
+        if text.contains('№') {
+            for cap in self.number.captures_iter(text) {
+                codes.insert(cap[1].to_owned());
+            }
         }
         for m in self.chunk.find_iter(text) {
             let raw = m.as_str();
-            if !raw.bytes().any(|b| b.is_ascii_digit())
+            if (raw.len() < 4 && raw.bytes().all(|b| b.is_ascii_digit()))
+                || !raw.bytes().any(|b| b.is_ascii_digit())
                 || self.memory.is_match(raw)
                 || self.unit.is_match(raw)
             {
@@ -97,6 +102,7 @@ impl Codes {
                 let left = &text[..m.start()];
                 let start = left.char_indices().rev().nth(9).map_or(0, |(i, _)| i);
                 if key.len() < 4
+                    || self.measure.is_match(&text[m.end()..])
                     || self.under.is_match(&left[start..])
                     || (key.len() == 4 && ("1990"..="2035").contains(&key.as_str()))
                 {
@@ -104,6 +110,15 @@ impl Codes {
                 }
             }
             codes.insert(key);
+        }
+        // A multi-part identifier must contain a whitespace-separated number.
+        if !text
+            .as_bytes()
+            .windows(3)
+            .any(|w| w[0].is_ascii_whitespace() && w[1].is_ascii_digit() && w[2].is_ascii_digit())
+            && !text.contains('\u{a0}')
+        {
+            return Some(codes);
         }
         for cap in self.pair.captures_iter(text) {
             if !self.prefixes.contains(&cap[1].to_lowercase()) {

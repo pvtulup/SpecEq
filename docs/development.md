@@ -105,10 +105,22 @@ import. Set both sizes to zero to disable retention between calls. Inspect
 `speceq.cache.parse_cache_stats()` or call `speceq.cache.clear_parse_cache()`
 after importing `speceq.cache`.
 
+For native search and batch comparisons, `query_specs` counts cached
+attribute tuples and `native_query` counts prepared rule inputs after
+applying comparison options. Each uses the query cache limits. Unsupported
+text follows the Python path. To measure a cold pass and immediate repeat
+over the same search pools, run
+`python benchmarks/relevance/evaluate.py --dataset v2 --timing`.
+
 Since 0.9, native `compare_many()`, `filter_results()`
 and `rerank()` limit cache admission to the beginning of each scan. At the
 default limit a scan of 6,000 distinct short titles caches the first 5,000.
 The remaining titles bypass the cache and its hit/miss counters.
+For whole blocks beyond that limit, native search sends strings directly
+to Rust workers. Each worker releases its temporary evidence after scoring.
+For one-off comparisons, a query without brand, model code, phone, series
+or model suffix can skip title identification. Cached titles retain full
+context so later queries can ask about different attributes.
 
 For native `compare_many()`, a separate LRU keeps up to 64 titles of
 1,025–4,096 characters by default. Its capacity is capped at one sixteenth

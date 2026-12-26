@@ -1,5 +1,40 @@
 # SpecEq performance
 
+## Large catalogs · 0.12 development
+
+Cold scans over 50,000 distinct titles on Windows with four Rust workers.
+Each row reports median milliseconds for nine alternating runs per revision
+after two warmups. The baseline is the local 0.12 build immediately before
+the large-catalog changes. Each run cleared parse caches outside the timed
+region. Neither interpreter startup nor one-time compilation is included.
+
+| Method | Before (ms) | After (ms) | Time saved |
+| --- | ---: | ---: | ---: |
+| `filter_results` | 253.65 | 185.92 | 26.7% |
+| `rerank` | 259.27 | 185.96 | 28.3% |
+| `compare_many` | 270.65 | 215.22 | 20.5% |
+| `parse_many` | 336.83 | 289.13 | 14.2% |
+
+The [benchmark](performance.py) cycles through multilingual v1 titles and
+appends a different SKU to each row. This creates unique strings with
+repeated product families. The comparison query is `Laptop 32 GB RAM 1 TB SSD`.
+Run the following with the desired build and `psutil` installed, and set
+`SPECEQ_THREADS=4` before starting Python.
+
+```sh
+python benchmarks/performance.py --sizes 50000 --runs 9 --methods filter_results rerank compare_many parse_many
+```
+
+Compare the `cold_ms` values between builds. Throughput depends on the
+query, catalog and cache capacity. Search benefits most beyond the default
+5,000-title cache limit. A model or brand in the query can require additional
+work. The pure Python path uses its existing implementation.
+
+The native and reference paths agreed on both relevance datasets. Comparing
+the previous and updated builds on 11,051 unique titles also preserved
+parsed products, full comparison results, both filter modes and ranking
+order for nine queries, including Unicode, brand and policy cases.
+
 ## 0.9.0 results
 
 The [release comparison](windows-0.9-final.csv) uses the same Windows machine

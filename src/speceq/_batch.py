@@ -8,11 +8,11 @@ from typing import Any, NamedTuple
 
 from . import _attributes as attrs
 from . import _quantities as quantities
-from ._constraints import _expression
+from ._constraints import _ANY, _PREFIX, _RANGE, _expression
 from ._native import PatternFilter, _backend
 from ._rules import categories as cat
 from ._rules import parsing as p
-from ._rules import series, variants
+from ._rules import product_type, series, variants
 from ._rules.codes import _TOKEN_KNOWN_BRANDS
 
 _title: Any = getattr(_backend, "Title", None)
@@ -22,7 +22,7 @@ Projection: Any = getattr(_backend, "Projection", None)
 
 @lru_cache(maxsize=p._TITLE_PARSE_CACHE_SIZE)
 def _cached(text: str) -> Any:
-    return _title(text)
+    return _title(text, True)
 
 
 # Keep occasional descriptions out of the ordinary title LRU. An explicit
@@ -33,7 +33,7 @@ _LONG_SIZE = min(64, p._TITLE_PARSE_CACHE_SIZE // 16) if _LONG_LIMIT else 0
 
 @lru_cache(maxsize=_LONG_SIZE)
 def _long_cached(text: str) -> Any:
-    return _title(text)
+    return _title(text, True)
 
 
 def title(text: str) -> Any:
@@ -48,6 +48,9 @@ def handles(block: list[str] | tuple[str, ...], start: int) -> list[Any]:
     """Admit at most one cache capacity per scan, preserving the prefix on repeats."""
     remaining = p._TITLE_PARSE_CACHE_SIZE - start
     if remaining >= len(block):
+        # Let the LRU wrapper serve short titles without a Python call per hit.
+        if max(map(len, block), default=0) <= p._PARSE_CACHE_MAX_TEXT_LENGTH:
+            return list(map(_cached, block))
         return list(map(title, block))
     if remaining <= 0:
         return list(map(_title, block))
@@ -72,6 +75,13 @@ def compiler() -> Any:
         "count": q._COUNT,
         **attrs._DOMAIN_CONTEXT,
         "surface": attrs._SURFACE,
+        **attrs._TERM_CONTEXT,
+        "food_exclusion": attrs._FOOD_EXCLUSION,
+        "free_suffix": attrs._FREE_SUFFIX,
+        "atx_version": attrs._ATX_VERSION,
+        "coffee_context": attrs._COFFEE,
+        "regular_coffee": attrs._REGULAR_COFFEE,
+        "caffeine_free": attrs._CAFFEINE_FREE,
         "tire_context": attrs._TIRE_CONTEXT,
         "apparel_context": attrs._APPAREL,
         "screen_context": attrs._SCREEN,
@@ -92,17 +102,22 @@ def compiler() -> Any:
         "dim_between": p._DIMENSION_UNIT_BETWEEN_RX,
         "dim_suffix": p._DIMENSION_SUFFIX_UNIT_RX,
         "ratio": series._RATIO_RX,
+        "sheets": variants._SHEETS,
         "layers": variants._PAPER_LAYER_NUMBER_RX,
         "layer_words": variants._PAPER_LAYER_WORD_RX,
         **dict(p._MEASURE_CONTEXT_PATTERNS),
         **{f"tire{i}": rx for i, rx in enumerate(p._TIRE_PATTERNS)},
     }
     sources = {key: rx.pattern for key, rx in patterns.items()}
-    sources.update({f"hint_{key}": hint for key, hint in attrs._DOMAIN_HINTS.items()})
+    sources.update(
+        {f"hint_{key}": hint for key, hint in (attrs._DOMAIN_HINTS | attrs._TERM_HINTS).items()}
+    )
     sources["memory_suffix"] = "^" + q._MEMORY_SUFFIX.pattern
+    # Every range, alternative or bound ends with an operator and a number.
+    sources["constraint_hint"] = rf"(?:{'|'.join(_PREFIX.values())}|{_RANGE}|{_ANY}|до|do)\s*[0-9]"
     # fancy-regex spells a named capture condition (?(<name>)...).
     sources["constraint"] = (
-        _expression(q.BUILTIN.units)
+        _expression(q.BUILTIN.constraint_units)
         .pattern.replace("(?(from)", "(?(<from>)")
         .replace("(?(first_unit)", "(?(<first_unit>)")
     )
@@ -119,6 +134,8 @@ def compiler() -> Any:
         signed=p._SIGNED_DIOPTER_RX.pattern,
     )
     sources.update(attrs._SHOE_CONTEXT)
+    sources["light_context"] = attrs._LIGHT
+    sources["bundle"] = product_type.BUNDLE.pattern
     patterns_by_series = series._series_patterns()
     index = series._series_filter()
     assert _backend is not None and isinstance(index, PatternFilter)
@@ -129,6 +146,7 @@ def compiler() -> Any:
         (
             [(key, rx.pattern, list(attrs._TERMS.get(key, {}))) for key, rx in attrs._GROUPS],
             attrs._SHOE_CHARTS,
+            [rx.pattern for rx in product_type.PATTERNS],
         ),
         sources,
         [(name, rx.pattern) for name, _, rx in patterns_by_series],
@@ -142,3 +160,4 @@ class Options(NamedTuple):
     tolerance: set[str]
     attributes: set[str]
     memory: bool
+    incompatible: tuple[product_type.Test, ...]

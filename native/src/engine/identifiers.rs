@@ -23,7 +23,7 @@ fn letter_digit(c: &str) -> bool {
 }
 
 fn unit(c: &str) -> bool {
-    rx!(r"^\d+(?:gb|tb|mah|hz|mm|cm)$").is_match(c)
+    rx!(r"^\d+(?:gb|tb|mah|hz|mm|cm|kw|w|ml|l)$").is_match(c)
 }
 
 fn year(c: &str) -> bool {

@@ -453,7 +453,7 @@ fn contextual(s: &str, m: &mut Measures, f: &mut Features) -> Option<()> {
     if s.contains("мин") {
         read!(r"(?<![\d.,])(\d{2,5}) *об\.? */? *мин", "rpm", 1., "");
     }
-    if s.contains('2') {
+    if s.contains('2') && s.contains(['г', 'g']) && s.contains(['м', 'm']) {
         read!(
             r"(?<![\d.,])(\d{1,3}) *(?:г */? *м *2|гм *2|g */? *m *2)(?![\d.,])",
             "density",

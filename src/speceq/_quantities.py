@@ -19,13 +19,20 @@ _UNITS = {
     "kg кг": ("mass", "g", 1000),
     "g г гр": ("mass", "g", 1),
     "ml мл": ("volume", "ml", 1),
-    "l л": ("volume", "ml", 1000),
+    "l л litro litros liter liters litre litres литр литра литров litr litry litrów": (
+        "volume",
+        "ml",
+        1000,
+    ),
     "tb тб": ("storage", "GB", 1000),
     "gb гб": ("storage", "GB", 1),
     "mah мач": ("battery", "mAh", 1),
     "hz гц": ("frequency", "Hz", 1),
     "w вт": ("power", "W", 1),
     "lm лм lumen lumens люмен люмена люменов": ("luminous_flux", "lm", 1),
+    "ports -port порта портов puertos porty portów": ("port_count", "ports", 1),
+    "mbps mbit/s мбит/с": ("link_speed", "Mbps", 1),
+    "gbps gbit/s гбит/с": ("link_speed", "Mbps", 1000),
     "kw квт": ("power", "W", 1000),
 }
 _LOOKUP = {u: info for aliases, info in _UNITS.items() for u in aliases.split()}
@@ -33,6 +40,13 @@ _POWER = {
     symbol: ("power", "W", Decimal(factor))
     for symbol, factor in (("mW", "0.001"), ("MW", "1000000"), ("мВт", "0.001"), ("МВт", "1000000"))
 }
+
+
+def _unit_pattern(symbol: str) -> str:
+    # Preserve the distinction between bits (b) and bytes (B).
+    if symbol in {"gbps", "mbps"}:
+        return symbol[0] + "(?-i:b)ps"
+    return re.escape(symbol)
 
 
 class UnitTable:
@@ -43,9 +57,13 @@ class UnitTable:
         self.lookup: dict[str, tuple[str, str, int | Decimal]] = {**_LOOKUP, **_POWER, **extra}
         # Keep legacy spellings flexible but preserve case for technical symbols.
         self.units = "|".join(
-            re.escape(k) if k in _LOOKUP else f"(?-i:{re.escape(k)})"
+            _unit_pattern(k) if k in _LOOKUP else f"(?-i:{re.escape(k)})"
             for k in sorted(self.lookup, key=len, reverse=True)
         )
+        # Exact counts use the separate pack grammar. Bounds and ranges
+        # share the same operators as other quantities.
+        self.constraint_units = self.units + "|" + _COUNT_UNIT
+        self.lookup.update(dict.fromkeys(_COUNT_UNITS, ("count", "pcs", 1)))
         self.amount = re.compile(
             rf"{_START}(?:(?P<count>\d{{1,5}}){_X})?(?P<num>{_NUM})\s*"
             rf"(?P<unit>{self.units})(?:{_X}(?P<after>\d{{1,5}})(?:\s*{_COUNT_UNIT})?)?(?!\w)",
@@ -53,7 +71,7 @@ class UnitTable:
         )
 
     def resolve(self, symbol: str) -> tuple[str, str, int | Decimal]:
-        return self.lookup.get(symbol) or _LOOKUP[symbol.lower()]
+        return self.lookup.get(symbol) or self.lookup[symbol.lower()]
 
 
 BUILTIN = UnitTable({})
@@ -93,7 +111,7 @@ def mobile_family(text: str) -> int | None:
     return family
 
 
-_RAM = r"(?:ram|озу|(?:lp[- ]?)?ddr[- ]?[2-5][xlt]?(?:-\d{4,5})?|(?:so[- ]?|lr|u|r)?dimm)"
+_RAM = r"(?:arbeitsspeicher|pamię(?:ć|ci)\s+ram|ram|озу|(?:lp[- ]?)?ddr[- ]?[2-5][xlt]?(?:-\d{4,5})?|(?:so[- ]?|lr|u|r)?dimm)"
 _MEMORY_LABEL = rf"(?:({_RAM})|ssd|hdd|storage|накопитель)"
 _MEMORY_PREFIX = re.compile(rf"\b{_MEMORY_LABEL}\s*:?\s*$", re.I)
 _MEMORY_SUFFIX = re.compile(rf"\s*{_MEMORY_LABEL}\b", re.I)
@@ -172,7 +190,7 @@ def _complex_quantities(text: str, table: UnitTable) -> tuple[Spec, ...]:
         return ()
     specs: list[Spec] = []
     # Consume compound forms first, so 8/256 GB is never parsed as two drives.
-    specs, remaining = extract_constraints(text, table.units, table.resolve, _scale)
+    specs, remaining = extract_constraints(text, table.constraint_units, table.resolve, _scale)
     label_end = 0
     for pattern in (_TIRE, _OIL, _SIZE, _MEMORY, table.amount, _COUNT):
         spans = []
@@ -213,7 +231,7 @@ def _complex_quantities(text: str, table: UnitTable) -> tuple[Spec, ...]:
                 if attr == "storage":
                     # Bind a label once, on either side of its capacity.
                     # Both "SSD 1 TB RAM 16 GB" and "1 TB SSD 16 GB RAM" are common.
-                    before = text[max(label_end, m.start() - 16) : m.start()]
+                    before = text[max(label_end, m.start() - 24) : m.start()]
                     label = _MEMORY_PREFIX.search(before)
                     if label is None:
                         label = _MEMORY_SUFFIX.match(text, m.end())
@@ -233,7 +251,7 @@ def _complex_quantities(text: str, table: UnitTable) -> tuple[Spec, ...]:
     # A separate count can qualify a single amount, e.g. "500 ml, 6 pcs".
     counts = [s for s in specs if s.attribute == "count"]
     amounts = [s for s in specs if s.attribute in ("mass", "volume")]
-    if len(counts) == len(amounts) == 1:
+    if len(counts) == len(amounts) == 1 and counts[0].operator == amounts[0].operator == "eq":
         amount, count_spec = amounts[0], counts[0]
         evidence = amount.source if count_spec.source == amount.source else text
         total = _scale(amount.value, int(count_spec.value))

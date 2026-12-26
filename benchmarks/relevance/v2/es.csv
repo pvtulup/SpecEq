@@ -1,0 +1,1001 @@
+intent,query,rank,title,relevant,reason,catalog_fact
+powerbank_1,20000 mAh Batería externa 45W,1,Batería externa Kanto 20000mAh,1,relevant,45W
+powerbank_1,20000 mAh Batería externa 45W,2,Batería externa 45W 20000mAh Nivo,1,relevant,
+powerbank_1,20000 mAh Batería externa 45W,3,Batería externa Orvi 20000 mAh 45W,1,relevant,
+powerbank_1,20000 mAh Batería externa 45W,4,Batería externa Delmo 20000mAh,0,power,30W
+powerbank_1,20000 mAh Batería externa 45W,5,Batería externa · Velin · 15000 mAh · 20W,0,multiple,
+powerbank_1,20000 mAh Batería externa 45W,6,"Pavo, Batería externa, 45W, 15000 mAh",0,amount,
+powerbank_1,20000 mAh Batería externa 45W,7,Batería externa 45W 20000 mAh Tenso,1,relevant,
+powerbank_1,20000 mAh Batería externa 45W,8,Solvi · Batería externa · 30000 mAh · 45W,0,amount,
+powerbank_1,20000 mAh Batería externa 45W,9,Batería externa Sensa 20000mAh 45W,1,relevant,
+powerbank_1,20000 mAh Batería externa 45W,10,Batería externa Faryn 20000mAh 20W,0,power,
+powerbank_2,Batería externa 15000 mAh 18W,1,"Batería externa, Delmo, 30000mAh, 18W",0,amount,
+powerbank_2,Batería externa 15000 mAh 18W,2,Batería externa Arco 15000mAh,0,power,30W
+powerbank_2,Batería externa 15000 mAh 18W,3,Batería externa Miro 15000 mAh,1,relevant,18W
+powerbank_2,Batería externa 15000 mAh 18W,4,Nivo Batería externa 20W 15000 mAh,0,power,
+powerbank_2,Batería externa 15000 mAh 18W,5,"Batería externa, 18W, 10000mAh, Solvi",0,amount,
+powerbank_2,Batería externa 15000 mAh 18W,6,"Batería externa, Kanto, 20W, 25000 mAh",0,multiple,
+powerbank_2,Batería externa 15000 mAh 18W,7,Batería externa · Faryn · 20W · 15000 mAh,0,power,
+powerbank_2,Batería externa 15000 mAh 18W,8,Batería externa Pavo 18W 15000mAh,1,relevant,
+powerbank_2,Batería externa 15000 mAh 18W,9,Batería externa 10000 mAh 18W Orvi,0,amount,
+powerbank_2,Batería externa 15000 mAh 18W,10,"Batería externa, 30W, 5000mAh, Tenso",0,multiple,
+powerbank_3,Batería externa 20W al menos 10000 mAh,1,Orvi Batería externa 25000 mAh 45W,0,power,
+powerbank_3,Batería externa 20W al menos 10000 mAh,2,Batería externa 5000 mAh 20W Solvi,0,amount,
+powerbank_3,Batería externa 20W al menos 10000 mAh,3,"Batería externa, 20W, 15000mAh, Sensa",1,relevant,
+powerbank_3,Batería externa 20W al menos 10000 mAh,4,Batería externa 20W 10000 mAh Delmo,1,relevant,
+powerbank_3,Batería externa 20W al menos 10000 mAh,5,"Batería externa, Arco, 30000 mAh",1,relevant,20W
+powerbank_3,Batería externa 20W al menos 10000 mAh,6,Batería externa 5000mAh 20W Miro,0,amount,
+powerbank_3,Batería externa 20W al menos 10000 mAh,7,"Tenso, Batería externa, 20W, 5000mAh",0,amount,
+powerbank_3,Batería externa 20W al menos 10000 mAh,8,Batería externa · 5000mAh · 30W · Nivo,0,multiple,
+powerbank_3,Batería externa 20W al menos 10000 mAh,9,"Pavo, Batería externa, 15000 mAh",0,power,30W
+powerbank_3,Batería externa 20W al menos 10000 mAh,10,"Batería externa, Kanto, 5000 mAh, 30W",0,multiple,
+powerbank_4,30W Batería externa como máximo 25000 mAh,1,Batería externa Nivo 18W 30000mAh,0,multiple,
+powerbank_4,30W Batería externa como máximo 25000 mAh,2,Batería externa 45W 10000mAh Orvi,0,power,
+powerbank_4,30W Batería externa como máximo 25000 mAh,3,Batería externa Tenso 30W 30000 mAh,0,amount,
+powerbank_4,30W Batería externa como máximo 25000 mAh,4,Miro Batería externa 30000 mAh 20W,0,multiple,
+powerbank_4,30W Batería externa como máximo 25000 mAh,5,"Batería externa, 30W, 20000 mAh, Delmo",1,relevant,
+powerbank_4,30W Batería externa como máximo 25000 mAh,6,Sensa · Batería externa · 5000 mAh,0,power,45W
+powerbank_4,30W Batería externa como máximo 25000 mAh,7,Batería externa Velin 30W 30000mAh,0,amount,
+powerbank_4,30W Batería externa como máximo 25000 mAh,8,Batería externa 30W 20000 mAh Faryn,1,relevant,
+powerbank_4,30W Batería externa como máximo 25000 mAh,9,Batería externa · Kanto · 30W,1,relevant,10000 mAh
+powerbank_4,30W Batería externa como máximo 25000 mAh,10,Batería externa · 25000 mAh · 30W · Solvi,1,relevant,
+projector_1,Proyector 2400 lm 720p,1,Sensa Proyector 2400 lm 4K,0,resolution,
+projector_1,Proyector 2400 lm 720p,2,Proyector Arco 4000 lm 720p,0,amount,
+projector_1,Proyector 2400 lm 720p,3,"Proyector, 720p, 2400 lm, Tenso",1,relevant,
+projector_1,Proyector 2400 lm 720p,4,Proyector Faryn 720p,1,relevant,2400 lm
+projector_1,Proyector 2400 lm 720p,5,Proyector Pavo 720p 1200 lm,0,amount,
+projector_1,Proyector 2400 lm 720p,6,Proyector · Solvi · 2400 lm · 1080p,0,resolution,
+projector_1,Proyector 2400 lm 720p,7,Proyector · 720p · 800 lm · Kanto,0,amount,
+projector_1,Proyector 2400 lm 720p,8,"Velin, Proyector, 4K, 800 lm",0,multiple,
+projector_1,Proyector 2400 lm 720p,9,Proyector Miro 800lm 1440p,0,multiple,
+projector_1,Proyector 2400 lm 720p,10,Proyector 2400 lm Nivo,0,resolution,1080p
+projector_2,Proyector 1080p 3200 lm,1,Nivo Proyector 3200 lm 1440p,0,resolution,
+projector_2,Proyector 1080p 3200 lm,2,"Proyector, Faryn, 800 lm, 1080p",0,amount,
+projector_2,Proyector 1080p 3200 lm,3,"Proyector, 1080p, 2400lm, Tenso",0,amount,
+projector_2,Proyector 1080p 3200 lm,4,Proyector 1080p 1800 lm Solvi,0,amount,
+projector_2,Proyector 1080p 3200 lm,5,Proyector Kanto 1200lm 4K,0,multiple,
+projector_2,Proyector 1080p 3200 lm,6,Proyector 1080p 3200lm Delmo,1,relevant,
+projector_2,Proyector 1080p 3200 lm,7,"Velin, Proyector, 4000lm, 720p",0,multiple,
+projector_2,Proyector 1080p 3200 lm,8,Orvi · Proyector · 1080p · 3200lm,1,relevant,
+projector_2,Proyector 1080p 3200 lm,9,Proyector 3200 lm Pavo,0,resolution,720p
+projector_2,Proyector 1080p 3200 lm,10,Miro Proyector 3200 lm,1,relevant,1080p
+projector_3,1440p Proyector al menos 1800 lm,1,"Proyector, 1440p, Arco",1,relevant,3200 lm
+projector_3,1440p Proyector al menos 1800 lm,2,"Kanto, Proyector, 1440p, 2400 lm",1,relevant,
+projector_3,1440p Proyector al menos 1800 lm,3,Proyector · 1080p · 2400 lm · Faryn,0,resolution,
+projector_3,1440p Proyector al menos 1800 lm,4,"Proyector, 1200 lm, 1440p, Orvi",0,amount,
+projector_3,1440p Proyector al menos 1800 lm,5,"Proyector, 1440p, 1200lm, Sensa",0,amount,
+projector_3,1440p Proyector al menos 1800 lm,6,Miro Proyector 1800 lm 1440p,1,relevant,
+projector_3,1440p Proyector al menos 1800 lm,7,Solvi Proyector 1440p 3200 lm,1,relevant,
+projector_3,1440p Proyector al menos 1800 lm,8,Proyector · Velin · 1800 lm,0,resolution,4K
+projector_3,1440p Proyector al menos 1800 lm,9,Proyector · Tenso · 1200lm · 1080p,0,multiple,
+projector_3,1440p Proyector al menos 1800 lm,10,"Proyector, 4K, 1200lm, Nivo",0,multiple,
+projector_4,como máximo 1200 lm Proyector 4K,1,Proyector · 4K · 800 lm · Tenso,1,relevant,
+projector_4,como máximo 1200 lm Proyector 4K,2,Proyector · 1200 lm · Miro,0,resolution,1440p
+projector_4,como máximo 1200 lm Proyector 4K,3,Kanto Proyector 4K 800 lm,1,relevant,
+projector_4,como máximo 1200 lm Proyector 4K,4,Proyector Pavo 2400 lm 4K,0,amount,
+projector_4,como máximo 1200 lm Proyector 4K,5,Proyector · Faryn · 3200 lm · 4K,0,amount,
+projector_4,como máximo 1200 lm Proyector 4K,6,Velin Proyector 800 lm,1,relevant,4K
+projector_4,como máximo 1200 lm Proyector 4K,7,Proyector 4K 800 lm Delmo,1,relevant,
+projector_4,como máximo 1200 lm Proyector 4K,8,Proyector · Nivo · 800 lm · 1440p,0,resolution,
+projector_4,como máximo 1200 lm Proyector 4K,9,Proyector Orvi 3200 lm 1440p,0,multiple,
+projector_4,como máximo 1200 lm Proyector 4K,10,Proyector 1200lm 4K Arco,1,relevant,
+oven_1,Horno de sobremesa 1500W 30 L,1,"Nivo, Horno de sobremesa, 1500W, 30 L",1,relevant,
+oven_1,Horno de sobremesa 1500W 30 L,2,Horno de sobremesa 30 L Sensa,0,power,1800W
+oven_1,Horno de sobremesa 1500W 30 L,3,Faryn Horno de sobremesa 30 L,1,relevant,1500W
+oven_1,Horno de sobremesa 1500W 30 L,4,Kanto · Horno de sobremesa · 36L · 1200W,0,multiple,
+oven_1,Horno de sobremesa 1500W 30 L,5,Horno de sobremesa Miro 24L 1500W,0,amount,
+oven_1,Horno de sobremesa 1500W 30 L,6,Horno de sobremesa · Velin · 30L · 1200W,0,power,
+oven_1,Horno de sobremesa 1500W 30 L,7,Tenso · Horno de sobremesa · 30L · 1500W,1,relevant,
+oven_1,Horno de sobremesa 1500W 30 L,8,Horno de sobremesa · Solvi · 45 L · 1500W,0,amount,
+oven_1,Horno de sobremesa 1500W 30 L,9,Horno de sobremesa 1500W 36 L Orvi,0,amount,
+oven_1,Horno de sobremesa 1500W 30 L,10,Horno de sobremesa 24 L 1800W Delmo,0,multiple,
+oven_2,1800W Horno de sobremesa 24 L,1,"Horno de sobremesa, Pavo, 30 L, 2000W",0,multiple,
+oven_2,1800W Horno de sobremesa 24 L,2,Horno de sobremesa Sensa 1800W 24L,1,relevant,
+oven_2,1800W Horno de sobremesa 24 L,3,Horno de sobremesa · 12 L · 2000W · Faryn,0,multiple,
+oven_2,1800W Horno de sobremesa 24 L,4,Delmo Horno de sobremesa 1200W 24 L,0,power,
+oven_2,1800W Horno de sobremesa 24 L,5,Horno de sobremesa · 24 L · Velin,0,power,1200W
+oven_2,1800W Horno de sobremesa 24 L,6,Horno de sobremesa Kanto 1800W 24 L,1,relevant,
+oven_2,1800W Horno de sobremesa 24 L,7,Horno de sobremesa Nivo 30 L 1800W,0,amount,
+oven_2,1800W Horno de sobremesa 24 L,8,Horno de sobremesa · Miro · 1800W,1,relevant,24 L
+oven_2,1800W Horno de sobremesa 24 L,9,Horno de sobremesa · 12 L · 1800W · Orvi,0,amount,
+oven_2,1800W Horno de sobremesa 24 L,10,Solvi Horno de sobremesa 24 L 1800W,1,relevant,
+oven_3,al menos 18 L Horno de sobremesa 2000W,1,Velin · Horno de sobremesa · 12 L · 2000W,0,amount,
+oven_3,al menos 18 L Horno de sobremesa 2000W,2,Faryn Horno de sobremesa 18 L,1,relevant,2000W
+oven_3,al menos 18 L Horno de sobremesa 2000W,3,"Pavo, Horno de sobremesa, 18L, 2000W",1,relevant,
+oven_3,al menos 18 L Horno de sobremesa 2000W,4,"Horno de sobremesa, 2000W, 30 L, Nivo",1,relevant,
+oven_3,al menos 18 L Horno de sobremesa 2000W,5,Delmo · Horno de sobremesa · 18 L,0,power,1800W
+oven_3,al menos 18 L Horno de sobremesa 2000W,6,"Orvi, Horno de sobremesa, 36 L, 2000W",1,relevant,
+oven_3,al menos 18 L Horno de sobremesa 2000W,7,Horno de sobremesa Sensa 36 L 1200W,0,power,
+oven_3,al menos 18 L Horno de sobremesa 2000W,8,Miro Horno de sobremesa 2000W 12 L,0,amount,
+oven_3,al menos 18 L Horno de sobremesa 2000W,9,Horno de sobremesa Arco 2000W 18 L,1,relevant,
+oven_3,al menos 18 L Horno de sobremesa 2000W,10,Tenso Horno de sobremesa 1800W 12L,0,multiple,
+oven_4,Horno de sobremesa como máximo 36 L 1200W,1,"Pavo, Horno de sobremesa, 18 L",1,relevant,1200W
+oven_4,Horno de sobremesa como máximo 36 L 1200W,2,Horno de sobremesa 18L 1500W Velin,0,power,
+oven_4,Horno de sobremesa como máximo 36 L 1200W,3,"Horno de sobremesa, Delmo, 1800W, 36 L",0,power,
+oven_4,Horno de sobremesa como máximo 36 L 1200W,4,"Horno de sobremesa, 1500W, 45L, Solvi",0,multiple,
+oven_4,Horno de sobremesa como máximo 36 L 1200W,5,Horno de sobremesa · 1800W · 45L · Nivo,0,multiple,
+oven_4,Horno de sobremesa como máximo 36 L 1200W,6,Tenso · Horno de sobremesa · 1200W · 45 L,0,amount,
+oven_4,Horno de sobremesa como máximo 36 L 1200W,7,"Horno de sobremesa, Arco, 36L, 1200W",1,relevant,
+oven_4,Horno de sobremesa como máximo 36 L 1200W,8,"Horno de sobremesa, Faryn, 1200W, 45 L",0,amount,
+oven_4,Horno de sobremesa como máximo 36 L 1200W,9,Horno de sobremesa · Sensa · 1200W · 45 L,0,amount,
+oven_4,Horno de sobremesa como máximo 36 L 1200W,10,Horno de sobremesa 24 L Kanto,0,power,1500W
+speaker_1,IPX6 Altavoz Bluetooth 30 W,1,Altavoz Bluetooth IPX6 20W Pavo,0,amount,
+speaker_1,IPX6 Altavoz Bluetooth 30 W,2,"Altavoz Bluetooth Delmo IPX6 0,03 kW",1,relevant,
+speaker_1,IPX6 Altavoz Bluetooth 30 W,3,Solvi Altavoz Bluetooth 5 W IPX6,0,amount,
+speaker_1,IPX6 Altavoz Bluetooth 30 W,4,"Altavoz Bluetooth IPX4 0,03 kW Orvi",0,protection,
+speaker_1,IPX6 Altavoz Bluetooth 30 W,5,"Altavoz Bluetooth, 0,03 kW, IPX6, Arco",1,relevant,
+speaker_1,IPX6 Altavoz Bluetooth 30 W,6,"Sensa Altavoz Bluetooth IPX6 0,03 kW",1,relevant,
+speaker_1,IPX6 Altavoz Bluetooth 30 W,7,"Kanto, Altavoz Bluetooth, IPX7, 20W",0,multiple,
+speaker_1,IPX6 Altavoz Bluetooth 30 W,8,"Faryn Altavoz Bluetooth 0,03 kW",0,protection,IPX4
+speaker_1,IPX6 Altavoz Bluetooth 30 W,9,"Nivo Altavoz Bluetooth 0,02 kW IPX7",0,multiple,
+speaker_1,IPX6 Altavoz Bluetooth 30 W,10,Velin · Altavoz Bluetooth · IPX6,1,relevant,30 W
+speaker_2,10 W Altavoz Bluetooth IPX7,1,"Altavoz Bluetooth · Arco · 0,01 kW · IPX7",1,relevant,
+speaker_2,10 W Altavoz Bluetooth IPX7,2,Altavoz Bluetooth 10 W Delmo,1,relevant,IPX7
+speaker_2,10 W Altavoz Bluetooth IPX7,3,"Kanto Altavoz Bluetooth 0,01 kW IPX7",1,relevant,
+speaker_2,10 W Altavoz Bluetooth IPX7,4,Altavoz Bluetooth Tenso 40 W IPX7,0,amount,
+speaker_2,10 W Altavoz Bluetooth IPX7,5,"Orvi Altavoz Bluetooth IPX6 0,02 kW",0,multiple,
+speaker_2,10 W Altavoz Bluetooth IPX7,6,Solvi Altavoz Bluetooth IPX4 10 W,0,protection,
+speaker_2,10 W Altavoz Bluetooth IPX7,7,Altavoz Bluetooth · Sensa · 5 W · IPX7,0,amount,
+speaker_2,10 W Altavoz Bluetooth IPX7,8,Altavoz Bluetooth Velin 10W IPX7,1,relevant,
+speaker_2,10 W Altavoz Bluetooth IPX7,9,Altavoz Bluetooth 10W Miro,0,protection,IPX5
+speaker_2,10 W Altavoz Bluetooth IPX7,10,"Nivo Altavoz Bluetooth IPX7 0,01 kW",1,relevant,
+speaker_3,Altavoz Bluetooth al menos 20 W IPX4,1,Altavoz Bluetooth IPX5 20 W Arco,0,protection,
+speaker_3,Altavoz Bluetooth al menos 20 W IPX4,2,Altavoz Bluetooth · Velin · IPX4,1,relevant,30 W
+speaker_3,Altavoz Bluetooth al menos 20 W IPX4,3,"Kanto · Altavoz Bluetooth · 0,01 kW · IPX5",0,multiple,
+speaker_3,Altavoz Bluetooth al menos 20 W IPX4,4,"Altavoz Bluetooth, IPX4, 5 W, Faryn",0,amount,
+speaker_3,Altavoz Bluetooth al menos 20 W IPX4,5,"Altavoz Bluetooth, IPX4, 0,015 kW, Orvi",0,amount,
+speaker_3,Altavoz Bluetooth al menos 20 W IPX4,6,"Altavoz Bluetooth 0,01 kW IPX4 Nivo",0,amount,
+speaker_3,Altavoz Bluetooth al menos 20 W IPX4,7,"Altavoz Bluetooth 0,03 kW IPX5 Delmo",0,protection,
+speaker_3,Altavoz Bluetooth al menos 20 W IPX4,8,"Altavoz Bluetooth, 20 W, Tenso",0,protection,IPX6
+speaker_3,Altavoz Bluetooth al menos 20 W IPX4,9,Altavoz Bluetooth 20 W IPX4 Miro,1,relevant,
+speaker_3,Altavoz Bluetooth al menos 20 W IPX4,10,Altavoz Bluetooth Pavo IPX7 5 W,0,multiple,
+speaker_4,Altavoz Bluetooth IPX5 como máximo 15 W,1,"Tenso, Altavoz Bluetooth, 40 W, IPX6",0,multiple,
+speaker_4,Altavoz Bluetooth IPX5 como máximo 15 W,2,Velin Altavoz Bluetooth IPX5 40 W,0,amount,
+speaker_4,Altavoz Bluetooth IPX5 como máximo 15 W,3,"Altavoz Bluetooth Miro IPX5 0,015 kW",1,relevant,
+speaker_4,Altavoz Bluetooth IPX5 como máximo 15 W,4,"Altavoz Bluetooth, Faryn, 5 W",0,protection,IPX7
+speaker_4,Altavoz Bluetooth IPX5 como máximo 15 W,5,"Altavoz Bluetooth, IPX4, 30W, Delmo",0,multiple,
+speaker_4,Altavoz Bluetooth IPX5 como máximo 15 W,6,Altavoz Bluetooth Nivo 15W,1,relevant,IPX5
+speaker_4,Altavoz Bluetooth IPX5 como máximo 15 W,7,"Orvi, Altavoz Bluetooth, IPX6, 5W",0,protection,
+speaker_4,Altavoz Bluetooth IPX5 como máximo 15 W,8,"Altavoz Bluetooth · 0,04 kW · IPX5 · Sensa",0,amount,
+speaker_4,Altavoz Bluetooth IPX5 como máximo 15 W,9,Altavoz Bluetooth Solvi IPX5 10W,1,relevant,
+speaker_4,Altavoz Bluetooth IPX5 como máximo 15 W,10,Arco Altavoz Bluetooth IPX5 20W,0,amount,
+bottle_1,500 ml Botella deportiva azul,1,"Botella deportiva · 0,5 L · Arco",0,color,blanca
+bottle_1,500 ml Botella deportiva azul,2,Botella deportiva 500 ml Sensa,1,relevant,azul
+bottle_1,500 ml Botella deportiva azul,3,Botella deportiva · Kanto · roja · 500 ml,0,color,
+bottle_1,500 ml Botella deportiva azul,4,Botella deportiva Solvi 500 ml azul,1,relevant,
+bottle_1,500 ml Botella deportiva azul,5,Botella deportiva · 500 ml · azul · Pavo,1,relevant,
+bottle_1,500 ml Botella deportiva azul,6,Botella deportiva · 1000ml · azul · Velin,0,amount,
+bottle_1,500 ml Botella deportiva azul,7,"Botella deportiva 0,35 L azul Tenso",0,amount,
+bottle_1,500 ml Botella deportiva azul,8,Botella deportiva · azul · 500ml · Faryn,1,relevant,
+bottle_1,500 ml Botella deportiva azul,9,Miro Botella deportiva azul 500 ml,1,relevant,
+bottle_1,500 ml Botella deportiva azul,10,Botella deportiva Delmo blanca 900 ml,0,multiple,
+bottle_2,Botella deportiva 900 ml negra,1,"Nivo Botella deportiva 0,9 L azul",0,color,
+bottle_2,Botella deportiva 900 ml negra,2,"Arco Botella deportiva azul 0,5 L",0,multiple,
+bottle_2,Botella deportiva 900 ml negra,3,Sensa Botella deportiva 900ml,1,relevant,negra
+bottle_2,Botella deportiva 900 ml negra,4,Botella deportiva 350 ml negra Orvi,0,amount,
+bottle_2,Botella deportiva 900 ml negra,5,Faryn · Botella deportiva · azul · 900ml,0,color,
+bottle_2,Botella deportiva 900 ml negra,6,Botella deportiva 350ml negra Tenso,0,amount,
+bottle_2,Botella deportiva 900 ml negra,7,"Botella deportiva 0,9 L Kanto",0,color,azul
+bottle_2,Botella deportiva 900 ml negra,8,Miro Botella deportiva negra 500 ml,0,amount,
+bottle_2,Botella deportiva 900 ml negra,9,Delmo · Botella deportiva · negra · 900 ml,1,relevant,
+bottle_2,Botella deportiva 900 ml negra,10,Botella deportiva · 1 L · roja · Solvi,0,multiple,
+bottle_3,Botella deportiva blanca al menos 600 ml,1,"Botella deportiva · Miro · 0,5 L · roja",0,multiple,
+bottle_3,Botella deportiva blanca al menos 600 ml,2,"Botella deportiva Tenso 0,6 L",0,color,azul
+bottle_3,Botella deportiva blanca al menos 600 ml,3,"Botella deportiva Pavo 0,5 L blanca",0,amount,
+bottle_3,Botella deportiva blanca al menos 600 ml,4,"Botella deportiva, Velin, blanca, 1 L",1,relevant,
+bottle_3,Botella deportiva blanca al menos 600 ml,5,"Botella deportiva, Solvi, 0,9 L",1,relevant,blanca
+bottle_3,Botella deportiva blanca al menos 600 ml,6,"Botella deportiva, Faryn, 600ml, blanca",1,relevant,
+bottle_3,Botella deportiva blanca al menos 600 ml,7,Botella deportiva Kanto roja 900ml,0,color,
+bottle_3,Botella deportiva blanca al menos 600 ml,8,Orvi · Botella deportiva · blanca · 500ml,0,amount,
+bottle_3,Botella deportiva blanca al menos 600 ml,9,Botella deportiva · Arco · 350ml · azul,0,multiple,
+bottle_3,Botella deportiva blanca al menos 600 ml,10,Nivo Botella deportiva 350 ml blanca,0,amount,
+bottle_4,roja Botella deportiva como máximo 750 ml,1,Botella deportiva · Velin · roja · 1000 ml,0,amount,
+bottle_4,roja Botella deportiva como máximo 750 ml,2,"Botella deportiva 0,6 L roja Miro",1,relevant,
+bottle_4,roja Botella deportiva como máximo 750 ml,3,Nivo · Botella deportiva · negra · 900 ml,0,multiple,
+bottle_4,roja Botella deportiva como máximo 750 ml,4,Botella deportiva Sensa 350ml blanca,0,color,
+bottle_4,roja Botella deportiva como máximo 750 ml,5,Kanto Botella deportiva 500 ml,1,relevant,roja
+bottle_4,roja Botella deportiva como máximo 750 ml,6,"Botella deportiva 0,6 L Orvi",0,color,azul
+bottle_4,roja Botella deportiva como máximo 750 ml,7,"Botella deportiva roja 0,75 L Faryn",1,relevant,
+bottle_4,roja Botella deportiva como máximo 750 ml,8,"Botella deportiva Tenso roja 0,9 L",0,amount,
+bottle_4,roja Botella deportiva como máximo 750 ml,9,Botella deportiva 1000ml negra Solvi,0,multiple,
+bottle_4,roja Botella deportiva como máximo 750 ml,10,"Botella deportiva Delmo roja 0,35 L",1,relevant,
+towel_1,Toalla de baño 90x160 cm negra,1,Toalla de baño Tenso blanca 90x160 cm,0,color,
+towel_1,Toalla de baño 90x160 cm negra,2,Toalla de baño Faryn negra 50 x 90 cm,0,amount,
+towel_1,Toalla de baño 90x160 cm negra,3,"Toalla de baño, Sensa, 60 × 120cm, negra",0,amount,
+towel_1,Toalla de baño 90x160 cm negra,4,"Orvi, Toalla de baño, 90x160 cm",0,color,azul
+towel_1,Toalla de baño 90x160 cm negra,5,Pavo Toalla de baño blanca 90 × 160cm,0,color,
+towel_1,Toalla de baño 90x160 cm negra,6,Toalla de baño Solvi blanca 60 × 120cm,0,multiple,
+towel_1,Toalla de baño 90x160 cm negra,7,Velin Toalla de baño 90x160 cm,1,relevant,negra
+towel_1,Toalla de baño 90x160 cm negra,8,Toalla de baño Arco roja 50x90 cm,0,multiple,
+towel_1,Toalla de baño 90x160 cm negra,9,"Toalla de baño, negra, 90x160 cm, Kanto",1,relevant,
+towel_1,Toalla de baño 90x160 cm negra,10,"Toalla de baño, 70 × 140cm, negra, Miro",0,amount,
+towel_2,Toalla de baño blanca 70x140 cm,1,Velin Toalla de baño 80x150 cm negra,0,multiple,
+towel_2,Toalla de baño blanca 70x140 cm,2,Toalla de baño blanca 90x160 cm Kanto,0,amount,
+towel_2,Toalla de baño blanca 70x140 cm,3,"Toalla de baño, 50 × 90cm, blanca, Tenso",0,amount,
+towel_2,Toalla de baño blanca 70x140 cm,4,Orvi Toalla de baño azul 100 x 180 cm,0,multiple,
+towel_2,Toalla de baño blanca 70x140 cm,5,"Toalla de baño, 80x150 cm, blanca, Faryn",0,amount,
+towel_2,Toalla de baño blanca 70x140 cm,6,Solvi Toalla de baño 70 x 140 cm,0,color,azul
+towel_2,Toalla de baño blanca 70x140 cm,7,"Pavo, Toalla de baño, blanca, 70x140 cm",1,relevant,
+towel_2,Toalla de baño blanca 70x140 cm,8,"Nivo, Toalla de baño, 70x140 cm, negra",0,color,
+towel_2,Toalla de baño blanca 70x140 cm,9,Toalla de baño · blanca · 70 × 140cm · Miro,1,relevant,
+towel_2,Toalla de baño blanca 70x140 cm,10,"Toalla de baño, Sensa, blanca",1,relevant,70x140 cm
+towel_3,roja Toalla de baño 60x120 cm,1,Toalla de baño Miro azul 60 x 120 cm,0,color,
+towel_3,roja Toalla de baño 60x120 cm,2,Toalla de baño 60 x 120 cm Sensa,1,relevant,roja
+towel_3,roja Toalla de baño 60x120 cm,3,Toalla de baño blanca 80 x 150 cm Tenso,0,multiple,
+towel_3,roja Toalla de baño 60x120 cm,4,Toalla de baño · azul · 50 x 90 cm · Pavo,0,multiple,
+towel_3,roja Toalla de baño 60x120 cm,5,"Nivo, Toalla de baño, 60 × 120cm, roja",1,relevant,
+towel_3,roja Toalla de baño 60x120 cm,6,Toalla de baño 60x120 cm roja Kanto,1,relevant,
+towel_3,roja Toalla de baño 60x120 cm,7,Toalla de baño roja 100 × 180cm Faryn,0,amount,
+towel_3,roja Toalla de baño 60x120 cm,8,Toalla de baño 60 × 120cm Arco,0,color,negra
+towel_3,roja Toalla de baño 60x120 cm,9,Toalla de baño · 60 × 120cm · roja · Velin,1,relevant,
+towel_3,roja Toalla de baño 60x120 cm,10,Toalla de baño Delmo 80 x 150 cm roja,0,amount,
+towel_4,80x150 cm Toalla de baño azul,1,Toalla de baño Faryn 50x90 cm azul,0,amount,
+towel_4,80x150 cm Toalla de baño azul,2,Toalla de baño Tenso roja 90 × 160cm,0,multiple,
+towel_4,80x150 cm Toalla de baño azul,3,Solvi Toalla de baño 80 × 150cm azul,1,relevant,
+towel_4,80x150 cm Toalla de baño azul,4,Nivo Toalla de baño 80x150 cm azul,1,relevant,
+towel_4,80x150 cm Toalla de baño azul,5,Sensa · Toalla de baño · 80 x 150 cm · azul,1,relevant,
+towel_4,80x150 cm Toalla de baño azul,6,Toalla de baño · 80 × 150cm · Orvi,1,relevant,azul
+towel_4,80x150 cm Toalla de baño azul,7,Toalla de baño · 80 x 150 cm · azul · Miro,1,relevant,
+towel_4,80x150 cm Toalla de baño azul,8,Toalla de baño Pavo roja 80 x 150 cm,0,color,
+towel_4,80x150 cm Toalla de baño azul,9,"Toalla de baño, 80 × 150cm, Arco",0,color,negra
+towel_4,80x150 cm Toalla de baño azul,10,Toalla de baño · Velin · 60x120 cm · azul,0,amount,
+hose_1,Manguera de jardín 15mm 25 m,1,Manguera de jardín 15mm 25 m Solvi,1,relevant,
+hose_1,Manguera de jardín 15mm 25 m,2,Sensa Manguera de jardín 25m 19mm,0,diameter,
+hose_1,Manguera de jardín 15mm 25 m,3,Manguera de jardín Arco 25mm 500 cm,0,multiple,
+hose_1,Manguera de jardín 15mm 25 m,4,"Manguera de jardín, Orvi, 15m, 12mm",0,multiple,
+hose_1,Manguera de jardín 15mm 25 m,5,Manguera de jardín · 15mm · 2500 cm · Pavo,1,relevant,
+hose_1,Manguera de jardín 15mm 25 m,6,"Miro, Manguera de jardín, 15mm, 20m",0,amount,
+hose_1,Manguera de jardín 15mm 25 m,7,Manguera de jardín 15mm 500 cm Delmo,0,amount,
+hose_1,Manguera de jardín 15mm 25 m,8,Manguera de jardín 30 m 15mm Tenso,0,amount,
+hose_1,Manguera de jardín 15mm 25 m,9,Kanto · Manguera de jardín · 2500 cm,1,relevant,15mm
+hose_1,Manguera de jardín 15mm 25 m,10,"Manguera de jardín, Velin, 25m",0,diameter,19mm
+hose_2,19mm Manguera de jardín 20 m,1,Manguera de jardín 500 cm 19mm Orvi,0,amount,
+hose_2,19mm Manguera de jardín 20 m,2,Manguera de jardín Pavo 15m 12mm,0,multiple,
+hose_2,19mm Manguera de jardín 20 m,3,Velin · Manguera de jardín · 20m · 12mm,0,diameter,
+hose_2,19mm Manguera de jardín 20 m,4,Manguera de jardín Nivo 20m 19mm,1,relevant,
+hose_2,19mm Manguera de jardín 20 m,5,Delmo · Manguera de jardín · 10m · 25mm,0,multiple,
+hose_2,19mm Manguera de jardín 20 m,6,Manguera de jardín · Tenso · 19mm · 25 m,0,amount,
+hose_2,19mm Manguera de jardín 20 m,7,"Sensa, Manguera de jardín, 20 m",0,diameter,25mm
+hose_2,19mm Manguera de jardín 20 m,8,"Kanto, Manguera de jardín, 19mm, 20 m",1,relevant,
+hose_2,19mm Manguera de jardín 20 m,9,Manguera de jardín Miro 19mm,1,relevant,20 m
+hose_2,19mm Manguera de jardín 20 m,10,Manguera de jardín · 20 m · 19mm · Solvi,1,relevant,
+hose_3,al menos 15 m Manguera de jardín 25mm,1,Manguera de jardín · Sensa · 25mm · 1500 cm,1,relevant,
+hose_3,al menos 15 m Manguera de jardín 25mm,2,"Manguera de jardín, 25mm, 15m, Miro",1,relevant,
+hose_3,al menos 15 m Manguera de jardín 25mm,3,Manguera de jardín Nivo 30m 25mm,1,relevant,
+hose_3,al menos 15 m Manguera de jardín 25mm,4,"Manguera de jardín, Kanto, 25mm, 10 m",0,amount,
+hose_3,al menos 15 m Manguera de jardín 25mm,5,"Solvi, Manguera de jardín, 19mm, 1000 cm",0,multiple,
+hose_3,al menos 15 m Manguera de jardín 25mm,6,Pavo Manguera de jardín 2000 cm,0,diameter,12mm
+hose_3,al menos 15 m Manguera de jardín 25mm,7,Manguera de jardín 25 m Faryn,1,relevant,25mm
+hose_3,al menos 15 m Manguera de jardín 25mm,8,"Orvi, Manguera de jardín, 500 cm, 25mm",0,amount,
+hose_3,al menos 15 m Manguera de jardín 25mm,9,"Velin, Manguera de jardín, 15mm, 25m",0,diameter,
+hose_3,al menos 15 m Manguera de jardín 25mm,10,Manguera de jardín · Tenso · 25mm · 20 m,1,relevant,
+hose_4,Manguera de jardín como máximo 10 m 12mm,1,Manguera de jardín · Delmo · 12mm · 10 m,1,relevant,
+hose_4,Manguera de jardín como máximo 10 m 12mm,2,Manguera de jardín 5 m Faryn,1,relevant,12mm
+hose_4,Manguera de jardín como máximo 10 m 12mm,3,Miro Manguera de jardín 5 m,0,diameter,15mm
+hose_4,Manguera de jardín como máximo 10 m 12mm,4,Manguera de jardín 30 m 15mm Orvi,0,multiple,
+hose_4,Manguera de jardín como máximo 10 m 12mm,5,Manguera de jardín 12mm 30m Sensa,0,amount,
+hose_4,Manguera de jardín como máximo 10 m 12mm,6,Manguera de jardín 25 m 25mm Tenso,0,multiple,
+hose_4,Manguera de jardín como máximo 10 m 12mm,7,Velin Manguera de jardín 10m 15mm,0,diameter,
+hose_4,Manguera de jardín como máximo 10 m 12mm,8,Manguera de jardín 3000 cm 12mm Arco,0,amount,
+hose_4,Manguera de jardín como máximo 10 m 12mm,9,"Manguera de jardín, Pavo, 500 cm, 19mm",0,diameter,
+hose_4,Manguera de jardín como máximo 10 m 12mm,10,Manguera de jardín 30m 12mm Solvi,0,amount,
+filament_1,ABS Filamento 3D 1000 g,1,Filamento 3D · Delmo · 1000g,0,polymer,PLA
+filament_1,ABS Filamento 3D 1000 g,2,Solvi Filamento 3D 1000g,1,relevant,ABS
+filament_1,ABS Filamento 3D 1000 g,3,"Tenso, Filamento 3D, ABS, 250g",0,amount,
+filament_1,ABS Filamento 3D 1000 g,4,"Filamento 3D, Orvi, PETG, 1000g",0,polymer,
+filament_1,ABS Filamento 3D 1000 g,5,Filamento 3D PETG 250g Sensa,0,multiple,
+filament_1,ABS Filamento 3D 1000 g,6,Miro Filamento 3D 1000 g ABS,1,relevant,
+filament_1,ABS Filamento 3D 1000 g,7,Nivo Filamento 3D 250g TPU,0,multiple,
+filament_1,ABS Filamento 3D 1000 g,8,Filamento 3D Velin 2 kg ABS,0,amount,
+filament_1,ABS Filamento 3D 1000 g,9,"Filamento 3D, ABS, 1000g, Pavo",1,relevant,
+filament_1,ABS Filamento 3D 1000 g,10,Faryn Filamento 3D 1000 g ABS,1,relevant,
+filament_2,500 g Filamento 3D TPU,1,Filamento 3D Delmo 2000 g TPU,0,amount,
+filament_2,500 g Filamento 3D TPU,2,"Filamento 3D 0,5 kg TPU Sensa",1,relevant,
+filament_2,500 g Filamento 3D TPU,3,Filamento 3D PLA 500 g Kanto,0,polymer,
+filament_2,500 g Filamento 3D TPU,4,"Filamento 3D, 3 kg, ABS, Velin",0,multiple,
+filament_2,500 g Filamento 3D TPU,5,Filamento 3D 500 g Pavo,0,polymer,PLA
+filament_2,500 g Filamento 3D TPU,6,"Filamento 3D, Orvi, 500 g, TPU",1,relevant,
+filament_2,500 g Filamento 3D TPU,7,Filamento 3D Nivo TPU 3000 g,0,amount,
+filament_2,500 g Filamento 3D TPU,8,"Filamento 3D · Faryn · TPU · 0,5 kg",1,relevant,
+filament_2,500 g Filamento 3D TPU,9,Arco · Filamento 3D · TPU · 500 g,1,relevant,
+filament_2,500 g Filamento 3D TPU,10,"Solvi, Filamento 3D, TPU",1,relevant,500 g
+filament_3,Filamento 3D al menos 2000 g PLA,1,Miro Filamento 3D 250 g PLA,0,amount,
+filament_3,Filamento 3D al menos 2000 g PLA,2,Sensa Filamento 3D 3000 g,1,relevant,PLA
+filament_3,Filamento 3D al menos 2000 g PLA,3,Filamento 3D Arco PLA 2000g,1,relevant,
+filament_3,Filamento 3D al menos 2000 g PLA,4,"Delmo, Filamento 3D, ABS, 500g",0,multiple,
+filament_3,Filamento 3D al menos 2000 g PLA,5,Faryn Filamento 3D ABS 3000 g,0,polymer,
+filament_3,Filamento 3D al menos 2000 g PLA,6,Filamento 3D 3000g Tenso,0,polymer,ABS
+filament_3,Filamento 3D al menos 2000 g PLA,7,"Filamento 3D, Solvi, 750 g, PLA",0,amount,
+filament_3,Filamento 3D al menos 2000 g PLA,8,"Filamento 3D, PETG, 1 kg, Nivo",0,multiple,
+filament_3,Filamento 3D al menos 2000 g PLA,9,Filamento 3D Velin 1000 g PLA,0,amount,
+filament_3,Filamento 3D al menos 2000 g PLA,10,Kanto · Filamento 3D · PETG · 3000g,0,polymer,
+filament_4,Filamento 3D PETG como máximo 750 g,1,"Filamento 3D, Faryn, 250g",0,polymer,TPU
+filament_4,Filamento 3D PETG como máximo 750 g,2,Filamento 3D · 3 kg · TPU · Nivo,0,multiple,
+filament_4,Filamento 3D PETG como máximo 750 g,3,Filamento 3D · 750g · ABS · Pavo,0,polymer,
+filament_4,Filamento 3D PETG como máximo 750 g,4,Delmo · Filamento 3D · PETG · 500g,1,relevant,
+filament_4,Filamento 3D PETG como máximo 750 g,5,"Filamento 3D, Orvi, PETG, 750 g",1,relevant,
+filament_4,Filamento 3D PETG como máximo 750 g,6,Filamento 3D PETG 3 kg Velin,0,amount,
+filament_4,Filamento 3D PETG como máximo 750 g,7,Filamento 3D 1000 g PETG Kanto,0,amount,
+filament_4,Filamento 3D PETG como máximo 750 g,8,Tenso Filamento 3D 1 kg TPU,0,multiple,
+filament_4,Filamento 3D PETG como máximo 750 g,9,Filamento 3D · 3000 g · PETG · Solvi,0,amount,
+filament_4,Filamento 3D PETG como máximo 750 g,10,"Filamento 3D, Arco, 750 g",1,relevant,PETG
+flour_1,750 g Harina centeno,1,Harina · centeno · 750 g · Delmo,1,relevant,
+flour_1,750 g Harina centeno,2,"Velin Harina 0,75 kg maíz",0,grain,
+flour_1,750 g Harina centeno,3,Harina centeno 750 g Solvi,1,relevant,
+flour_1,750 g Harina centeno,4,"Harina, Pavo, centeno, 750g",1,relevant,
+flour_1,750 g Harina centeno,5,"Harina, centeno, 2000g, Nivo",0,amount,
+flour_1,750 g Harina centeno,6,Kanto Harina centeno 1000g,0,amount,
+flour_1,750 g Harina centeno,7,Harina Sensa 750 g,0,grain,trigo
+flour_1,750 g Harina centeno,8,Orvi Harina centeno,1,relevant,750 g
+flour_1,750 g Harina centeno,9,"Harina, 0,75 kg, centeno, Miro",1,relevant,
+flour_1,750 g Harina centeno,10,Harina Arco 1000 g arroz,0,multiple,
+flour_2,Harina 500 g trigo,1,"Solvi Harina 0,25 kg centeno",0,multiple,
+flour_2,Harina 500 g trigo,2,"Harina, Sensa, trigo",1,relevant,500 g
+flour_2,Harina 500 g trigo,3,Harina · trigo · 2000 g · Kanto,0,amount,
+flour_2,Harina 500 g trigo,4,Velin Harina 250 g centeno,0,multiple,
+flour_2,Harina 500 g trigo,5,Harina Delmo trigo 500g,1,relevant,
+flour_2,Harina 500 g trigo,6,"Orvi, Harina, 1000g, trigo",0,amount,
+flour_2,Harina 500 g trigo,7,"Harina, Miro, 500g",0,grain,centeno
+flour_2,Harina 500 g trigo,8,"Harina, centeno, 0,5 kg, Nivo",0,grain,
+flour_2,Harina 500 g trigo,9,Harina arroz 500g Faryn,0,grain,
+flour_2,Harina 500 g trigo,10,Harina Pavo trigo 1000g,0,amount,
+flour_3,Harina arroz al menos 1500 g,1,"Harina arroz 0,5 kg Velin",0,amount,
+flour_3,Harina arroz al menos 1500 g,2,Kanto · Harina · 250g · centeno,0,multiple,
+flour_3,Harina arroz al menos 1500 g,3,"Solvi Harina maíz 1,5 kg",0,grain,
+flour_3,Harina arroz al menos 1500 g,4,"Miro Harina 1,5 kg arroz",1,relevant,
+flour_3,Harina arroz al menos 1500 g,5,"Harina, arroz, Orvi",1,relevant,1500 g
+flour_3,Harina arroz al menos 1500 g,6,Harina Faryn arroz 2 kg,1,relevant,
+flour_3,Harina arroz al menos 1500 g,7,Harina Tenso 1500 g,0,grain,centeno
+flour_3,Harina arroz al menos 1500 g,8,Delmo · Harina · 750g · arroz,0,amount,
+flour_3,Harina arroz al menos 1500 g,9,Sensa Harina 750g arroz,0,amount,
+flour_3,Harina arroz al menos 1500 g,10,"Harina 0,25 kg maíz Pavo",0,multiple,
+flour_4,maíz Harina como máximo 1000 g,1,"Harina, Faryn, 1500 g, arroz",0,multiple,
+flour_4,maíz Harina como máximo 1000 g,2,Harina · 250g · Tenso,0,grain,trigo
+flour_4,maíz Harina como máximo 1000 g,3,Sensa Harina arroz 750 g,0,grain,
+flour_4,maíz Harina como máximo 1000 g,4,Orvi · Harina · maíz,1,relevant,500 g
+flour_4,maíz Harina como máximo 1000 g,5,Arco · Harina · 1500 g · centeno,0,multiple,
+flour_4,maíz Harina como máximo 1000 g,6,Harina 750 g maíz Nivo,1,relevant,
+flour_4,maíz Harina como máximo 1000 g,7,"Harina, Miro, maíz, 1,5 kg",0,amount,
+flour_4,maíz Harina como máximo 1000 g,8,Harina Velin 750g maíz,1,relevant,
+flour_4,maíz Harina como máximo 1000 g,9,"Pavo, Harina, 1500 g, maíz",0,amount,
+flour_4,maíz Harina como máximo 1000 g,10,Solvi Harina 1000g maíz,1,relevant,
+racket_1,Raqueta de tenis 295 g L1,1,Raqueta de tenis Velin 315 g L1,0,amount,
+racket_1,Raqueta de tenis 295 g L1,2,Raqueta de tenis Nivo 295g,0,grip,L2
+racket_1,Raqueta de tenis 295 g L1,3,Sensa Raqueta de tenis L3 295g,0,grip,
+racket_1,Raqueta de tenis 295 g L1,4,"Raqueta de tenis, Delmo, L1, 260g",0,amount,
+racket_1,Raqueta de tenis 295 g L1,5,Pavo Raqueta de tenis L4 315g,0,multiple,
+racket_1,Raqueta de tenis 295 g L1,6,Raqueta de tenis 285g L3 Orvi,0,multiple,
+racket_1,Raqueta de tenis 295 g L1,7,"Raqueta de tenis Miro L3 0,295 kg",0,grip,
+racket_1,Raqueta de tenis 295 g L1,8,Raqueta de tenis 295g L1 Kanto,1,relevant,
+racket_1,Raqueta de tenis 295 g L1,9,Raqueta de tenis 295g Faryn,1,relevant,L1
+racket_1,Raqueta de tenis 295 g L1,10,"Raqueta de tenis, Solvi, 0,27 kg, L1",0,amount,
+racket_2,Raqueta de tenis L2 270 g,1,"Tenso · Raqueta de tenis · L2 · 0,27 kg",1,relevant,
+racket_2,Raqueta de tenis L2 270 g,2,Delmo Raqueta de tenis 270 g,0,grip,L4
+racket_2,Raqueta de tenis L2 270 g,3,Miro Raqueta de tenis L2,1,relevant,270 g
+racket_2,Raqueta de tenis L2 270 g,4,"Raqueta de tenis, L2, 270 g, Orvi",1,relevant,
+racket_2,Raqueta de tenis L2 270 g,5,Sensa · Raqueta de tenis · L2 · 295g,0,amount,
+racket_2,Raqueta de tenis L2 270 g,6,Raqueta de tenis 260g L2 Pavo,0,amount,
+racket_2,Raqueta de tenis L2 270 g,7,Raqueta de tenis Solvi 260 g L2,0,amount,
+racket_2,Raqueta de tenis L2 270 g,8,Raqueta de tenis · Nivo · L4 · 295g,0,multiple,
+racket_2,Raqueta de tenis L2 270 g,9,Raqueta de tenis · 270 g · L4 · Velin,0,grip,
+racket_2,Raqueta de tenis L2 270 g,10,"Raqueta de tenis, 315g, L4, Kanto",0,multiple,
+racket_3,L3 Raqueta de tenis al menos 285 g,1,Arco Raqueta de tenis L3 285 g,1,relevant,
+racket_3,L3 Raqueta de tenis al menos 285 g,2,"Sensa, Raqueta de tenis, L3, 0,295 kg",1,relevant,
+racket_3,L3 Raqueta de tenis al menos 285 g,3,"Raqueta de tenis · Tenso · L3 · 0,27 kg",0,amount,
+racket_3,L3 Raqueta de tenis al menos 285 g,4,Nivo · Raqueta de tenis · 270g · L4,0,multiple,
+racket_3,L3 Raqueta de tenis al menos 285 g,5,"Raqueta de tenis · 0,295 kg · L3 · Faryn",1,relevant,
+racket_3,L3 Raqueta de tenis al menos 285 g,6,Raqueta de tenis · L1 · 270g · Miro,0,multiple,
+racket_3,L3 Raqueta de tenis al menos 285 g,7,Solvi Raqueta de tenis 305g,0,grip,L2
+racket_3,L3 Raqueta de tenis al menos 285 g,8,"Raqueta de tenis, Velin, 0,285 kg",1,relevant,L3
+racket_3,L3 Raqueta de tenis al menos 285 g,9,Raqueta de tenis · Kanto · 260 g · L3,0,amount,
+racket_3,L3 Raqueta de tenis al menos 285 g,10,"Pavo · Raqueta de tenis · 0,315 kg · L2",0,grip,
+racket_4,como máximo 305 g Raqueta de tenis L4,1,Raqueta de tenis · L2 · 305 g · Pavo,0,grip,
+racket_4,como máximo 305 g Raqueta de tenis L4,2,Raqueta de tenis Faryn L2 315 g,0,multiple,
+racket_4,como máximo 305 g Raqueta de tenis L4,3,Raqueta de tenis 270 g L4 Orvi,1,relevant,
+racket_4,como máximo 305 g Raqueta de tenis L4,4,"Raqueta de tenis L4 0,305 kg Solvi",1,relevant,
+racket_4,como máximo 305 g Raqueta de tenis L4,5,"Raqueta de tenis · 0,305 kg · L4 · Arco",1,relevant,
+racket_4,como máximo 305 g Raqueta de tenis L4,6,"Raqueta de tenis Tenso L4 0,315 kg",0,amount,
+racket_4,como máximo 305 g Raqueta de tenis L4,7,Raqueta de tenis · Miro · 305g,0,grip,L3
+racket_4,como máximo 305 g Raqueta de tenis L4,8,Raqueta de tenis · Velin · 285g,1,relevant,L4
+racket_4,como máximo 305 g Raqueta de tenis L4,9,Nivo · Raqueta de tenis · L4 · 305 g,1,relevant,
+racket_4,como máximo 305 g Raqueta de tenis L4,10,"Kanto, Raqueta de tenis, 0,315 kg, L4",0,amount,
+wheel_1,Rueda de bicicleta trasera 24 pulgadas,1,"Rueda de bicicleta delantera 26"" Faryn",0,multiple,
+wheel_1,Rueda de bicicleta trasera 24 pulgadas,2,"Rueda de bicicleta delantera 24"" Kanto",0,position,
+wheel_1,Rueda de bicicleta trasera 24 pulgadas,3,"Rueda de bicicleta trasera 24"" Pavo",1,relevant,
+wheel_1,Rueda de bicicleta trasera 24 pulgadas,4,"Rueda de bicicleta Sensa 24""",0,position,delantera
+wheel_1,Rueda de bicicleta trasera 24 pulgadas,5,"Rueda de bicicleta, trasera, 24 pulgadas, Delmo",1,relevant,
+wheel_1,Rueda de bicicleta trasera 24 pulgadas,6,"Solvi Rueda de bicicleta delantera 26""",0,multiple,
+wheel_1,Rueda de bicicleta trasera 24 pulgadas,7,Rueda de bicicleta trasera 26 pulgadas Arco,0,amount,
+wheel_1,Rueda de bicicleta trasera 24 pulgadas,8,"Rueda de bicicleta · Velin · trasera · 16""",0,amount,
+wheel_1,Rueda de bicicleta trasera 24 pulgadas,9,"Rueda de bicicleta Miro 29"" trasera",0,amount,
+wheel_1,Rueda de bicicleta trasera 24 pulgadas,10,"Nivo Rueda de bicicleta 24""",1,relevant,trasera
+wheel_2,"delantera Rueda de bicicleta 27,5 pulgadas",1,"Rueda de bicicleta · Orvi · 16"" · delantera",0,amount,
+wheel_2,"delantera Rueda de bicicleta 27,5 pulgadas",2,"Rueda de bicicleta Solvi trasera 27,5 pulgadas",0,position,
+wheel_2,"delantera Rueda de bicicleta 27,5 pulgadas",3,"Rueda de bicicleta Pavo 27,5 pulgadas delantera",1,relevant,
+wheel_2,"delantera Rueda de bicicleta 27,5 pulgadas",4,"Rueda de bicicleta · Nivo · trasera · 29""",0,multiple,
+wheel_2,"delantera Rueda de bicicleta 27,5 pulgadas",5,"Rueda de bicicleta Tenso delantera 27,5""",1,relevant,
+wheel_2,"delantera Rueda de bicicleta 27,5 pulgadas",6,"Arco, Rueda de bicicleta, 27,5 pulgadas",1,relevant,delantera
+wheel_2,"delantera Rueda de bicicleta 27,5 pulgadas",7,"Rueda de bicicleta 24"" trasera Miro",0,multiple,
+wheel_2,"delantera Rueda de bicicleta 27,5 pulgadas",8,"Delmo, Rueda de bicicleta, 27,5 pulgadas",0,position,trasera
+wheel_2,"delantera Rueda de bicicleta 27,5 pulgadas",9,"Kanto · Rueda de bicicleta · 27,5 pulgadas · delantera",1,relevant,
+wheel_2,"delantera Rueda de bicicleta 27,5 pulgadas",10,"Rueda de bicicleta Sensa delantera 16""",0,amount,
+wheel_3,20 pulgadas Rueda de bicicleta trasera,1,"Rueda de bicicleta Miro trasera 24""",0,amount,
+wheel_3,20 pulgadas Rueda de bicicleta trasera,2,"Nivo Rueda de bicicleta 20"" trasera",1,relevant,
+wheel_3,20 pulgadas Rueda de bicicleta trasera,3,"Solvi Rueda de bicicleta 20""",1,relevant,trasera
+wheel_3,20 pulgadas Rueda de bicicleta trasera,4,"Velin Rueda de bicicleta 16"" delantera",0,multiple,
+wheel_3,20 pulgadas Rueda de bicicleta trasera,5,"Arco · Rueda de bicicleta · 20"" · delantera",0,position,
+wheel_3,20 pulgadas Rueda de bicicleta trasera,6,"Delmo, Rueda de bicicleta, trasera, 24""",0,amount,
+wheel_3,20 pulgadas Rueda de bicicleta trasera,7,"Rueda de bicicleta, trasera, 20"", Sensa",1,relevant,
+wheel_3,20 pulgadas Rueda de bicicleta trasera,8,"Rueda de bicicleta Orvi 20"" trasera",1,relevant,
+wheel_3,20 pulgadas Rueda de bicicleta trasera,9,"Rueda de bicicleta Kanto trasera 20""",1,relevant,
+wheel_3,20 pulgadas Rueda de bicicleta trasera,10,"Rueda de bicicleta 20"" Faryn",0,position,delantera
+wheel_4,Rueda de bicicleta 26 pulgadas delantera,1,Rueda de bicicleta · Nivo · 26 pulgadas,0,position,trasera
+wheel_4,Rueda de bicicleta 26 pulgadas delantera,2,Rueda de bicicleta trasera 26 pulgadas Kanto,0,position,
+wheel_4,Rueda de bicicleta 26 pulgadas delantera,3,Rueda de bicicleta · Orvi · 26 pulgadas,1,relevant,delantera
+wheel_4,Rueda de bicicleta 26 pulgadas delantera,4,Rueda de bicicleta 24 pulgadas delantera Solvi,0,amount,
+wheel_4,Rueda de bicicleta 26 pulgadas delantera,5,"Velin Rueda de bicicleta 29"" trasera",0,multiple,
+wheel_4,Rueda de bicicleta 26 pulgadas delantera,6,"Rueda de bicicleta · Delmo · 29"" · trasera",0,multiple,
+wheel_4,Rueda de bicicleta 26 pulgadas delantera,7,"Sensa · Rueda de bicicleta · 26"" · delantera",1,relevant,
+wheel_4,Rueda de bicicleta 26 pulgadas delantera,8,"Arco, Rueda de bicicleta, 26 pulgadas, trasera",0,position,
+wheel_4,Rueda de bicicleta 26 pulgadas delantera,9,"Rueda de bicicleta, Miro, 27,5 pulgadas, delantera",0,amount,
+wheel_4,Rueda de bicicleta 26 pulgadas delantera,10,"Rueda de bicicleta, 24"", delantera, Tenso",0,amount,
+rug_1,poliéster Alfombra 160x230 cm,1,"Alfombra, poliéster, 160 × 230cm, Sensa",1,relevant,
+rug_1,poliéster Alfombra 160x230 cm,2,Nivo Alfombra algodón 60x90 cm,0,multiple,
+rug_1,poliéster Alfombra 160x230 cm,3,"Velin, Alfombra, 60 x 90 cm, poliéster",0,amount,
+rug_1,poliéster Alfombra 160x230 cm,4,"Alfombra, Delmo, poliéster, 160x230 cm",1,relevant,
+rug_1,poliéster Alfombra 160x230 cm,5,Alfombra · 160x230 cm · Kanto,0,material,yute
+rug_1,poliéster Alfombra 160x230 cm,6,"Alfombra, algodón, 160 x 230 cm, Tenso",0,material,
+rug_1,poliéster Alfombra 160x230 cm,7,Alfombra 160 x 230 cm Miro,1,relevant,poliéster
+rug_1,poliéster Alfombra 160x230 cm,8,Alfombra poliéster 140x200 cm Solvi,0,amount,
+rug_1,poliéster Alfombra 160x230 cm,9,Faryn · Alfombra · algodón · 60 x 90 cm,0,multiple,
+rug_1,poliéster Alfombra 160x230 cm,10,Arco · Alfombra · poliéster · 160x230 cm,1,relevant,
+rug_2,140x200 cm Alfombra yute,1,Kanto · Alfombra · 140 × 200cm,1,relevant,yute
+rug_2,140x200 cm Alfombra yute,2,Alfombra Orvi 120x180 cm yute,0,amount,
+rug_2,140x200 cm Alfombra yute,3,Alfombra 140 x 200 cm Arco,0,material,poliéster
+rug_2,140x200 cm Alfombra yute,4,Alfombra Faryn 140 × 200cm yute,1,relevant,
+rug_2,140x200 cm Alfombra yute,5,Nivo · Alfombra · yute · 140x200 cm,1,relevant,
+rug_2,140x200 cm Alfombra yute,6,Alfombra · Velin · poliéster · 200 × 300cm,0,multiple,
+rug_2,140x200 cm Alfombra yute,7,Alfombra Sensa poliéster 140x200 cm,0,material,
+rug_2,140x200 cm Alfombra yute,8,Alfombra Tenso yute 140 × 200cm,1,relevant,
+rug_2,140x200 cm Alfombra yute,9,Alfombra · 120 x 180 cm · yute · Pavo,0,amount,
+rug_2,140x200 cm Alfombra yute,10,Solvi Alfombra 140 × 200cm yute,1,relevant,
+rug_3,Alfombra 120x180 cm algodón,1,Sensa Alfombra lana 140 x 200 cm,0,multiple,
+rug_3,Alfombra 120x180 cm algodón,2,Tenso · Alfombra · 140 × 200cm · algodón,0,amount,
+rug_3,Alfombra 120x180 cm algodón,3,Orvi Alfombra 120 × 180cm,0,material,poliéster
+rug_3,Alfombra 120x180 cm algodón,4,Alfombra Nivo yute 120 × 180cm,0,material,
+rug_3,Alfombra 120x180 cm algodón,5,Alfombra Pavo poliéster 140 × 200cm,0,multiple,
+rug_3,Alfombra 120x180 cm algodón,6,Alfombra · Faryn · algodón,1,relevant,120x180 cm
+rug_3,Alfombra 120x180 cm algodón,7,Solvi Alfombra 160 x 230 cm algodón,0,amount,
+rug_3,Alfombra 120x180 cm algodón,8,Alfombra · Arco · algodón · 160x230 cm,0,amount,
+rug_3,Alfombra 120x180 cm algodón,9,Kanto Alfombra algodón 120 x 180 cm,1,relevant,
+rug_3,Alfombra 120x180 cm algodón,10,Alfombra lana 120x180 cm Miro,0,material,
+rug_4,Alfombra lana 80x120 cm,1,"Arco, Alfombra, 80 x 120 cm",0,material,algodón
+rug_4,Alfombra lana 80x120 cm,2,Tenso · Alfombra · yute · 80 × 120cm,0,material,
+rug_4,Alfombra lana 80x120 cm,3,Alfombra 200x300 cm yute Delmo,0,multiple,
+rug_4,Alfombra lana 80x120 cm,4,Alfombra · 140 × 200cm · lana · Orvi,0,amount,
+rug_4,Alfombra lana 80x120 cm,5,Alfombra 80x120 cm lana Pavo,1,relevant,
+rug_4,Alfombra lana 80x120 cm,6,Alfombra Nivo 80 x 120 cm,1,relevant,lana
+rug_4,Alfombra lana 80x120 cm,7,"Alfombra, Solvi, lana, 160x230 cm",0,amount,
+rug_4,Alfombra lana 80x120 cm,8,"Alfombra, 160 x 230 cm, lana, Kanto",0,amount,
+rug_4,Alfombra lana 80x120 cm,9,"Alfombra, Faryn, 120x180 cm, yute",0,multiple,
+rug_4,Alfombra lana 80x120 cm,10,"Alfombra, Miro, lana, 80x120 cm",1,relevant,
+camera_1,4 MP Cámara IP 6mm,1,Cámara IP 5 MP 6mm Orvi,0,amount,
+camera_1,4 MP Cámara IP 6mm,2,Cámara IP Faryn 2MP 6mm,0,amount,
+camera_1,4 MP Cámara IP 6mm,3,Cámara IP 3.6mm 4 MP Velin,0,lens,
+camera_1,4 MP Cámara IP 6mm,4,"Delmo, Cámara IP, 2.8mm, 3 MP",0,multiple,
+camera_1,4 MP Cámara IP 6mm,5,"Sensa, Cámara IP, 4MP, 6mm",1,relevant,
+camera_1,4 MP Cámara IP 6mm,6,Cámara IP 4 MP 6mm Miro,1,relevant,
+camera_1,4 MP Cámara IP 6mm,7,"Cámara IP, 4 MP, 6mm, Pavo",1,relevant,
+camera_1,4 MP Cámara IP 6mm,8,Cámara IP 4MP Solvi,0,lens,4mm
+camera_1,4 MP Cámara IP 6mm,9,"Cámara IP, 6mm, Kanto",1,relevant,4 MP
+camera_1,4 MP Cámara IP 6mm,10,Arco Cámara IP 6mm 4 MP,1,relevant,
+camera_2,Cámara IP 6 MP 2.8mm,1,Velin Cámara IP 6MP,0,lens,3.6mm
+camera_2,Cámara IP 6 MP 2.8mm,2,Kanto · Cámara IP · 2.8mm · 2 MP,0,amount,
+camera_2,Cámara IP 6 MP 2.8mm,3,"Cámara IP, Arco, 6mm, 4MP",0,multiple,
+camera_2,Cámara IP 6 MP 2.8mm,4,Cámara IP · 8 MP · 6mm · Delmo,0,multiple,
+camera_2,Cámara IP 6 MP 2.8mm,5,Solvi · Cámara IP · 6 MP · 6mm,0,lens,
+camera_2,Cámara IP 6 MP 2.8mm,6,Cámara IP Faryn 6 MP 6mm,0,lens,
+camera_2,Cámara IP 6 MP 2.8mm,7,"Cámara IP, 5 MP, 2.8mm, Pavo",0,amount,
+camera_2,Cámara IP 6 MP 2.8mm,8,Cámara IP 3MP 2.8mm Miro,0,amount,
+camera_2,Cámara IP 6 MP 2.8mm,9,Nivo · Cámara IP · 2.8mm · 6 MP,1,relevant,
+camera_2,Cámara IP 6 MP 2.8mm,10,Cámara IP 6 MP Orvi,1,relevant,2.8mm
+camera_3,Cámara IP 3.6mm al menos 3 MP,1,"Miro, Cámara IP, 6mm, 2 MP",0,multiple,
+camera_3,Cámara IP 3.6mm al menos 3 MP,2,"Cámara IP, Solvi, 3.6mm",1,relevant,4 MP
+camera_3,Cámara IP 3.6mm al menos 3 MP,3,Cámara IP Pavo 2 MP 3.6mm,0,amount,
+camera_3,Cámara IP 3.6mm al menos 3 MP,4,Kanto · Cámara IP · 2.8mm · 2MP,0,multiple,
+camera_3,Cámara IP 3.6mm al menos 3 MP,5,"Cámara IP, 2 MP, 3.6mm, Tenso",0,amount,
+camera_3,Cámara IP 3.6mm al menos 3 MP,6,Nivo Cámara IP 4MP 3.6mm,1,relevant,
+camera_3,Cámara IP 3.6mm al menos 3 MP,7,Cámara IP Velin 2MP 3.6mm,0,amount,
+camera_3,Cámara IP 3.6mm al menos 3 MP,8,Cámara IP 8 MP Delmo,0,lens,2.8mm
+camera_3,Cámara IP 3.6mm al menos 3 MP,9,Cámara IP 2.8mm 5 MP Sensa,0,lens,
+camera_3,Cámara IP 3.6mm al menos 3 MP,10,Faryn Cámara IP 3MP 3.6mm,1,relevant,
+camera_4,4mm Cámara IP como máximo 5 MP,1,Arco Cámara IP 6mm 6 MP,0,multiple,
+camera_4,4mm Cámara IP como máximo 5 MP,2,Solvi Cámara IP 2MP,0,lens,2.8mm
+camera_4,4mm Cámara IP como máximo 5 MP,3,Orvi Cámara IP 4mm 5 MP,1,relevant,
+camera_4,4mm Cámara IP como máximo 5 MP,4,Cámara IP · Pavo · 6mm · 4MP,0,lens,
+camera_4,4mm Cámara IP como máximo 5 MP,5,Nivo Cámara IP 4mm 6 MP,0,amount,
+camera_4,4mm Cámara IP como máximo 5 MP,6,Cámara IP Kanto 2.8mm 8MP,0,multiple,
+camera_4,4mm Cámara IP como máximo 5 MP,7,"Cámara IP, Tenso, 3 MP, 4mm",1,relevant,
+camera_4,4mm Cámara IP como máximo 5 MP,8,Cámara IP · 2 MP · Faryn,1,relevant,4mm
+camera_4,4mm Cámara IP como máximo 5 MP,9,Cámara IP 8 MP 4mm Sensa,0,amount,
+camera_4,4mm Cámara IP como máximo 5 MP,10,Delmo · Cámara IP · 4mm · 5 MP,1,relevant,
+flash_1,Memoria USB 256 GB USB-A,1,Arco Memoria USB USB-A 256 GB,1,relevant,
+flash_1,Memoria USB 256 GB USB-A,2,"Faryn, Memoria USB, 256 GB",0,connector,USB-C
+flash_1,Memoria USB 256 GB USB-A,3,Memoria USB Velin USB-A,1,relevant,256 GB
+flash_1,Memoria USB 256 GB USB-A,4,"Tenso, Memoria USB, USB-C, 256 GB",0,connector,
+flash_1,Memoria USB 256 GB USB-A,5,Memoria USB Miro 16 GB USB-C,0,multiple,
+flash_1,Memoria USB 256 GB USB-A,6,"Memoria USB, USB-C, 256GB, Pavo",0,connector,
+flash_1,Memoria USB 256 GB USB-A,7,Memoria USB · 512GB · USB-A · Kanto,0,amount,
+flash_1,Memoria USB 256 GB USB-A,8,Memoria USB 512GB USB-A Orvi,0,amount,
+flash_1,Memoria USB 256 GB USB-A,9,Delmo · Memoria USB · 32 GB · USB-A,0,amount,
+flash_1,Memoria USB 256 GB USB-A,10,Memoria USB Nivo USB-C 32 GB,0,multiple,
+flash_2,Memoria USB USB-C 64 GB,1,Memoria USB Velin 128 GB USB-C,0,amount,
+flash_2,Memoria USB USB-C 64 GB,2,Memoria USB 64 GB USB-A Sensa,0,connector,
+flash_2,Memoria USB USB-C 64 GB,3,Pavo Memoria USB USB-A 256 GB,0,multiple,
+flash_2,Memoria USB USB-C 64 GB,4,Delmo · Memoria USB · USB-C,1,relevant,64 GB
+flash_2,Memoria USB USB-C 64 GB,5,"Tenso, Memoria USB, USB-C, 128 GB",0,amount,
+flash_2,Memoria USB USB-C 64 GB,6,Memoria USB · 128 GB · USB-A · Orvi,0,multiple,
+flash_2,Memoria USB USB-C 64 GB,7,"Memoria USB, 64 GB, Solvi",0,connector,USB-A
+flash_2,Memoria USB USB-C 64 GB,8,"Memoria USB, Faryn, 64 GB, USB-C",1,relevant,
+flash_2,Memoria USB USB-C 64 GB,9,Memoria USB Nivo USB-C 64 GB,1,relevant,
+flash_2,Memoria USB USB-C 64 GB,10,Memoria USB Arco USB-C 32GB,0,amount,
+flash_3,USB-A Memoria USB al menos 32 GB,1,Orvi Memoria USB USB-A 64 GB,1,relevant,
+flash_3,USB-A Memoria USB al menos 32 GB,2,Memoria USB Arco USB-A 32GB,1,relevant,
+flash_3,USB-A Memoria USB al menos 32 GB,3,"Faryn, Memoria USB, 16 GB, USB-A",0,amount,
+flash_3,USB-A Memoria USB al menos 32 GB,4,"Nivo, Memoria USB, 16 GB, USB-C",0,multiple,
+flash_3,USB-A Memoria USB al menos 32 GB,5,Memoria USB USB-A 16 GB Tenso,0,amount,
+flash_3,USB-A Memoria USB al menos 32 GB,6,Kanto Memoria USB 256 GB USB-C,0,connector,
+flash_3,USB-A Memoria USB al menos 32 GB,7,Memoria USB USB-A 512GB Pavo,1,relevant,
+flash_3,USB-A Memoria USB al menos 32 GB,8,Memoria USB 32 GB Delmo,0,connector,USB-C
+flash_3,USB-A Memoria USB al menos 32 GB,9,Solvi Memoria USB 16 GB USB-C,0,multiple,
+flash_3,USB-A Memoria USB al menos 32 GB,10,Memoria USB USB-A Sensa,1,relevant,64 GB
+flash_4,como máximo 128 GB Memoria USB USB-C,1,Velin · Memoria USB · USB-C · 64GB,1,relevant,
+flash_4,como máximo 128 GB Memoria USB USB-C,2,Memoria USB 128GB USB-C Orvi,1,relevant,
+flash_4,como máximo 128 GB Memoria USB USB-C,3,Tenso Memoria USB 128GB USB-C,1,relevant,
+flash_4,como máximo 128 GB Memoria USB USB-C,4,Arco Memoria USB 128 GB,0,connector,USB-A
+flash_4,como máximo 128 GB Memoria USB USB-C,5,Memoria USB Kanto USB-C 128 GB,1,relevant,
+flash_4,como máximo 128 GB Memoria USB USB-C,6,Memoria USB 256GB USB-C Sensa,0,amount,
+flash_4,como máximo 128 GB Memoria USB USB-C,7,Miro · Memoria USB · 256GB · USB-C,0,amount,
+flash_4,como máximo 128 GB Memoria USB USB-C,8,Solvi · Memoria USB · 128 GB,1,relevant,USB-C
+flash_4,como máximo 128 GB Memoria USB USB-C,9,Memoria USB Delmo 64 GB USB-A,0,connector,
+flash_4,como máximo 128 GB Memoria USB USB-C,10,Memoria USB USB-A 256GB Faryn,0,multiple,
+ram_1,Módulo de memoria SO-DIMM 24 GB,1,Arco Módulo de memoria DIMM 16 GB,0,multiple,
+ram_1,Módulo de memoria SO-DIMM 24 GB,2,Tenso Módulo de memoria SO-DIMM,1,relevant,24 GB
+ram_1,Módulo de memoria SO-DIMM 24 GB,3,Velin · Módulo de memoria · 32 GB · DIMM,0,multiple,
+ram_1,Módulo de memoria SO-DIMM 24 GB,4,Faryn · Módulo de memoria · SO-DIMM · 64 GB,0,amount,
+ram_1,Módulo de memoria SO-DIMM 24 GB,5,Módulo de memoria SO-DIMM 48GB Pavo,0,amount,
+ram_1,Módulo de memoria SO-DIMM 24 GB,6,"Kanto, Módulo de memoria, 24GB",0,format,DIMM
+ram_1,Módulo de memoria SO-DIMM 24 GB,7,Nivo Módulo de memoria SO-DIMM 24 GB,1,relevant,
+ram_1,Módulo de memoria SO-DIMM 24 GB,8,Miro Módulo de memoria 24GB DIMM,0,format,
+ram_1,Módulo de memoria SO-DIMM 24 GB,9,Módulo de memoria · Orvi · SO-DIMM · 24GB,1,relevant,
+ram_1,Módulo de memoria SO-DIMM 24 GB,10,"Módulo de memoria, Sensa, 16GB, SO-DIMM",0,amount,
+ram_2,DIMM Módulo de memoria 32 GB,1,Sensa Módulo de memoria SO-DIMM 48 GB,0,multiple,
+ram_2,DIMM Módulo de memoria 32 GB,2,Módulo de memoria 32 GB DIMM Pavo,1,relevant,
+ram_2,DIMM Módulo de memoria 32 GB,3,"Faryn, Módulo de memoria, 32GB, DIMM",1,relevant,
+ram_2,DIMM Módulo de memoria 32 GB,4,"Módulo de memoria, DIMM, 64 GB, Miro",0,amount,
+ram_2,DIMM Módulo de memoria 32 GB,5,Arco Módulo de memoria DIMM,1,relevant,32 GB
+ram_2,DIMM Módulo de memoria 32 GB,6,Módulo de memoria · 32 GB · SO-DIMM · Solvi,0,format,
+ram_2,DIMM Módulo de memoria 32 GB,7,Tenso Módulo de memoria DIMM 8GB,0,amount,
+ram_2,DIMM Módulo de memoria 32 GB,8,"Orvi, Módulo de memoria, 32 GB",0,format,SO-DIMM
+ram_2,DIMM Módulo de memoria 32 GB,9,"Nivo, Módulo de memoria, 48 GB, SO-DIMM",0,multiple,
+ram_2,DIMM Módulo de memoria 32 GB,10,Módulo de memoria · DIMM · 32GB · Kanto,1,relevant,
+ram_3,al menos 16 GB Módulo de memoria SO-DIMM,1,Módulo de memoria Solvi 16 GB SO-DIMM,1,relevant,
+ram_3,al menos 16 GB Módulo de memoria SO-DIMM,2,Módulo de memoria Orvi SO-DIMM 16 GB,1,relevant,
+ram_3,al menos 16 GB Módulo de memoria SO-DIMM,3,Velin · Módulo de memoria · DIMM · 24GB,0,format,
+ram_3,al menos 16 GB Módulo de memoria SO-DIMM,4,"Módulo de memoria, 24GB, Faryn",0,format,DIMM
+ram_3,al menos 16 GB Módulo de memoria SO-DIMM,5,Nivo · Módulo de memoria · SO-DIMM,1,relevant,32 GB
+ram_3,al menos 16 GB Módulo de memoria SO-DIMM,6,Módulo de memoria · 48 GB · SO-DIMM · Sensa,1,relevant,
+ram_3,al menos 16 GB Módulo de memoria SO-DIMM,7,Kanto Módulo de memoria SO-DIMM 24GB,1,relevant,
+ram_3,al menos 16 GB Módulo de memoria SO-DIMM,8,Módulo de memoria · Tenso · 8 GB · DIMM,0,multiple,
+ram_3,al menos 16 GB Módulo de memoria SO-DIMM,9,"Módulo de memoria, Miro, 8 GB, SO-DIMM",0,amount,
+ram_3,al menos 16 GB Módulo de memoria SO-DIMM,10,Módulo de memoria · Delmo · SO-DIMM · 8 GB,0,amount,
+ram_4,Módulo de memoria como máximo 48 GB DIMM,1,Módulo de memoria 64GB SO-DIMM Miro,0,multiple,
+ram_4,Módulo de memoria como máximo 48 GB DIMM,2,Módulo de memoria · Faryn · 32 GB,0,format,SO-DIMM
+ram_4,Módulo de memoria como máximo 48 GB DIMM,3,"Delmo, Módulo de memoria, DIMM",1,relevant,32 GB
+ram_4,Módulo de memoria como máximo 48 GB DIMM,4,Módulo de memoria · Kanto · DIMM · 64GB,0,amount,
+ram_4,Módulo de memoria como máximo 48 GB DIMM,5,"Nivo, Módulo de memoria, SO-DIMM, 64 GB",0,multiple,
+ram_4,Módulo de memoria como máximo 48 GB DIMM,6,Módulo de memoria · Sensa · 64 GB · DIMM,0,amount,
+ram_4,Módulo de memoria como máximo 48 GB DIMM,7,Módulo de memoria · DIMM · 64GB · Tenso,0,amount,
+ram_4,Módulo de memoria como máximo 48 GB DIMM,8,Velin Módulo de memoria 8GB SO-DIMM,0,format,
+ram_4,Módulo de memoria como máximo 48 GB DIMM,9,Módulo de memoria · SO-DIMM · 24 GB · Solvi,0,format,
+ram_4,Módulo de memoria como máximo 48 GB DIMM,10,Arco · Módulo de memoria · 48GB · DIMM,1,relevant,
+supply_1,ATX Fuente de alimentación PC 550 W,1,Fuente de alimentación PC 450W SFX Tenso,0,multiple,
+supply_1,ATX Fuente de alimentación PC 550 W,2,"Kanto Fuente de alimentación PC ATX 0,85 kW",0,amount,
+supply_1,ATX Fuente de alimentación PC 550 W,3,Fuente de alimentación PC 550W Nivo,0,format,SFX
+supply_1,ATX Fuente de alimentación PC 550 W,4,Pavo Fuente de alimentación PC SFX 550W,0,format,
+supply_1,ATX Fuente de alimentación PC 550 W,5,Fuente de alimentación PC 750W ATX Sensa,0,amount,
+supply_1,ATX Fuente de alimentación PC 550 W,6,Fuente de alimentación PC · ATX · Velin,1,relevant,550 W
+supply_1,ATX Fuente de alimentación PC 550 W,7,"Fuente de alimentación PC, SFX, 0,45 kW, Arco",0,multiple,
+supply_1,ATX Fuente de alimentación PC 550 W,8,Miro Fuente de alimentación PC ATX 550W,1,relevant,
+supply_1,ATX Fuente de alimentación PC 550 W,9,Fuente de alimentación PC · Faryn · ATX · 550W,1,relevant,
+supply_1,ATX Fuente de alimentación PC 550 W,10,"Fuente de alimentación PC, Solvi, 550W, ATX",1,relevant,
+supply_2,650 W Fuente de alimentación PC SFX,1,Fuente de alimentación PC 650 W Arco,1,relevant,SFX
+supply_2,650 W Fuente de alimentación PC SFX,2,Fuente de alimentación PC 650W SFX Faryn,1,relevant,
+supply_2,650 W Fuente de alimentación PC SFX,3,"Fuente de alimentación PC, Delmo, SFX, 0,65 kW",1,relevant,
+supply_2,650 W Fuente de alimentación PC SFX,4,Fuente de alimentación PC SFX 650 W Sensa,1,relevant,
+supply_2,650 W Fuente de alimentación PC SFX,5,Fuente de alimentación PC Velin 850W ATX,0,multiple,
+supply_2,650 W Fuente de alimentación PC SFX,6,"Solvi · Fuente de alimentación PC · 0,85 kW · SFX",0,amount,
+supply_2,650 W Fuente de alimentación PC SFX,7,Fuente de alimentación PC · Tenso · ATX · 650W,0,format,
+supply_2,650 W Fuente de alimentación PC SFX,8,Fuente de alimentación PC Kanto 650W,0,format,ATX
+supply_2,650 W Fuente de alimentación PC SFX,9,"Fuente de alimentación PC Orvi SFX 0,45 kW",0,amount,
+supply_2,650 W Fuente de alimentación PC SFX,10,Nivo · Fuente de alimentación PC · 650W · SFX,1,relevant,
+supply_3,Fuente de alimentación PC al menos 850 W ATX,1,Fuente de alimentación PC ATX Nivo,1,relevant,1000 W
+supply_3,Fuente de alimentación PC al menos 850 W ATX,2,"Tenso · Fuente de alimentación PC · ATX · 0,55 kW",0,amount,
+supply_3,Fuente de alimentación PC al menos 850 W ATX,3,Fuente de alimentación PC Faryn 850W,0,format,SFX
+supply_3,Fuente de alimentación PC al menos 850 W ATX,4,Fuente de alimentación PC Orvi SFX 850W,0,format,
+supply_3,Fuente de alimentación PC al menos 850 W ATX,5,Fuente de alimentación PC 550W SFX Kanto,0,multiple,
+supply_3,Fuente de alimentación PC al menos 850 W ATX,6,Fuente de alimentación PC · 750 W · SFX · Delmo,0,multiple,
+supply_3,Fuente de alimentación PC al menos 850 W ATX,7,Fuente de alimentación PC Arco 450 W ATX,0,amount,
+supply_3,Fuente de alimentación PC al menos 850 W ATX,8,Fuente de alimentación PC Velin ATX 850 W,1,relevant,
+supply_3,Fuente de alimentación PC al menos 850 W ATX,9,"Sensa Fuente de alimentación PC 0,55 kW ATX",0,amount,
+supply_3,Fuente de alimentación PC al menos 850 W ATX,10,Pavo Fuente de alimentación PC 1000 W SFX,0,format,
+supply_4,Fuente de alimentación PC SFX como máximo 750 W,1,Fuente de alimentación PC 1000W ATX Orvi,0,multiple,
+supply_4,Fuente de alimentación PC SFX como máximo 750 W,2,"Fuente de alimentación PC SFX 0,85 kW Miro",0,amount,
+supply_4,Fuente de alimentación PC SFX como máximo 750 W,3,"Fuente de alimentación PC, 650 W, Faryn",0,format,ATX
+supply_4,Fuente de alimentación PC SFX como máximo 750 W,4,Fuente de alimentación PC Velin SFX,1,relevant,450 W
+supply_4,Fuente de alimentación PC SFX como máximo 750 W,5,Fuente de alimentación PC Delmo SFX 1000W,0,amount,
+supply_4,Fuente de alimentación PC SFX como máximo 750 W,6,Fuente de alimentación PC · ATX · 550 W · Tenso,0,format,
+supply_4,Fuente de alimentación PC SFX como máximo 750 W,7,"Fuente de alimentación PC, 0,75 kW, SFX, Solvi",1,relevant,
+supply_4,Fuente de alimentación PC SFX como máximo 750 W,8,"Kanto, Fuente de alimentación PC, ATX, 850 W",0,multiple,
+supply_4,Fuente de alimentación PC SFX como máximo 750 W,9,"Sensa Fuente de alimentación PC 0,85 kW SFX",0,amount,
+supply_4,Fuente de alimentación PC SFX como máximo 750 W,10,"Fuente de alimentación PC, 750 W, SFX, Nivo",1,relevant,
+strip_1,3000 K Tira LED 24V,1,Tira LED 3000 K Solvi,0,voltage,12V
+strip_1,3000 K Tira LED 24V,2,"Tira LED, Pavo, 3000K",1,relevant,24V
+strip_1,3000 K Tira LED 24V,3,Orvi · Tira LED · 3000 K · 12V,0,voltage,
+strip_1,3000 K Tira LED 24V,4,Tira LED · 24V · 3000 K · Miro,1,relevant,
+strip_1,3000 K Tira LED 24V,5,Tira LED · Arco · 3500 K · 24V,0,amount,
+strip_1,3000 K Tira LED 24V,6,Tira LED Kanto 3000 K 24V,1,relevant,
+strip_1,3000 K Tira LED 24V,7,"Sensa, Tira LED, 3000 K, 24V",1,relevant,
+strip_1,3000 K Tira LED 24V,8,Tira LED Nivo 12V 3500K,0,multiple,
+strip_1,3000 K Tira LED 24V,9,Tira LED Delmo 24V 4000 K,0,amount,
+strip_1,3000 K Tira LED 24V,10,Tira LED 3000 K 24V Tenso,1,relevant,
+strip_2,Tira LED 5000 K 12V,1,Tira LED 4000 K 24V Orvi,0,multiple,
+strip_2,Tira LED 5000 K 12V,2,Tira LED · 24V · 5000K · Faryn,0,voltage,
+strip_2,Tira LED 5000 K 12V,3,Sensa · Tira LED · 12V · 5000 K,1,relevant,
+strip_2,Tira LED 5000 K 12V,4,Tenso Tira LED 6500 K 12V,0,amount,
+strip_2,Tira LED 5000 K 12V,5,"Tira LED, 12V, 2700K, Miro",0,amount,
+strip_2,Tira LED 5000 K 12V,6,Tira LED Arco 5000K 24V,0,voltage,
+strip_2,Tira LED 5000 K 12V,7,"Pavo, Tira LED, 6500 K, 12V",0,amount,
+strip_2,Tira LED 5000 K 12V,8,Tira LED Nivo 5000K,0,voltage,24V
+strip_2,Tira LED 5000 K 12V,9,Kanto Tira LED 3000 K 24V,0,multiple,
+strip_2,Tira LED 5000 K 12V,10,Delmo · Tira LED · 5000K,1,relevant,12V
+strip_3,Tira LED 24V 3500 K,1,Tenso · Tira LED · 3500K · 24V,1,relevant,
+strip_3,Tira LED 24V 3500 K,2,Tira LED · Orvi · 3500 K · 24V,1,relevant,
+strip_3,Tira LED 24V 3500 K,3,Velin Tira LED 6500 K 12V,0,multiple,
+strip_3,Tira LED 24V 3500 K,4,Tira LED Miro 12V 3500 K,0,voltage,
+strip_3,Tira LED 24V 3500 K,5,Tira LED · 24V · Nivo,1,relevant,3500 K
+strip_3,Tira LED 24V 3500 K,6,Tira LED · Arco · 3000 K · 24V,0,amount,
+strip_3,Tira LED 24V 3500 K,7,Tira LED 5000 K 12V Kanto,0,multiple,
+strip_3,Tira LED 24V 3500 K,8,Tira LED · Pavo · 24V · 5000K,0,amount,
+strip_3,Tira LED 24V 3500 K,9,Sensa Tira LED 5000 K 24V,0,amount,
+strip_3,Tira LED 24V 3500 K,10,Faryn Tira LED 3500 K,0,voltage,12V
+strip_4,12V Tira LED 4000 K,1,Tira LED Sensa 12V 4000 K,1,relevant,
+strip_4,12V Tira LED 4000 K,2,Tira LED 3000K 12V Velin,0,amount,
+strip_4,12V Tira LED 4000 K,3,Tira LED 4000K Delmo,0,voltage,24V
+strip_4,12V Tira LED 4000 K,4,Tira LED 24V 3000 K Pavo,0,multiple,
+strip_4,12V Tira LED 4000 K,5,Tenso · Tira LED · 12V · 5000K,0,amount,
+strip_4,12V Tira LED 4000 K,6,Kanto · Tira LED · 5000 K · 24V,0,multiple,
+strip_4,12V Tira LED 4000 K,7,Tira LED 4000K Orvi,1,relevant,12V
+strip_4,12V Tira LED 4000 K,8,Tira LED · 12V · 4000 K · Solvi,1,relevant,
+strip_4,12V Tira LED 4000 K,9,Tira LED · 4000 K · 12V · Arco,1,relevant,
+strip_4,12V Tira LED 4000 K,10,Tira LED 24V 4000K Faryn,0,voltage,
+fan_1,Ventilador de caja 92 mm 3-pin,1,"Ventilador de caja, Delmo, 92 mm",0,connector,4-pin
+fan_1,Ventilador de caja 92 mm 3-pin,2,"Velin, Ventilador de caja, 4-pin, 92 mm",0,connector,
+fan_1,Ventilador de caja 92 mm 3-pin,3,Ventilador de caja 200 mm 3-pin Faryn,0,amount,
+fan_1,Ventilador de caja 92 mm 3-pin,4,Ventilador de caja 80 mm 4-pin Miro,0,multiple,
+fan_1,Ventilador de caja 92 mm 3-pin,5,Arco Ventilador de caja 3-pin 92mm,1,relevant,
+fan_1,Ventilador de caja 92 mm 3-pin,6,"Orvi, Ventilador de caja, 200 mm, 3-pin",0,amount,
+fan_1,Ventilador de caja 92 mm 3-pin,7,Ventilador de caja 4-pin 92mm Solvi,0,connector,
+fan_1,Ventilador de caja 92 mm 3-pin,8,Ventilador de caja Nivo 92mm,1,relevant,3-pin
+fan_1,Ventilador de caja 92 mm 3-pin,9,Ventilador de caja Tenso 80mm 3-pin,0,amount,
+fan_1,Ventilador de caja 92 mm 3-pin,10,Pavo Ventilador de caja 60 mm 4-pin,0,multiple,
+fan_2,Ventilador de caja 4-pin 140 mm,1,Ventilador de caja Delmo 4-pin 60mm,0,amount,
+fan_2,Ventilador de caja 4-pin 140 mm,2,Ventilador de caja Tenso 92 mm 3-pin,0,multiple,
+fan_2,Ventilador de caja 4-pin 140 mm,3,Ventilador de caja 140mm 4-pin Velin,1,relevant,
+fan_2,Ventilador de caja 4-pin 140 mm,4,Ventilador de caja · 60mm · 3-pin · Miro,0,multiple,
+fan_2,Ventilador de caja 4-pin 140 mm,5,Solvi · Ventilador de caja · 140 mm,1,relevant,4-pin
+fan_2,Ventilador de caja 4-pin 140 mm,6,Orvi Ventilador de caja 92 mm 4-pin,0,amount,
+fan_2,Ventilador de caja 4-pin 140 mm,7,Ventilador de caja · 140 mm · Sensa,0,connector,3-pin
+fan_2,Ventilador de caja 4-pin 140 mm,8,Ventilador de caja · Pavo · 92 mm · 4-pin,0,amount,
+fan_2,Ventilador de caja 4-pin 140 mm,9,Nivo Ventilador de caja 3-pin 140 mm,0,connector,
+fan_2,Ventilador de caja 4-pin 140 mm,10,Ventilador de caja Faryn 4-pin 140mm,1,relevant,
+fan_3,3-pin Ventilador de caja 80 mm,1,Ventilador de caja · Miro · 80mm · 4-pin,0,connector,
+fan_3,3-pin Ventilador de caja 80 mm,2,Ventilador de caja 80mm 3-pin Kanto,1,relevant,
+fan_3,3-pin Ventilador de caja 80 mm,3,Ventilador de caja 4-pin 60mm Orvi,0,multiple,
+fan_3,3-pin Ventilador de caja 80 mm,4,Ventilador de caja · Sensa · 80 mm,0,connector,4-pin
+fan_3,3-pin Ventilador de caja 80 mm,5,Tenso Ventilador de caja 3-pin,1,relevant,80 mm
+fan_3,3-pin Ventilador de caja 80 mm,6,"Faryn, Ventilador de caja, 4-pin, 140 mm",0,multiple,
+fan_3,3-pin Ventilador de caja 80 mm,7,Arco Ventilador de caja 3-pin 92 mm,0,amount,
+fan_3,3-pin Ventilador de caja 80 mm,8,Solvi Ventilador de caja 3-pin 120 mm,0,amount,
+fan_3,3-pin Ventilador de caja 80 mm,9,Ventilador de caja · 80 mm · 3-pin · Pavo,1,relevant,
+fan_3,3-pin Ventilador de caja 80 mm,10,Velin · Ventilador de caja · 80 mm · 3-pin,1,relevant,
+fan_4,120 mm Ventilador de caja 4-pin,1,Ventilador de caja Velin 4-pin 92mm,0,amount,
+fan_4,120 mm Ventilador de caja 4-pin,2,Ventilador de caja 120mm Orvi,0,connector,3-pin
+fan_4,120 mm Ventilador de caja 4-pin,3,"Ventilador de caja, 4-pin, 120mm, Faryn",1,relevant,
+fan_4,120 mm Ventilador de caja 4-pin,4,Ventilador de caja Arco 4-pin 120 mm,1,relevant,
+fan_4,120 mm Ventilador de caja 4-pin,5,Kanto Ventilador de caja 200 mm 4-pin,0,amount,
+fan_4,120 mm Ventilador de caja 4-pin,6,Ventilador de caja Nivo 80mm 3-pin,0,multiple,
+fan_4,120 mm Ventilador de caja 4-pin,7,Sensa Ventilador de caja 120mm 4-pin,1,relevant,
+fan_4,120 mm Ventilador de caja 4-pin,8,Pavo Ventilador de caja 120 mm,1,relevant,4-pin
+fan_4,120 mm Ventilador de caja 4-pin,9,Ventilador de caja Tenso 120 mm 4-pin,1,relevant,
+fan_4,120 mm Ventilador de caja 4-pin,10,Ventilador de caja 120 mm 3-pin Miro,0,connector,
+gloves_1,Guantes de ciclismo blancos talla S,1,Kanto Guantes de ciclismo blancos talla S,1,relevant,
+gloves_1,Guantes de ciclismo blancos talla S,2,Guantes de ciclismo Solvi talla S blancos,1,relevant,
+gloves_1,Guantes de ciclismo blancos talla S,3,"Guantes de ciclismo, XXL, blancos, Miro",0,amount,
+gloves_1,Guantes de ciclismo blancos talla S,4,Sensa Guantes de ciclismo blancos,1,relevant,talla S
+gloves_1,Guantes de ciclismo blancos talla S,5,Orvi Guantes de ciclismo talla S,0,color,azules
+gloves_1,Guantes de ciclismo blancos talla S,6,Guantes de ciclismo · rojos · XXL · Delmo,0,multiple,
+gloves_1,Guantes de ciclismo blancos talla S,7,Guantes de ciclismo Nivo talla XXL blancos,0,amount,
+gloves_1,Guantes de ciclismo blancos talla S,8,"Faryn, Guantes de ciclismo, talla S, rojos",0,color,
+gloves_1,Guantes de ciclismo blancos talla S,9,Guantes de ciclismo Pavo talla XXL negros,0,multiple,
+gloves_1,Guantes de ciclismo blancos talla S,10,Velin Guantes de ciclismo blancos XL,0,amount,
+gloves_2,rojos Guantes de ciclismo talla L,1,Tenso · Guantes de ciclismo · rojos · talla XL,0,amount,
+gloves_2,rojos Guantes de ciclismo talla L,2,"Guantes de ciclismo, Velin, blancos, M",0,multiple,
+gloves_2,rojos Guantes de ciclismo talla L,3,"Delmo, Guantes de ciclismo, S, rojos",0,amount,
+gloves_2,rojos Guantes de ciclismo talla L,4,"Pavo, Guantes de ciclismo, rojos",1,relevant,talla L
+gloves_2,rojos Guantes de ciclismo talla L,5,Guantes de ciclismo Solvi talla L rojos,1,relevant,
+gloves_2,rojos Guantes de ciclismo talla L,6,Guantes de ciclismo · Kanto · talla L,0,color,blancos
+gloves_2,rojos Guantes de ciclismo talla L,7,"Nivo, Guantes de ciclismo, L, rojos",1,relevant,
+gloves_2,rojos Guantes de ciclismo talla L,8,Guantes de ciclismo · Sensa · talla L · rojos,1,relevant,
+gloves_2,rojos Guantes de ciclismo talla L,9,Guantes de ciclismo talla XL blancos Miro,0,multiple,
+gloves_2,rojos Guantes de ciclismo talla L,10,Orvi Guantes de ciclismo L azules,0,color,
+gloves_3,talla XL Guantes de ciclismo azules,1,Kanto Guantes de ciclismo talla XL negros,0,color,
+gloves_3,talla XL Guantes de ciclismo azules,2,Guantes de ciclismo · Delmo · talla XL · azules,1,relevant,
+gloves_3,talla XL Guantes de ciclismo azules,3,"Guantes de ciclismo, XL, azules, Tenso",1,relevant,
+gloves_3,talla XL Guantes de ciclismo azules,4,Guantes de ciclismo S azules Orvi,0,amount,
+gloves_3,talla XL Guantes de ciclismo azules,5,"Guantes de ciclismo, Nivo, azules, XL",1,relevant,
+gloves_3,talla XL Guantes de ciclismo azules,6,Guantes de ciclismo Velin talla XL,1,relevant,azules
+gloves_3,talla XL Guantes de ciclismo azules,7,Guantes de ciclismo · M · negros · Arco,0,multiple,
+gloves_3,talla XL Guantes de ciclismo azules,8,Faryn · Guantes de ciclismo · S · azules,0,amount,
+gloves_3,talla XL Guantes de ciclismo azules,9,Miro Guantes de ciclismo XL,0,color,negros
+gloves_3,talla XL Guantes de ciclismo azules,10,Guantes de ciclismo Pavo XL azules,1,relevant,
+gloves_4,Guantes de ciclismo talla M negros,1,Guantes de ciclismo Velin talla XL negros,0,amount,
+gloves_4,Guantes de ciclismo talla M negros,2,"Delmo, Guantes de ciclismo, blancos, talla M",0,color,
+gloves_4,Guantes de ciclismo talla M negros,3,Faryn · Guantes de ciclismo · L · negros,0,amount,
+gloves_4,Guantes de ciclismo talla M negros,4,Guantes de ciclismo Orvi negros,1,relevant,talla M
+gloves_4,Guantes de ciclismo talla M negros,5,Guantes de ciclismo azules talla XXL Miro,0,multiple,
+gloves_4,Guantes de ciclismo talla M negros,6,Guantes de ciclismo Solvi blancos talla M,0,color,
+gloves_4,Guantes de ciclismo talla M negros,7,Guantes de ciclismo · negros · S · Nivo,0,amount,
+gloves_4,Guantes de ciclismo talla M negros,8,"Pavo, Guantes de ciclismo, blancos, S",0,multiple,
+gloves_4,Guantes de ciclismo talla M negros,9,"Sensa, Guantes de ciclismo, M",0,color,blancos
+gloves_4,Guantes de ciclismo talla M negros,10,Tenso Guantes de ciclismo negros talla M,1,relevant,
+dogfood_1,salmón Comida para perros 1000 g,1,Comida para perros 3000 g cordero Sensa,0,multiple,
+dogfood_1,salmón Comida para perros 1000 g,2,Miro Comida para perros salmón 3000 g,0,amount,
+dogfood_1,salmón Comida para perros 1000 g,3,Comida para perros · Faryn · 500g · salmón,0,amount,
+dogfood_1,salmón Comida para perros 1000 g,4,Comida para perros Delmo 1000g salmón,1,relevant,
+dogfood_1,salmón Comida para perros 1000 g,5,Pavo Comida para perros salmón 1 kg,1,relevant,
+dogfood_1,salmón Comida para perros 1000 g,6,Comida para perros · salmón · Velin,1,relevant,1000 g
+dogfood_1,salmón Comida para perros 1000 g,7,Comida para perros 1000 g Kanto,0,flavor,pollo
+dogfood_1,salmón Comida para perros 1000 g,8,Comida para perros · Nivo · 1000g · cordero,0,flavor,
+dogfood_1,salmón Comida para perros 1000 g,9,Comida para perros salmón 1 kg Solvi,1,relevant,
+dogfood_1,salmón Comida para perros 1000 g,10,"Tenso Comida para perros pollo 0,5 kg",0,multiple,
+dogfood_2,2000 g Comida para perros cordero,1,Comida para perros cordero 2 kg Arco,1,relevant,
+dogfood_2,2000 g Comida para perros cordero,2,"Comida para perros, Tenso, pollo, 0,5 kg",0,multiple,
+dogfood_2,2000 g Comida para perros cordero,3,Nivo · Comida para perros · cordero · 2 kg,1,relevant,
+dogfood_2,2000 g Comida para perros cordero,4,Comida para perros Miro cordero 2 kg,1,relevant,
+dogfood_2,2000 g Comida para perros cordero,5,"Comida para perros, Solvi, cordero, 3 kg",0,amount,
+dogfood_2,2000 g Comida para perros cordero,6,"Comida para perros, Delmo, cordero, 2 kg",1,relevant,
+dogfood_2,2000 g Comida para perros cordero,7,Faryn Comida para perros 2000 g,0,flavor,ternera
+dogfood_2,2000 g Comida para perros cordero,8,Comida para perros · salmón · 2000g · Kanto,0,flavor,
+dogfood_2,2000 g Comida para perros cordero,9,Comida para perros Pavo cordero 3 kg,0,amount,
+dogfood_2,2000 g Comida para perros cordero,10,Velin Comida para perros cordero,1,relevant,2000 g
+dogfood_3,Comida para perros al menos 1500 g pollo,1,Comida para perros cordero 500g Nivo,0,multiple,
+dogfood_3,Comida para perros al menos 1500 g pollo,2,Comida para perros 2000 g Tenso,1,relevant,pollo
+dogfood_3,Comida para perros al menos 1500 g pollo,3,Comida para perros 2000g ternera Orvi,0,flavor,
+dogfood_3,Comida para perros al menos 1500 g pollo,4,Comida para perros salmón 1000g Arco,0,multiple,
+dogfood_3,Comida para perros al menos 1500 g pollo,5,Comida para perros Faryn 2 kg ternera,0,flavor,
+dogfood_3,Comida para perros al menos 1500 g pollo,6,"Comida para perros, pollo, 500g, Kanto",0,amount,
+dogfood_3,Comida para perros al menos 1500 g pollo,7,"Comida para perros, pollo, 1 kg, Miro",0,amount,
+dogfood_3,Comida para perros al menos 1500 g pollo,8,Comida para perros Velin pollo 1000 g,0,amount,
+dogfood_3,Comida para perros al menos 1500 g pollo,9,Solvi · Comida para perros · 5000g,0,flavor,salmón
+dogfood_3,Comida para perros al menos 1500 g pollo,10,Comida para perros · 1500g · pollo · Pavo,1,relevant,
+dogfood_4,Comida para perros ternera como máximo 3000 g,1,Comida para perros Faryn 1000g,1,relevant,ternera
+dogfood_4,Comida para perros ternera como máximo 3000 g,2,Comida para perros Orvi ternera 5000 g,0,amount,
+dogfood_4,Comida para perros ternera como máximo 3000 g,3,Velin Comida para perros salmón 5000 g,0,multiple,
+dogfood_4,Comida para perros ternera como máximo 3000 g,4,Comida para perros · Sensa · 2000 g · ternera,1,relevant,
+dogfood_4,Comida para perros ternera como máximo 3000 g,5,Kanto · Comida para perros · ternera · 5000g,0,amount,
+dogfood_4,Comida para perros ternera como máximo 3000 g,6,Nivo Comida para perros 1500g,0,flavor,pollo
+dogfood_4,Comida para perros ternera como máximo 3000 g,7,Comida para perros salmón 5000g Delmo,0,multiple,
+dogfood_4,Comida para perros ternera como máximo 3000 g,8,"Comida para perros, Tenso, 3000 g, ternera",1,relevant,
+dogfood_4,Comida para perros ternera como máximo 3000 g,9,Comida para perros Arco 5 kg ternera,0,amount,
+dogfood_4,Comida para perros ternera como máximo 3000 g,10,"Comida para perros, Solvi, 1,5 kg, cordero",0,flavor,
+washer_1,8 kg Lavadora clase D,1,Orvi Lavadora 8000 g,1,relevant,clase D
+washer_1,8 kg Lavadora clase D,2,Lavadora clase D 8000 g Miro,1,relevant,
+washer_1,8 kg Lavadora clase D,3,Lavadora · Faryn · 9 kg · clase D,0,amount,
+washer_1,8 kg Lavadora clase D,4,Lavadora · Sensa · 8000 g · clase A,0,energy,
+washer_1,8 kg Lavadora clase D,5,Pavo · Lavadora · clase D · 8kg,1,relevant,
+washer_1,8 kg Lavadora clase D,6,Lavadora Velin clase B 6kg,0,multiple,
+washer_1,8 kg Lavadora clase D,7,Lavadora Kanto 7 kg clase D,0,amount,
+washer_1,8 kg Lavadora clase D,8,"Lavadora, 8000 g, Tenso",0,energy,clase C
+washer_1,8 kg Lavadora clase D,9,Nivo Lavadora 8000 g clase D,1,relevant,
+washer_1,8 kg Lavadora clase D,10,Lavadora Delmo clase D 8 kg,1,relevant,
+washer_2,Lavadora 6 kg clase A,1,"Lavadora, Pavo, 9kg, clase A",0,amount,
+washer_2,Lavadora 6 kg clase A,2,Lavadora 6kg clase D Arco,0,energy,
+washer_2,Lavadora 6 kg clase A,3,"Lavadora, clase A, 6kg, Miro",1,relevant,
+washer_2,Lavadora 6 kg clase A,4,Faryn · Lavadora · clase A,1,relevant,6 kg
+washer_2,Lavadora 6 kg clase A,5,"Lavadora, Kanto, 6kg",0,energy,clase B
+washer_2,Lavadora 6 kg clase A,6,Nivo · Lavadora · 8 kg · clase C,0,multiple,
+washer_2,Lavadora 6 kg clase A,7,Delmo · Lavadora · 5 kg · clase A,0,amount,
+washer_2,Lavadora 6 kg clase A,8,"Lavadora, clase A, 9 kg, Solvi",0,amount,
+washer_2,Lavadora 6 kg clase A,9,Lavadora · Orvi · clase D · 8 kg,0,multiple,
+washer_2,Lavadora 6 kg clase A,10,Tenso Lavadora 6 kg clase B,0,energy,
+washer_3,Lavadora clase B al menos 7 kg,1,Lavadora Solvi clase B 6 kg,0,amount,
+washer_3,Lavadora clase B al menos 7 kg,2,Lavadora Pavo 5000 g clase B,0,amount,
+washer_3,Lavadora clase B al menos 7 kg,3,"Lavadora, clase B, 6kg, Velin",0,amount,
+washer_3,Lavadora clase B al menos 7 kg,4,Lavadora clase D 5kg Miro,0,multiple,
+washer_3,Lavadora clase B al menos 7 kg,5,"Lavadora, 10kg, Nivo",0,energy,clase A
+washer_3,Lavadora clase B al menos 7 kg,6,Lavadora · clase D · 9000 g · Arco,0,energy,
+washer_3,Lavadora clase B al menos 7 kg,7,Lavadora · Tenso · clase B,1,relevant,10 kg
+washer_3,Lavadora clase B al menos 7 kg,8,Delmo Lavadora clase A 5 kg,0,multiple,
+washer_3,Lavadora clase B al menos 7 kg,9,"Lavadora, Faryn, clase B, 7000 g",1,relevant,
+washer_3,Lavadora clase B al menos 7 kg,10,Orvi Lavadora 9000 g clase B,1,relevant,
+washer_4,clase C Lavadora como máximo 9 kg,1,"Lavadora, 8000 g, Miro",0,energy,clase B
+washer_4,clase C Lavadora como máximo 9 kg,2,"Solvi, Lavadora, 10000 g, clase B",0,multiple,
+washer_4,clase C Lavadora como máximo 9 kg,3,Tenso · Lavadora · clase C · 8 kg,1,relevant,
+washer_4,clase C Lavadora como máximo 9 kg,4,Lavadora · 10kg · clase C · Arco,0,amount,
+washer_4,clase C Lavadora como máximo 9 kg,5,Lavadora 6kg Delmo,1,relevant,clase C
+washer_4,clase C Lavadora como máximo 9 kg,6,Lavadora 8kg clase D Sensa,0,energy,
+washer_4,clase C Lavadora como máximo 9 kg,7,Lavadora clase C 10 kg Velin,0,amount,
+washer_4,clase C Lavadora como máximo 9 kg,8,Lavadora · Kanto · 9kg · clase C,1,relevant,
+washer_4,clase C Lavadora como máximo 9 kg,9,"Lavadora, Pavo, clase D, 10kg",0,multiple,
+washer_4,clase C Lavadora como máximo 9 kg,10,Orvi Lavadora clase C 6kg,1,relevant,
+pan_1,Sartén 26 cm aluminio,1,Tenso · Sartén · 18 cm · aluminio,0,amount,
+pan_1,Sartén 26 cm aluminio,2,"Sartén, acero-inoxidable, 26cm, Kanto",0,material,
+pan_1,Sartén 26 cm aluminio,3,"Sartén, Solvi, 24 cm, aluminio",0,amount,
+pan_1,Sartén 26 cm aluminio,4,Arco Sartén 260 mm,0,material,hierro-fundido
+pan_1,Sartén 26 cm aluminio,5,Velin Sartén acero-inoxidable 260 mm,0,material,
+pan_1,Sartén 26 cm aluminio,6,Orvi Sartén aluminio,1,relevant,26 cm
+pan_1,Sartén 26 cm aluminio,7,Sensa · Sartén · 28cm · acero-inoxidable,0,multiple,
+pan_1,Sartén 26 cm aluminio,8,Sartén 26cm aluminio Miro,1,relevant,
+pan_1,Sartén 26 cm aluminio,9,Pavo Sartén aluminio 20cm,0,amount,
+pan_1,Sartén 26 cm aluminio,10,"Sartén, Delmo, hierro-fundido, 28 cm",0,multiple,
+pan_2,Sartén hierro-fundido 20 cm,1,Sartén Velin 200 mm,0,material,aluminio
+pan_2,Sartén hierro-fundido 20 cm,2,"Miro, Sartén, acero-inoxidable, 20cm",0,material,
+pan_2,Sartén hierro-fundido 20 cm,3,Sartén · Delmo · 20cm,1,relevant,hierro-fundido
+pan_2,Sartén hierro-fundido 20 cm,4,Sartén · Sensa · acero-inoxidable · 26cm,0,multiple,
+pan_2,Sartén hierro-fundido 20 cm,5,Faryn Sartén hierro-fundido 280 mm,0,amount,
+pan_2,Sartén hierro-fundido 20 cm,6,Sartén 24 cm hierro-fundido Nivo,0,amount,
+pan_2,Sartén hierro-fundido 20 cm,7,"Sartén, Pavo, 20 cm, hierro-fundido",1,relevant,
+pan_2,Sartén hierro-fundido 20 cm,8,Tenso Sartén 24 cm aluminio,0,multiple,
+pan_2,Sartén hierro-fundido 20 cm,9,"Sartén, Solvi, hierro-fundido, 200 mm",1,relevant,
+pan_2,Sartén hierro-fundido 20 cm,10,Sartén Orvi hierro-fundido 28 cm,0,amount,
+pan_3,acero-inoxidable Sartén 24 cm,1,Sartén 280 mm acero-inoxidable Orvi,0,amount,
+pan_3,acero-inoxidable Sartén 24 cm,2,Sartén Kanto 24 cm,1,relevant,acero-inoxidable
+pan_3,acero-inoxidable Sartén 24 cm,3,Solvi · Sartén · 220 mm · aluminio,0,multiple,
+pan_3,acero-inoxidable Sartén 24 cm,4,Pavo Sartén 24 cm acero-inoxidable,1,relevant,
+pan_3,acero-inoxidable Sartén 24 cm,5,Sartén 24 cm acero-inoxidable Nivo,1,relevant,
+pan_3,acero-inoxidable Sartén 24 cm,6,Sartén hierro-fundido 28 cm Tenso,0,multiple,
+pan_3,acero-inoxidable Sartén 24 cm,7,Sartén Sensa acero-inoxidable 26 cm,0,amount,
+pan_3,acero-inoxidable Sartén 24 cm,8,Velin Sartén 240 mm,0,material,aluminio
+pan_3,acero-inoxidable Sartén 24 cm,9,Arco Sartén 24cm aluminio,0,material,
+pan_3,acero-inoxidable Sartén 24 cm,10,Sartén · acero-inoxidable · 24cm · Miro,1,relevant,
+pan_4,22 cm Sartén aluminio,1,Sartén 22 cm aluminio Tenso,1,relevant,
+pan_4,22 cm Sartén aluminio,2,Sartén · 26cm · aluminio · Miro,0,amount,
+pan_4,22 cm Sartén aluminio,3,Sartén Solvi aluminio 22 cm,1,relevant,
+pan_4,22 cm Sartén aluminio,4,Sartén aluminio 28 cm Delmo,0,amount,
+pan_4,22 cm Sartén aluminio,5,Sensa Sartén aluminio 22cm,1,relevant,
+pan_4,22 cm Sartén aluminio,6,"Kanto, Sartén, 24 cm, acero-inoxidable",0,multiple,
+pan_4,22 cm Sartén aluminio,7,Sartén · aluminio · 22 cm · Nivo,1,relevant,
+pan_4,22 cm Sartén aluminio,8,Sartén · Velin · 220 mm,0,material,hierro-fundido
+pan_4,22 cm Sartén aluminio,9,Orvi Sartén 220 mm hierro-fundido,0,material,
+pan_4,22 cm Sartén aluminio,10,Sartén aluminio Faryn,1,relevant,22 cm
+filter_1,Filtro fotográfico CPL 67 mm,1,Filtro fotográfico · 72 mm · UV · Velin,0,multiple,
+filter_1,Filtro fotográfico CPL 67 mm,2,Filtro fotográfico · Solvi · CPL · 67mm,1,relevant,
+filter_1,Filtro fotográfico CPL 67 mm,3,Filtro fotográfico 67mm Tenso,1,relevant,CPL
+filter_1,Filtro fotográfico CPL 67 mm,4,"Nivo, Filtro fotográfico, CPL, 72 mm",0,amount,
+filter_1,Filtro fotográfico CPL 67 mm,5,Filtro fotográfico · Sensa · ND64 · 72mm,0,multiple,
+filter_1,Filtro fotográfico CPL 67 mm,6,Filtro fotográfico · Arco · 67 mm,0,filter,UV
+filter_1,Filtro fotográfico CPL 67 mm,7,Faryn Filtro fotográfico 58 mm CPL,0,amount,
+filter_1,Filtro fotográfico CPL 67 mm,8,Filtro fotográfico · ND8 · 67mm · Orvi,0,filter,
+filter_1,Filtro fotográfico CPL 67 mm,9,Filtro fotográfico 52mm CPL Miro,0,amount,
+filter_1,Filtro fotográfico CPL 67 mm,10,"Filtro fotográfico, Pavo, CPL, 67 mm",1,relevant,
+filter_2,ND8 Filtro fotográfico 52 mm,1,Faryn Filtro fotográfico ND8 52 mm,1,relevant,
+filter_2,ND8 Filtro fotográfico 52 mm,2,Filtro fotográfico Solvi ND8 52 mm,1,relevant,
+filter_2,ND8 Filtro fotográfico 52 mm,3,Filtro fotográfico Sensa 49 mm ND64,0,multiple,
+filter_2,ND8 Filtro fotográfico 52 mm,4,"Orvi, Filtro fotográfico, 72 mm, ND8",0,amount,
+filter_2,ND8 Filtro fotográfico 52 mm,5,"Filtro fotográfico, ND8, 72 mm, Pavo",0,amount,
+filter_2,ND8 Filtro fotográfico 52 mm,6,Tenso · Filtro fotográfico · CPL · 72 mm,0,multiple,
+filter_2,ND8 Filtro fotográfico 52 mm,7,Filtro fotográfico Nivo 52mm ND64,0,filter,
+filter_2,ND8 Filtro fotográfico 52 mm,8,Kanto · Filtro fotográfico · 52mm · ND8,1,relevant,
+filter_2,ND8 Filtro fotográfico 52 mm,9,"Filtro fotográfico, 52 mm, Arco",1,relevant,ND8
+filter_2,ND8 Filtro fotográfico 52 mm,10,Filtro fotográfico 52 mm Delmo,0,filter,UV
+filter_3,58 mm Filtro fotográfico ND64,1,Delmo Filtro fotográfico ND64,1,relevant,58 mm
+filter_3,58 mm Filtro fotográfico ND64,2,Miro Filtro fotográfico 77mm ND64,0,amount,
+filter_3,58 mm Filtro fotográfico ND64,3,Solvi Filtro fotográfico 58mm,0,filter,CPL
+filter_3,58 mm Filtro fotográfico ND64,4,Filtro fotográfico Orvi 58 mm ND64,1,relevant,
+filter_3,58 mm Filtro fotográfico ND64,5,Filtro fotográfico · 58 mm · ND64 · Faryn,1,relevant,
+filter_3,58 mm Filtro fotográfico ND64,6,"Filtro fotográfico, ND64, 58 mm, Pavo",1,relevant,
+filter_3,58 mm Filtro fotográfico ND64,7,"Filtro fotográfico, Velin, UV, 72 mm",0,multiple,
+filter_3,58 mm Filtro fotográfico ND64,8,"Filtro fotográfico, ND64, 58mm, Sensa",1,relevant,
+filter_3,58 mm Filtro fotográfico ND64,9,Arco · Filtro fotográfico · ND64 · 72mm,0,amount,
+filter_3,58 mm Filtro fotográfico ND64,10,"Filtro fotográfico, 58mm, ND8, Kanto",0,filter,
+filter_4,Filtro fotográfico 72 mm UV,1,Filtro fotográfico Pavo ND64 72 mm,0,filter,
+filter_4,Filtro fotográfico 72 mm UV,2,Filtro fotográfico 77mm ND64 Orvi,0,multiple,
+filter_4,Filtro fotográfico 72 mm UV,3,"Filtro fotográfico, Sensa, 72mm",0,filter,CPL
+filter_4,Filtro fotográfico 72 mm UV,4,Filtro fotográfico · CPL · 72mm · Arco,0,filter,
+filter_4,Filtro fotográfico 72 mm UV,5,"Filtro fotográfico, Miro, 52 mm, UV",0,amount,
+filter_4,Filtro fotográfico 72 mm UV,6,"Velin, Filtro fotográfico, 72 mm, UV",1,relevant,
+filter_4,Filtro fotográfico 72 mm UV,7,"Filtro fotográfico, Tenso, CPL, 52 mm",0,multiple,
+filter_4,Filtro fotográfico 72 mm UV,8,Filtro fotográfico Faryn UV 67mm,0,amount,
+filter_4,Filtro fotográfico 72 mm UV,9,Filtro fotográfico Nivo UV 49 mm,0,amount,
+filter_4,Filtro fotográfico 72 mm UV,10,Filtro fotográfico 72 mm Kanto,1,relevant,UV
+staples_1,24/8 Grapas 500 uds,1,"Grapas, 100 uds, 24/6, Delmo",0,multiple,
+staples_1,24/8 Grapas 500 uds,2,Grapas · Kanto · 500 uds,0,format,26/6
+staples_1,24/8 Grapas 500 uds,3,Solvi Grapas 24/8 500 uds,1,relevant,
+staples_1,24/8 Grapas 500 uds,4,Grapas · 24/8 · 5000 uds · Faryn,0,amount,
+staples_1,24/8 Grapas 500 uds,5,Grapas · Velin · 500 uds,1,relevant,24/8
+staples_1,24/8 Grapas 500 uds,6,Pavo Grapas 24/6 3000 uds,0,multiple,
+staples_1,24/8 Grapas 500 uds,7,Grapas 5000 uds 24/8 Tenso,0,amount,
+staples_1,24/8 Grapas 500 uds,8,Grapas · 500 uds · 26/6 · Miro,0,format,
+staples_1,24/8 Grapas 500 uds,9,"Arco, Grapas, 500 uds, 24/8",1,relevant,
+staples_1,24/8 Grapas 500 uds,10,Grapas · 24/8 · 500 uds · Sensa,1,relevant,
+staples_2,2000 uds Grapas 24/6,1,"Miro, Grapas, 2000 uds, 24/6",1,relevant,
+staples_2,2000 uds Grapas 24/6,2,Grapas 24/8 2000 uds Nivo,0,format,
+staples_2,2000 uds Grapas 24/6,3,Grapas Sensa 2000 uds 24/6,1,relevant,
+staples_2,2000 uds Grapas 24/6,4,Grapas · Pavo · 3000 uds · 24/6,0,amount,
+staples_2,2000 uds Grapas 24/6,5,Grapas · Solvi · 2000 uds,0,format,24/8
+staples_2,2000 uds Grapas 24/6,6,Grapas 500 uds 24/6 Delmo,0,amount,
+staples_2,2000 uds Grapas 24/6,7,Grapas Faryn 24/6,1,relevant,2000 uds
+staples_2,2000 uds Grapas 24/6,8,Grapas Velin 2000 uds 24/6,1,relevant,
+staples_2,2000 uds Grapas 24/6,9,Grapas · Kanto · 2000 uds · 24/6,1,relevant,
+staples_2,2000 uds Grapas 24/6,10,Grapas 1000 uds 26/6 Tenso,0,multiple,
+staples_3,Grapas al menos 3000 uds 26/6,1,"Velin, Grapas, 5000 uds, 24/6",0,format,
+staples_3,Grapas al menos 3000 uds 26/6,2,"Grapas, Nivo, 3000 uds, 26/6",1,relevant,
+staples_3,Grapas al menos 3000 uds 26/6,3,Grapas · Arco · 26/6,1,relevant,3000 uds
+staples_3,Grapas al menos 3000 uds 26/6,4,Kanto Grapas 1000 uds 24/6,0,multiple,
+staples_3,Grapas al menos 3000 uds 26/6,5,Grapas Orvi 24/6 3000 uds,0,format,
+staples_3,Grapas al menos 3000 uds 26/6,6,Grapas · 26/6 · 500 uds · Delmo,0,amount,
+staples_3,Grapas al menos 3000 uds 26/6,7,Grapas Tenso 26/6 2000 uds,0,amount,
+staples_3,Grapas al menos 3000 uds 26/6,8,Grapas 3000 uds Sensa,0,format,24/8
+staples_3,Grapas al menos 3000 uds 26/6,9,"Grapas, Solvi, 100 uds, 24/6",0,multiple,
+staples_3,Grapas al menos 3000 uds 26/6,10,Miro · Grapas · 2000 uds · 26/6,0,amount,
+staples_4,Grapas 24/8 como máximo 1000 uds,1,"Grapas, 2000 uds, 24/8, Pavo",0,amount,
+staples_4,Grapas 24/8 como máximo 1000 uds,2,"Miro, Grapas, 24/8, 3000 uds",0,amount,
+staples_4,Grapas 24/8 como máximo 1000 uds,3,Grapas · 1000 uds · 24/8 · Nivo,1,relevant,
+staples_4,Grapas 24/8 como máximo 1000 uds,4,Orvi Grapas 1000 uds 24/8,1,relevant,
+staples_4,Grapas 24/8 como máximo 1000 uds,5,"Delmo, Grapas, 500 uds, 24/6",0,format,
+staples_4,Grapas 24/8 como máximo 1000 uds,6,Grapas · Sensa · 26/6 · 2000 uds,0,multiple,
+staples_4,Grapas 24/8 como máximo 1000 uds,7,Arco Grapas 24/8,1,relevant,500 uds
+staples_4,Grapas 24/8 como máximo 1000 uds,8,"Grapas, Tenso, 2000 uds, 24/8",0,amount,
+staples_4,Grapas 24/8 como máximo 1000 uds,9,"Grapas, Velin, 24/6, 3000 uds",0,multiple,
+staples_4,Grapas 24/8 como máximo 1000 uds,10,Grapas 100 uds Kanto,0,format,26/6
+switch_1,8 puertos Switch de red 1Gbps,1,Switch de red · Pavo · 1Gbps · 8 puertos,1,relevant,
+switch_1,8 puertos Switch de red 1Gbps,2,Faryn · Switch de red · 8 puertos · 2.5Gbps,0,speed,
+switch_1,8 puertos Switch de red 1Gbps,3,Miro · Switch de red · 8 puertos,0,speed,2.5Gbps
+switch_1,8 puertos Switch de red 1Gbps,4,Kanto · Switch de red · 8 puertos · 1Gbps,1,relevant,
+switch_1,8 puertos Switch de red 1Gbps,5,Switch de red 1Gbps 16 puertos Arco,0,amount,
+switch_1,8 puertos Switch de red 1Gbps,6,Sensa Switch de red 8 puertos 1Gbps,1,relevant,
+switch_1,8 puertos Switch de red 1Gbps,7,Switch de red 8 puertos Velin,1,relevant,1Gbps
+switch_1,8 puertos Switch de red 1Gbps,8,Switch de red 8 puertos 1Gbps Delmo,1,relevant,
+switch_1,8 puertos Switch de red 1Gbps,9,"Switch de red, 1Gbps, 12 puertos, Orvi",0,amount,
+switch_1,8 puertos Switch de red 1Gbps,10,Switch de red 24 puertos 10Gbps Solvi,0,multiple,
+switch_2,Switch de red 12 puertos 2.5Gbps,1,"Switch de red, Arco, 24 puertos, 10Gbps",0,multiple,
+switch_2,Switch de red 12 puertos 2.5Gbps,2,"Velin, Switch de red, 1Gbps, 12 puertos",0,speed,
+switch_2,Switch de red 12 puertos 2.5Gbps,3,"Delmo, Switch de red, 12 puertos",0,speed,10Gbps
+switch_2,Switch de red 12 puertos 2.5Gbps,4,Switch de red · 16 puertos · 2.5Gbps · Solvi,0,amount,
+switch_2,Switch de red 12 puertos 2.5Gbps,5,"Pavo, Switch de red, 16 puertos, 2.5Gbps",0,amount,
+switch_2,Switch de red 12 puertos 2.5Gbps,6,Sensa Switch de red 10Gbps 24 puertos,0,multiple,
+switch_2,Switch de red 12 puertos 2.5Gbps,7,Switch de red 12 puertos Faryn,1,relevant,2.5Gbps
+switch_2,Switch de red 12 puertos 2.5Gbps,8,"Orvi, Switch de red, 2.5Gbps, 5 puertos",0,amount,
+switch_2,Switch de red 12 puertos 2.5Gbps,9,Switch de red Kanto 2.5Gbps 12 puertos,1,relevant,
+switch_2,Switch de red 12 puertos 2.5Gbps,10,Tenso · Switch de red · 12 puertos · 1Gbps,0,speed,
+switch_3,Switch de red 10Gbps al menos 24 puertos,1,"Solvi, Switch de red, 48 puertos",0,speed,2.5Gbps
+switch_3,Switch de red 10Gbps al menos 24 puertos,2,Switch de red 5 puertos 2.5Gbps Arco,0,multiple,
+switch_3,Switch de red 10Gbps al menos 24 puertos,3,Nivo · Switch de red · 12 puertos · 10Gbps,0,amount,
+switch_3,Switch de red 10Gbps al menos 24 puertos,4,Switch de red Velin 1Gbps 48 puertos,0,speed,
+switch_3,Switch de red 10Gbps al menos 24 puertos,5,"Switch de red, Miro, 24 puertos, 10Gbps",1,relevant,
+switch_3,Switch de red 10Gbps al menos 24 puertos,6,Switch de red · Tenso · 12 puertos · 1Gbps,0,multiple,
+switch_3,Switch de red 10Gbps al menos 24 puertos,7,Pavo Switch de red 48 puertos 10Gbps,1,relevant,
+switch_3,Switch de red 10Gbps al menos 24 puertos,8,"Switch de red, Kanto, 48 puertos",1,relevant,10Gbps
+switch_3,Switch de red 10Gbps al menos 24 puertos,9,"Orvi, Switch de red, 16 puertos, 10Gbps",0,amount,
+switch_3,Switch de red 10Gbps al menos 24 puertos,10,Switch de red Sensa 16 puertos 10Gbps,0,amount,
+switch_4,1Gbps Switch de red como máximo 16 puertos,1,Sensa Switch de red 1Gbps 16 puertos,1,relevant,
+switch_4,1Gbps Switch de red como máximo 16 puertos,2,Tenso Switch de red 24 puertos 1Gbps,0,amount,
+switch_4,1Gbps Switch de red como máximo 16 puertos,3,Switch de red 48 puertos 10Gbps Arco,0,multiple,
+switch_4,1Gbps Switch de red como máximo 16 puertos,4,Switch de red · Delmo · 1Gbps · 16 puertos,1,relevant,
+switch_4,1Gbps Switch de red como máximo 16 puertos,5,Switch de red Kanto 16 puertos 1Gbps,1,relevant,
+switch_4,1Gbps Switch de red como máximo 16 puertos,6,Nivo Switch de red 24 puertos 1Gbps,0,amount,
+switch_4,1Gbps Switch de red como máximo 16 puertos,7,Switch de red · 1Gbps · Velin,1,relevant,5 puertos
+switch_4,1Gbps Switch de red como máximo 16 puertos,8,"Switch de red, 24 puertos, 2.5Gbps, Orvi",0,multiple,
+switch_4,1Gbps Switch de red como máximo 16 puertos,9,Switch de red Pavo 2.5Gbps 12 puertos,0,speed,
+switch_4,1Gbps Switch de red como máximo 16 puertos,10,"Miro, Switch de red, 12 puertos",0,speed,2.5Gbps

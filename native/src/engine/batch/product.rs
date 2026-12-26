@@ -73,7 +73,7 @@ impl ProductParser {
     ) -> PyResult<Option<Object>> {
         let product = py.detach(|| self.read_clean(normalizer, raw, clean));
         product
-            .map(|(title, p)| self.project(py, raw, &title, p))
+            .map(|(title, p)| self.project(py, raw, &title, p, None))
             .transpose()
     }
 
@@ -81,17 +81,30 @@ impl ProductParser {
         &self,
         py: Python<'_>,
         normalizer: &crate::normalize::Normalizer,
-        rows: Vec<(String, String)>,
+        rows: Vec<String>,
     ) -> PyResult<Vec<Option<Object>>> {
         let products = py.detach(|| {
-            map_rows(&rows, |(raw, clean)| {
-                self.read_clean(normalizer, raw, clean)
+            map_rows(&rows, |raw| {
+                // Supported characters are NFC-stable. Combining marks and
+                // zero-width spaces fall back to Python through supported_title.
+                if raw.trim().len() != raw.len()
+                    || raw.contains("  ")
+                    || raw.contains(['\t', '\u{a0}'])
+                {
+                    let clean = raw.split_whitespace().collect::<Vec<_>>().join(" ");
+                    self.read_clean(normalizer, raw, &clean)
+                } else {
+                    self.read_clean(normalizer, raw, raw)
+                }
             })
         });
+        // Spec is frozen. Share identical evidence (including the original
+        // source and operator) only within this bounded block of titles.
+        let mut evidence = HashMap::new();
         rows.iter()
             .zip(products)
-            .map(|((raw, _), p)| {
-                p.map(|(title, p)| self.project(py, raw, &title, p))
+            .map(|(raw, p)| {
+                p.map(|(title, p)| self.project(py, raw, &title, p, Some(&mut evidence)))
                     .transpose()
             })
             .collect()
@@ -115,11 +128,28 @@ impl ProductParser {
         Some((title, product))
     }
 
-    fn project(&self, py: Python<'_>, raw: &str, title: &str, p: Product) -> PyResult<Object> {
+    fn project(
+        &self,
+        py: Python<'_>,
+        raw: &str,
+        title: &str,
+        p: Product,
+        mut evidence: Option<&mut HashMap<Spec, Object>>,
+    ) -> PyResult<Object> {
         let specs = p
             .specs
             .into_iter()
-            .map(|s| self.classes.0.call1(py, s))
+            .map(|s| {
+                let Some(cache) = evidence.as_deref_mut() else {
+                    return self.classes.0.call1(py, s);
+                };
+                if let Some(obj) = cache.get(&s) {
+                    return Ok(obj.clone_ref(py));
+                }
+                let obj = self.classes.0.call1(py, &s)?;
+                cache.insert(s, obj.clone_ref(py));
+                Ok(obj)
+            })
             .collect::<PyResult<Vec<_>>>()?;
         self.classes.1.call1(
             py,

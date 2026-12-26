@@ -9,6 +9,7 @@ from ._native import BLOCK_SIZE
 from ._policy import Policy, Tolerance
 from ._quantities import BUILTIN
 from ._rules.engine import engine
+from ._rules.parsing import _TITLE_PARSE_CACHE_SIZE
 from .core import (
     _compare,
     _compare_many,
@@ -24,7 +25,7 @@ _RANK = {"match": _MATCH, "unknown": _UNKNOWN, "conflict": _CONFLICT}
 
 
 def _ranks(query: str, titles: list[str] | tuple[str, ...], policy: Policy) -> Iterator[int]:
-    parsed = _comparison_fields(query, policy)
+    parsed = _comparison_fields(query, policy, is_query=True, native=bool(titles))
     if (
         engine is None
         or policy.table is not BUILTIN
@@ -47,14 +48,21 @@ def _ranks(query: str, titles: list[str] | tuple[str, ...], policy: Policy) -> I
     def fallback(title: str) -> int:
         return _RANK[_compare(query, parsed, title, policy=policy).status]
 
-    for start in range(0, len(titles), BLOCK_SIZE):
-        block = titles[start : start + BLOCK_SIZE]
+    # Status bytes need fewer transfers than full comparison objects.
+    batch_size = 2 * BLOCK_SIZE
+    for start in range(0, len(titles), batch_size):
+        block = titles[start : start + batch_size]
         if q is None or any(type(t) is not str for t in block):
             yield from map(fallback, block)
             continue
         unique = list(dict.fromkeys(block))
         try:
-            ranks: bytes = statuses(engine, q, expected, _batch.handles(unique, start), options)
+            if start >= _TITLE_PARSE_CACHE_SIZE:
+                ranks: bytes = _batch.compiler().uncached_statuses(
+                    engine, q, expected, unique, options
+                )
+            else:
+                ranks = statuses(engine, q, expected, _batch.handles(unique, start), options)
         except UnicodeEncodeError:
             yield from map(fallback, block)
             continue

@@ -17,9 +17,21 @@ Versions track engineering milestones. The core stays usable offline without mod
 | 0.9 · Performance | Implemented | Combine native normalization and parsing, support more Latin characters, limit cache churn and allocate comparison data on demand. [Performance measurements](benchmarks/performance.md) cover latency, throughput and memory. |
 | 0.10 · Comparison quality | Implemented | [5,000 synthetic pairs and automatic scoring](benchmarks/quality/README.md). Check development decisions in CI. Improve comparisons of PCs, displays, portable storage, interfaces and apparel sizes. |
 | 0.11 · Domain coverage | Implemented | [Electronics, lenses, lighting, appliances, fasteners, tires, finishes and sizes](docs/comparison.md#specialized-product-fields). Check explicit values, missing data and ambiguous model codes in both engines. |
-| 0.12 · Search quality | Planned | Review false conflicts and ambiguous requirements in five languages. Track relevant items lost, irrelevant items removed and Recall@3 on fresh examples. |
+| 0.12 · Search quality | Implemented | Review false conflicts and ambiguous requirements in five languages. Track relevant items lost, irrelevant items removed and Recall@3 on fresh examples. |
 | 0.13 · API stability | Planned | Audit public types, exceptions and compatibility. Check Python and Rust parity and benchmark cold and warm runs, memory use and large batches. |
-| 1.0 · Stable release | Planned | Independently review labels, evaluate held-out families and publish quality and throughput results. Ship a demo, versioned docs and a verified PyPI package. |
+| 1.0 · Stable release | Planned | Obtain independent human review of labels, evaluate held-out families and publish quality and throughput results. Ship a demo, versioned docs and a verified PyPI package. |
+
+## 0.12 · Search quality
+
+- [x] [Audit the six false conflicts](benchmarks/relevance/README.md#012-development) in the original five-language search pools.
+- [x] Compare explicit card formats, drive placement, carbonation and coffee forms. Preserve stable ordering within each status.
+- [x] Distinguish a requested product from accessories and alternatives with the same specifications.
+- [x] Compare regular coffee, lighting tones and localized litre units.
+- [x] Report Precision@3, Recall@3/5, MRR, NDCG@5 and timings on [500 new search pools](benchmarks/relevance/v2/README.md).
+- [x] Resolve all 54 safe losses on v2 and expand size, material and networking coverage.
+- [x] Compare IP camera optics, flour grains, pet food flavors and power supply form factors. Review ranking changes on v2.
+- [x] [Measure cold and repeat searches](benchmarks/relevance/v2/README.md#native-query-preparation--012-development) and verify native query preparation against the previous results.
+- [x] [Audit 1,730 synthetic judgments in blind LLM sessions](benchmarks/relevance/README.md#blind-llm-audit) and measure sensitivity to wording.
 
 ## 0.11 · Domain coverage
 

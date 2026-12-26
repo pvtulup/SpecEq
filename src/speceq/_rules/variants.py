@@ -104,10 +104,15 @@ def _paper_formats(text: str) -> set[str]:
     }
 
 
+_SHEETS = re.compile(
+    r"(?<!\d)(?:(\d{1,4})\s*(?:пач(?:ка|ки|ек)|упаков(?:ка|ки|ок))\s+по\s+)?"
+    r"(\d{2,4})\s*(?:лист(?:ов|а)?\b|л\b(?!\s*/))",
+    re.I,
+)
+
+
 def _paper_sheets(text: str) -> set[int]:
-    vals = {int(x) for x in re.findall(r"(?<!\d)(\d{2,4})\s*лист(?:ов|а)?\b", text, re.I)}
-    vals.update(int(x) for x in re.findall(r"(?<!\d)(\d{2,4})\s*л\b(?!\s*/)", text, re.I))
-    return vals
+    return {int(n or 1) * int(sheets) for n, sheets in _SHEETS.findall(text)}
 
 
 def _paper_conflict(q: Parsed, t: Parsed) -> bool:

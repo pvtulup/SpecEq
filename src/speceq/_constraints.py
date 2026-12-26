@@ -9,8 +9,8 @@ from ._spec import Spec, Status
 
 _NUM = r"\d{1,9}(?:[.,]\d{1,6})?"
 _PREFIX = {
-    "ge": r">=|≥|не менее|не меньше|от|at least|minimum|mindestens|al menos|co najmniej|od",
-    "le": r"<=|≤|не более|не больше|до|up to|at most|maximum|höchstens|bis zu|hasta|do",
+    "ge": r">=|≥|не менее|не меньше|от|at least|minimum|mindestens|ab\s|al menos|co najmniej|od",
+    "le": r"<=|≤|не более|не больше|до|up to|at most|maximum|höchstens|bis zu|hasta|como máximo|como maximo|maksymalnie|do",
     "gt": r">|больше|более|more than|over|mehr als|más de|powyżej",
     "lt": r"<|меньше|менее|less than|under|weniger als|menos de|poniżej",
 }

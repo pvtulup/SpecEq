@@ -45,6 +45,15 @@ The same fields work in `parse()`, `compare()`, `compare_products()` and batch s
 | Lens 24–70 mm f/2.8 | `focal_length` 24-70 mm, `aperture` 2.8 |
 | Лампа Е27 3000 К 800 лм | `lamp_base` E27, `color_temperature` 3000 K, `luminous_flux` 800 lm |
 | Fridge 250 L class A++ | `volume` 250000 ml, `energy_class` A++ |
+| IP camera 4 MP 2.8 mm f/1.6 | `megapixels` 4 MP, `focal_length` 2.8 mm, `aperture` 1.6 |
+| Harina de maíz 500 g | `flour_grain` corn, `mass` 500 g |
+| Dog food salmon | `pet_food_flavor` salmon |
+| SFX PSU 600 W ATX 3.1 | `psu_form_factor` SFX, `power` 600 W |
+| Cast iron pan 24 cm | `diameter` 240 mm, `material` cast iron |
+| Case fan 120 mm 4-pin | `fan_size` 120 mm, `pin_count` 4 |
+| Garden hose 15 m 19 mm | `hose_length` 15000 mm, `hose_diameter` 19 mm |
+| Filament PET-G | `filament_material` PETG |
+| Managed switch 8-port 2.5 Gbps | `network_management` managed, `port_count` 8 ports, `link_speed` 2500 Mbps |
 | Bolt M8 × 1.25 × 30 mm | `thread` M8, `thread_pitch` 1.25 mm, `fastener_length` 30 mm |
 | Winter tires 205/55 R16 91V | `tire_season` winter, `tire` 205/55 R16, `tire_load_index` 91, `tire_speed_rating` V |
 | Paint semi-gloss | `finish` semi-gloss |
@@ -214,6 +223,7 @@ Use the following numeric fields and units for all three settings.
 | `mass`, `total_mass` | g |
 | `volume`, `total_volume` | ml |
 | `storage`, `ram` | GB |
+| `link_speed`, `port_count` | Mbps, ports respectively |
 | `battery`, `frequency`, `power`, `count` | mAh, Hz, W, pieces respectively |
 
 `ignore` and `required` also accept `color`, `material`, `condition`, `grade`,
@@ -221,6 +231,47 @@ Use the following numeric fields and units for all three settings.
 The [specialized fields](#specialized-product-fields) also support both settings.
 Pass one field name or an iterable of names. Unknown fields, conflicting
 settings and negative or non-finite tolerances raise an error.
+
+### IP cameras and product variants
+
+```python
+from speceq import compare
+
+assert compare("IP camera at least 4 MP 2.8mm", "IP-камера 6 Мп 2,8 мм").is_match
+assert compare("IP camera 4 MP 2.8 mm", "IP camera 4 MP").is_unknown
+assert compare("PSU SFX at most 750 W", "ATX power supply 550 W").has_conflict
+```
+
+The parser reads the advertised megapixel count in IP or surveillance
+camera titles. It does not infer a count from a video label such as 4K.
+A zoom range such as 2.8–12 mm is compared as a complete lens specification.
+A pair of housing dimensions such as 80 × 100 mm does not supply a focal length.
+
+Food terms require a flour or pet food context. Multiple flavors in one
+title can leave the result unknown. Power supply formats include ATX,
+SFX, SFX-L and TFX. An ATX version label such as ATX 3.1 by itself does
+not establish the physical format.
+
+### Sizes, quantities and networking
+
+```python
+from speceq import compare
+
+assert compare("at least 1000 pcs", "1500 pcs").is_match
+assert compare("como máximo 2 kg", "2500 g").has_conflict
+assert compare("Fan >=120 mm", "Fan 14 cm").is_match
+assert compare("Switch 8 ports 1 Gbps", "8-port switch 1000 Mbps").is_match
+```
+
+A bounded pack count does not establish an exact total mass or volume.
+Hose lengths use metres or centimetres and hose diameters use millimetres.
+Fan dimension tuples stay separate from a single fan size.
+Material labels include aluminium, cast iron, stainless steel, wool, jute,
+linen and nylon. PLA, ABS, TPU and PETG require filament context.
+
+Link speeds use decimal conversion. A capital B in `GBps` indicates bytes
+and does not trigger a bit-rate check. The parser compares explicit port
+counts and management labels. It does not infer a device's switching capacity.
 
 ### Interfaces, panels and letter sizes
 

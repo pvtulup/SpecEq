@@ -14,6 +14,33 @@ fn domain_specs(out: &mut Vec<Spec>, attr: &str, c: &regex::Captures<'_>) {
         }
     };
     match attr {
+        "diameter" | "fan_size" | "hose_length" | "hose_diameter" | "port_count" | "megapixels" => {
+            let Some(number) = c.name("value") else {
+                return;
+            };
+            let unit = match attr {
+                "port_count" => "ports",
+                "megapixels" => "MP",
+                _ => "mm",
+            };
+            let factor = match c
+                .name("unit")
+                .map_or("", |s| s.as_str())
+                .to_lowercase()
+                .as_str()
+            {
+                "m" | "м" => 1000000,
+                "cm" | "см" => 10000,
+                _ => 1000,
+            };
+            if let Some(value) = scale(number.as_str(), factor) {
+                let op = ["ge", "le", "gt", "lt"]
+                    .into_iter()
+                    .find(|k| c.name(k).is_some())
+                    .unwrap_or("eq");
+                out.push((attr.into(), value, unit.into(), c[0].into(), op.into()));
+            }
+        }
         "focal_length" if c.get(1).is_none() => (),
         "color_temperature" if c.get(2).is_some() => {
             add(attr, c[1].into(), "K");
@@ -83,55 +110,64 @@ impl Batch {
 
     fn compound(&self, raw: &str, specs: &mut Vec<Spec>) -> Option<Vec<Reading>> {
         let mut rest = raw.to_owned();
-        for cap in self.patterns["constraint"].get()?.captures_iter(raw) {
-            let c = cap.ok()?;
-            let span = c.get(0)?;
-            let unit = c.name("unit")?.as_str();
-            let (kind, label, factor) = self.resolve(unit)?;
-            let first = self.resolve(c.name("first_unit").map_or(unit, |m| m.as_str()))?;
-            if first.0 != *kind {
-                continue;
-            }
-            let mut k = kind.as_str();
-            let before = &raw[..span.start()];
-            if k == "storage"
-                && (rx!(r"(?i)\b(?:ram|озу)\s*:?\s*$").is_match(before)
-                    || rx!(r"(?i)^\s*(?:ram|озу)\b").is_match(&raw[span.end()..]))
-            {
-                k = "ram"
-            }
-            let hi = scale(c.name("upper")?.as_str(), *factor)?;
-            let mut add = |v, op: &str| {
-                specs.push((k.into(), v, label.clone(), span.as_str().into(), op.into()))
-            };
-            if let Some(lower) = c.name("lower") {
-                let lo = scale(lower.as_str(), first.2)?;
-                let either = c.name("any").is_some();
-                if matches!(k, "storage" | "ram")
-                    && c.name("from").is_none()
-                    && c.name("first_unit").is_none()
-                    && !either
-                    && decimal_key(&lo) > decimal_key(&hi)
-                    && !before.trim().is_empty()
-                {
+        if self.patterns["constraint_hint"].get()?.is_match(raw).ok()? {
+            for cap in self.patterns["constraint"].get()?.captures_iter(raw) {
+                let c = cap.ok()?;
+                let span = c.get(0)?;
+                let unit = c.name("unit")?.as_str();
+                let (kind, label, factor) = self.resolve(unit)?;
+                let first = self.resolve(c.name("first_unit").map_or(unit, |m| m.as_str()))?;
+                if first.0 != *kind {
                     continue;
                 }
-                add(lo, if either { "any" } else { "ge" });
-                add(hi, if either { "any" } else { "le" });
-            } else {
-                let op = ["ge", "le", "gt", "lt"]
-                    .into_iter()
-                    .find(|k| c.name(k).is_some())?;
-                add(hi, op)
+                let mut k = kind.as_str();
+                let before = &raw[..span.start()];
+                if k == "storage"
+                    && (rx!(r"(?i)\b(?:ram|озу)\s*:?\s*$").is_match(before)
+                        || rx!(r"(?i)^\s*(?:ram|озу)\b").is_match(&raw[span.end()..]))
+                {
+                    k = "ram"
+                }
+                let hi = scale(c.name("upper")?.as_str(), *factor)?;
+                let mut add = |v, op: &str| {
+                    specs.push((k.into(), v, label.clone(), span.as_str().into(), op.into()))
+                };
+                if let Some(lower) = c.name("lower") {
+                    let lo = scale(lower.as_str(), first.2)?;
+                    let either = c.name("any").is_some();
+                    if matches!(k, "storage" | "ram")
+                        && c.name("from").is_none()
+                        && c.name("first_unit").is_none()
+                        && !either
+                        && decimal_key(&lo) > decimal_key(&hi)
+                        && !before.trim().is_empty()
+                    {
+                        continue;
+                    }
+                    add(lo, if either { "any" } else { "ge" });
+                    add(hi, if either { "any" } else { "le" });
+                } else {
+                    let op = ["ge", "le", "gt", "lt"]
+                        .into_iter()
+                        .find(|k| c.name(k).is_some())?;
+                    add(hi, op)
+                }
+                rest.replace_range(
+                    span.start()..span.end(),
+                    &"#".repeat(span.end() - span.start()),
+                );
             }
-            rest.replace_range(
-                span.start()..span.end(),
-                &"#".repeat(span.end() - span.start()),
-            );
         }
         let mut out = Vec::new();
         let mut label_end = 0;
         for key in ["tire", "oil", "size", "memory", "amount", "count"] {
+            // Masking replaces consumed spans with '#', never a new separator.
+            match key {
+                "tire" | "memory" if !rest.contains('/') => continue,
+                "oil" if !rest.contains(['w', 'W']) => continue,
+                "size" if !rest.contains(['x', 'X', 'х', 'Х', '×', '*']) => continue,
+                _ => {}
+            }
             let mut ranges = Vec::new();
             for capture in self.patterns[key].get()?.captures_iter(rest.as_str()) {
                 let c = capture.ok()?;
@@ -221,7 +257,7 @@ impl Batch {
                         let mut kind = attr.as_str();
                         if kind == "storage" {
                             // Keep the same single-use label binding as _complex_quantities.
-                            let left = tail(raw.get(label_end..m.start())?, 16);
+                            let left = tail(raw.get(label_end..m.start())?, 24);
                             let label = self.memory_prefix.captures(left).or_else(|| {
                                 let suffix = self.memory_suffix.captures(&raw[m.end()..])?;
                                 label_end = m.end() + suffix.get(0)?.end();
@@ -245,7 +281,7 @@ impl Batch {
         }
         if specs
             .iter()
-            .any(|r| matches!(r.0.as_str(), "mass" | "volume"))
+            .any(|r| matches!(r.0.as_str(), "mass" | "volume" | "count"))
         {
             return Some(out);
         }
@@ -338,6 +374,51 @@ impl Batch {
                     continue;
                 }
                 let value = terms.get(c.iter().skip(1).position(|v| v.is_some())?)?;
+                if let Some(context) = self.patterns.get(attr) {
+                    if !context.get()?.is_match(raw).ok()? {
+                        continue;
+                    }
+                }
+                if matches!(attr.as_str(), "flour_grain" | "pet_food_flavor")
+                    && (self.patterns["food_exclusion"]
+                        .get()?
+                        .is_match(&raw[..m.start()])
+                        .ok()?
+                        || self.patterns["free_suffix"]
+                            .get()?
+                            .is_match(&raw[m.end()..])
+                            .ok()?)
+                {
+                    continue;
+                }
+                if value == "ATX"
+                    && ((attr == "motherboard_form_factor"
+                        && self.patterns["psu_form_factor"].get()?.is_match(raw).ok()?)
+                        || (attr == "psu_form_factor"
+                            && self.patterns["atx_version"]
+                                .get()?
+                                .is_match(&raw[m.end()..])
+                                .ok()?))
+                {
+                    continue;
+                }
+                if attr == "light_tone"
+                    && !self.patterns["light_context"].get()?.is_match(raw).ok()?
+                {
+                    continue;
+                }
+                if attr == "caffeine"
+                    && m.as_str().eq_ignore_ascii_case("regular")
+                    && (!self.patterns["regular_coffee"].get()?.is_match(raw).ok()?
+                        || self.patterns["caffeine_free"].get()?.is_match(raw).ok()?)
+                {
+                    continue;
+                }
+                if attr == "coffee_form"
+                    && !self.patterns["coffee_context"].get()?.is_match(raw).ok()?
+                {
+                    continue;
+                }
                 if attr == "tire_season"
                     && !self.patterns["tire_context"].get()?.is_match(raw).ok()?
                 {

@@ -532,7 +532,7 @@ class Parser:
             if all(type(t) is str for t in block):
                 if native is not None:
                     try:
-                        products = native.batch_clean(_normalizer, [(t, _clean(t)) for t in block])
+                        products = native.batch_clean(_normalizer, block)
                     except UnicodeEncodeError:
                         yield from map(self.parse, block)
                     else:

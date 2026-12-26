@@ -21,11 +21,10 @@ German, Spanish and Polish.
 ## What's New
 
 <!-- whats-new:start -->
-**[SpecEq 0.11.0](https://github.com/pvtulup/SpecEq/releases/tag/v0.11.0)**
+**[SpecEq 0.12.0](https://github.com/pvtulup/SpecEq/releases/tag/v0.12.0)**
 
-SpecEq now explains differences in memory, CPU sockets, SSD sizes, tires,
-finishes and clothing sizes. It also compares lenses, lighting, appliances
-and fasteners, with batch support in Rust.
+SpecEq now detects product and accessory mismatches, handles more multilingual
+search constraints and speeds up searches over large catalogs with unique titles.
 <!-- whats-new:end -->
 
 [All releases](https://github.com/pvtulup/SpecEq/releases) · Get updates on GitHub via **Watch → Custom → Releases**.
@@ -204,11 +203,12 @@ speceq batch examples/pairs.csv
 ## Benchmarks
 
 On [60 synthetic search queries](https://github.com/pvtulup/SpecEq/blob/main/docs/search.md#search-quality) in five languages,
-reranking raised mean Recall@3 from **46.0% to 64.7%** in SpecEq 0.11.0.
-The default filter removed 199 of 295 irrelevant listings and 6 of 185 relevant
-ones. Check these trade-offs on your own catalog before enabling filtering.
+reranking raised mean Recall@3 from **46.0% to 97.9%** in SpecEq 0.12.0.
+On 500 additional queries it rose from **31.2% to 72.9%**. The default filter
+kept all 1,750 relevant listings in that set and removed 2,622 of 3,250 irrelevant
+ones. Both sets guided rule development. Check performance on your own catalog.
 
-[Comparison benchmark](https://github.com/pvtulup/SpecEq/tree/main/benchmarks/quality) · [Speed and memory measurements](https://github.com/pvtulup/SpecEq/blob/main/benchmarks/performance.md)
+[500 additional search queries](https://github.com/pvtulup/SpecEq/tree/main/benchmarks/relevance/v2) · [Comparison benchmark](https://github.com/pvtulup/SpecEq/tree/main/benchmarks/quality) · [Speed and memory measurements](https://github.com/pvtulup/SpecEq/blob/main/benchmarks/performance.md)
 
 ## Roadmap
 
@@ -217,7 +217,7 @@ ones. Check these trade-offs on your own catalog before enabling filtering.
 | 0.9 · Released | Faster native parsing, broader Unicode coverage and lower cache overhead |
 | 0.10 · Released | Multilingual quality checks, computer interfaces, display panels, clothing sizes and connectivity standards |
 | 0.11 · Released | [Electronics, lenses, lighting, appliances, fasteners, tires, finishes and sizes](https://github.com/pvtulup/SpecEq/blob/main/docs/comparison.md#specialized-product-fields) |
-| 0.12 · Planned | Fewer false conflicts and better search results across languages |
+| 0.12 · Implemented | Fewer false conflicts and better search results across languages |
 | 0.13 · Planned | Stable API, Python and Rust parity, speed and memory checks |
 | 1.0 · Planned | Independently reviewed labels, evaluation on held-out families, an interactive demo and versioned documentation |
 

@@ -40,18 +40,30 @@ Unsupported cases use the regular comparison path automatically.
 
 The [multilingual benchmark](../benchmarks/relevance/README.md)
 contains 60 synthetic queries with eight ranked candidates each. On these
-pools, standalone `rerank()` raised mean Recall@3 from **46.0% to 64.7%**
-in SpecEq 0.11.0. Tire season and paint finish checks removed two more
-irrelevant listings than in 0.10 without increasing relevant losses.
+pools, standalone `rerank()` raised mean Recall@3 from **46.0% to 97.9%**
+in SpecEq 0.12.0. Both datasets were used to refine the rules.
 
 | Filter | Relevant items lost | Irrelevant items removed |
 | --- | ---: | ---: |
-| `safe` | 6 / 185 (3.2%) | 199 / 295 (67.5%) |
-| `strict` | 51 / 185 (27.6%) | 213 / 295 (72.2%) |
+| `safe` | 0 / 185 (0%) | 286 / 295 (96.9%) |
+| `strict` | 46 / 185 (24.9%) | 295 / 295 (100%) |
+
+On the [v2 pools](../benchmarks/relevance/v2/README.md), the first evaluation
+gave 57.4% Recall@3 and 82.3% Recall@5. After refining the rules on these
+examples, reranking raised Recall@3 from 31.2% to 72.9% and Recall@5 from
+50.1% to 95.6%. Safe filtering retained all 1,750 relevant titles. Run
+`python benchmarks/relevance/evaluate.py --dataset v2` to reproduce.
+
+An explicit product type conflict can outweigh matching specifications.
+For example, a 65 W cable conflicts with a 65 W charger query. An adapter
+for microSD conflicts with a microSD card query, and vice versa. A missing
+type label alone has no effect. The rule skips recognized bundle wording
+such as “monitor with stand”. These checks cover selected pairs of types
+and do not classify every product.
 
 Strict mode discards incomplete matches. If retaining relevant items matters
-most, consider reranking first. These synthetic judgments have no independent
-review. Check your own catalog before adopting either mode.
+most, consider reranking first. A [blind LLM audit](../benchmarks/relevance/README.md#blind-llm-audit)
+covered a sample. Human review remains pending. Check your own catalog before adopting either mode.
 Run `python benchmarks/relevance/evaluate.py` from the repository root for
 per-language results.
 

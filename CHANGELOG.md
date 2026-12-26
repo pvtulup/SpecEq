@@ -1,5 +1,50 @@
 # Changelog
 
+## Unreleased
+
+## 0.12.0
+
+SpecEq now detects product and accessory mismatches, handles more multilingual
+search constraints and speeds up searches over large catalogs with unique titles.
+
+- Add a blind LLM audit of 1,730 search judgments. Correct Spanish, Polish
+  and Russian wording in 84 benchmark rows while preserving labels and ranks.
+
+- Speed up cold scans of large catalogs. Native search processes uncached
+  blocks on workers and skips unused model checks for one-off comparisons.
+  Batch parsing now cleans supported titles in Rust.
+
+- Prepare supported batch and search queries in Rust. Reuse the same
+  parsers as candidate titles, with Python fallback for unsupported inputs.
+  Add cold and repeat measurements to the relevance benchmark.
+
+- Compare IP camera megapixels, decimal focal lengths, zoom ranges and
+  aperture. Distinguish flour grains, pet food flavors and PSU form factors.
+  The new built-in names are `megapixels`, `flour_grain`, `pet_food_flavor`
+  and `psu_form_factor`.
+
+- Support Spanish and Polish upper limits, pack count bounds and ranges,
+  and contextual measurements for cookware, lens filters, fans and hoses.
+- Extend material labels and compare 3D printing filaments. Recognize
+  port counts, link speeds and managed or unmanaged network devices.
+- Cache immutable built-in query evidence within the configured query
+  cache limits. Custom unit tables bypass this cache.
+
+- Recognize localized litre units, regular coffee in context and the new
+  built-in `light_tone` attribute for warm, neutral and cool white lighting.
+- Add 500 synthetic search queries and 5,000 listings in five languages.
+  Report Precision@3, Recall@3/5, MRR and NDCG@5 in CI.
+
+- Interpret German lower bounds, German and Polish RAM labels, equivalent
+  power and volume units, and Russian paper multipacks more accurately.
+- Compare `card_format`, `drive_location`, `carbonation` and `coffee_form`.
+  These field names are reserved for built-in rules. Expand multilingual
+  color and decaf labels.
+- Flag explicit incompatible products and accessories as `product_type` conflicts
+  in both Python and Rust. Missing type labels alone keep the previous verdict.
+- Report lost relevant titles and irrelevant top-three listings with
+  `python benchmarks/relevance/evaluate.py --errors`.
+
 ## 0.11.0
 
 SpecEq now explains differences in memory, CPU sockets, SSD sizes, tires,

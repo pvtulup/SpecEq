@@ -25,6 +25,8 @@ from ._quantities import (
 from ._rules.engine import Diagnostics, engine, first_conflict_rule
 from ._rules.facts import available, facts, required_features
 from ._rules.parsing import (
+    _PARSE_CACHE_MAX_TEXT_LENGTH,
+    _QUERY_PARSE_CACHE_SIZE,
     Features,
     Parsed,
     _memoized_for_evaluation,
@@ -32,6 +34,7 @@ from ._rules.parsing import (
     _parse_query_cached,
     _parse_title_cached,
 )
+from ._rules.product_type import incompatible, type_conflict
 from ._spec import Spec, Status
 
 
@@ -140,10 +143,37 @@ def _ambiguous_storage(text: str, title: str, left: Spec, right: Spec) -> bool:
     return True
 
 
+# Cache only immutable evidence. Grouping and policy-specific inference stay
+# local to the call, including when a parser supplies custom units.
+@lru_cache(maxsize=_QUERY_PARSE_CACHE_SIZE)
+def _query_specs(text: str, native: bool) -> tuple[Spec, ...]:
+    if native:
+        try:
+            rows = _batch.compiler().query_specs(text)
+        except UnicodeEncodeError:
+            rows = None
+        if rows is not None:
+            return tuple(Spec(*row) for row in rows)
+    return extract(text)
+
+
 def _comparison_fields(
-    text: str, policy: Policy, row: BatchRow | None = None, source: Parsed | None = None
+    text: str,
+    policy: Policy,
+    row: BatchRow | None = None,
+    source: Parsed | None = None,
+    *,
+    is_query: bool = False,
+    native: bool = False,
 ) -> dict[str, list[Spec]]:
-    if row is None:
+    if (
+        is_query
+        and policy.table is BUILTIN
+        and isinstance(text, str)
+        and len(text) <= _PARSE_CACHE_MAX_TEXT_LENGTH
+    ):
+        specs = _query_specs(text, native and _batch.available)
+    elif row is None:
         specs = _extract(text, policy.table)
     elif source is not None and source.batch_specs is not None and source.raw == text:
         specs = source.batch_specs
@@ -204,7 +234,15 @@ def _context(
                     raw = raw.replace(spec.source, " ")
                 else:
                     raw = re.sub(r"(?<!\w)" + re.escape(spec.source) + r"(?!\w)", " ", raw)
-            elif spec.operator != "eq" or spec.attribute == "shoe_size":
+            elif spec.operator != "eq" or spec.attribute in {
+                "shoe_size",
+                "diameter",
+                "fan_size",
+                "hose_length",
+                "hose_diameter",
+                "port_count",
+                "link_speed",
+            }:
                 raw = raw.replace(spec.source, " ")
     return raw.strip()
 
@@ -303,6 +341,8 @@ def _compare(
             and "accessory" not in query
         ):
             rule = "accessory"
+        if not rule and type_conflict(text, title):
+            rule = "product_type"
         if rule:
             checks.append(
                 Check(
@@ -333,7 +373,7 @@ def compare(
 
 
 def _compare_query(query: str, title: str, policy: Policy) -> Result:
-    return _compare(query, _comparison_fields(query, policy), title, policy=policy)
+    return _compare(query, _comparison_fields(query, policy, is_query=True), title, policy=policy)
 
 
 def compare_many(
@@ -361,7 +401,9 @@ def _compare_many(
     if isinstance(titles, str):
         raise TypeError("titles must be an iterable of strings, not a string")
     if parsed is None:
-        parsed = _comparison_fields(query, policy)
+        parsed = _comparison_fields(
+            query, policy, is_query=True, native=diagnostics is None and batchable(titles)
+        )
     query_features: Features = {}
 
     batch: dict[str, BatchRow] = {}
@@ -436,6 +478,14 @@ def _supports_native_query(parsed: dict[str, list[Spec]]) -> bool:
     )
 
 
+def _query_facts(text: str) -> object:
+    native = _batch.compiler().query_facts(text)
+    return native if native is not None else facts(_parse_query_cached(text))
+
+
+_cached_query_facts = lru_cache(maxsize=_QUERY_PARSE_CACHE_SIZE)(_query_facts)
+
+
 def _native_inputs(
     query: str, parsed: dict[str, list[Spec]], policy: Policy
 ) -> tuple[object | None, list[tuple[str, tuple[Spec, ...]]], _batch.Options]:
@@ -451,11 +501,19 @@ def _native_inputs(
         )
     ]
     options = _batch.Options(
-        query, set(policy.ignore), set(policy.tolerance), set(parsed), policy.memory
+        query,
+        set(policy.ignore),
+        set(policy.tolerance),
+        set(parsed),
+        policy.memory,
+        incompatible(query),
     )
     fields.extend((attr, ()) for attr in sorted(policy.required - parsed.keys()))
     try:
-        q = facts(_parse_query_cached(_context(query, parsed, policy, policy.ignore)))
+        context = _context(query, parsed, policy, policy.ignore)
+        q = (_cached_query_facts if len(context) <= _PARSE_CACHE_MAX_TEXT_LENGTH else _query_facts)(
+            context
+        )
     except (ValueError, OverflowError):
         q = None
     return q, fields, options
