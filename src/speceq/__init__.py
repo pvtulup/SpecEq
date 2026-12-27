@@ -1,7 +1,8 @@
 """Explain explicit product specification conflicts."""
 
+from ._results import Check, ProductResult, Relation, Result
 from ._spec import Spec
-from .core import Check, Result, compare, compare_many, extract
+from .core import compare, compare_many, extract
 from .datasets import (
     AuditIssue,
     AuditSummary,
@@ -13,8 +14,11 @@ from .datasets import (
 )
 from .normalization import normalize
 from .parsing import Parser, Product, parse, parse_many
-from .products import ProductResult, Relation, compare_products
+from .products import compare_products
 from .search import filter_results, rerank
+
+# Keep pickle references on the public import path, also available in 0.12.
+Check.__module__ = Result.__module__ = ProductResult.__module__ = __name__
 
 __all__ = [
     "AuditIssue",

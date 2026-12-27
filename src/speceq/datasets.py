@@ -5,9 +5,11 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
+from decimal import Decimal
 from functools import lru_cache
 from heapq import heappush, heapreplace
 from itertools import islice, zip_longest
+from numbers import Real
 from operator import index
 from random import Random
 
@@ -15,8 +17,9 @@ from ._native import BLOCK_SIZE
 from ._policy import Policy, Tolerance, _names
 from ._quantities import _COUNT, _MEMORY, BUILTIN
 from ._spec import Spec
+from ._validation import check_collection, check_flag, check_text
 from .core import Result, _compare, _compare_many, _compare_query, _comparison_fields
-from .parsing import Parser, _default
+from .parsing import Parser, _resolve_parser
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,9 +57,11 @@ class Negative:
     result: Result
 
 
-def _text(value: str, field: str, position: int) -> None:
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"{field} at index {position} must be a non-empty string")
+def _text(value: str, field: str, position: int | None = None) -> None:
+    check_text(value, field, position)
+    if not value.strip():
+        where = field if position is None else f"{field} at index {position}"
+        raise ValueError(f"{where} must be a non-empty string")
 
 
 def audit(
@@ -75,7 +80,11 @@ def audit(
     label points back to the original row, even when the comparison is unknown.
     Pass an AuditSummary to accumulate counts while consuming the iterator.
     """
-    policy = Policy(ignore, tolerance, required, (parser or _default)._table)
+    check_collection(rows, "rows")
+    check_flag(check_duplicates, "check_duplicates")
+    if summary is not None and not isinstance(summary, AuditSummary):
+        raise TypeError("summary must be an AuditSummary or None")
+    policy = _resolve_parser(parser)._policy(ignore, tolerance, required)
     # None marks a pair already reported with both labels. Keep no Result objects.
     seen: dict[tuple[str, str], tuple[bool, int] | None] = {}
     source = enumerate(rows)
@@ -147,9 +156,16 @@ def _check_limit(limit: int) -> None:
 
 
 def _excluded(titles: Iterable[str]) -> set[str] | frozenset[str]:
+    if isinstance(titles, str):
+        return {titles}
+    check_collection(titles, "exclude")
     if isinstance(titles, (set, frozenset)):
         return titles
-    return {titles} if isinstance(titles, str) else set(titles)
+    excluded = set()
+    for i, title in enumerate(titles):
+        check_text(title, "exclude", i)
+        excluded.add(title)
+    return excluded
 
 
 def mine_negatives(
@@ -166,13 +182,16 @@ def mine_negatives(
 ) -> list[Negative]:
     """Return up to limit distinct titles with one observed conflict and no unknown checks."""
     _check_limit(limit)
-    if not 0 <= min_similarity <= 1:
+    if isinstance(min_similarity, bool) or not isinstance(min_similarity, (Real, Decimal)):
+        raise TypeError("min_similarity must be a number")
+    if (
+        isinstance(min_similarity, Decimal) and not min_similarity.is_finite()
+    ) or not 0 <= min_similarity <= 1:
         raise ValueError("min_similarity must be between 0 and 1")
     excluded = _excluded(exclude)
-    if isinstance(titles, str):
-        raise TypeError("titles must be an iterable of strings, not a string")
-    _text(query, "query", 0)
-    policy = Policy(ignore, tolerance, required, (parser or _default)._table)
+    check_collection(titles, "titles")
+    _text(query, "query")
+    policy = _resolve_parser(parser)._policy(ignore, tolerance, required)
     fields = _comparison_fields(query, policy)
     # A shared unit or colour by itself is insufficient product context.
     context = query
@@ -386,15 +405,15 @@ def generate_negatives(
     required: Iterable[str] | None = None,
 ) -> list[SyntheticNegative]:
     """Change one explicit value per title. Custom replacements are complete source fragments."""
-    _text(title, "title", 0)
+    _text(title, "title")
     _check_limit(limit)
-    policy = Policy(ignore, tolerance, required, (parser or _default)._table)
+    policy = _resolve_parser(parser)._policy(ignore, tolerance, required)
     if isinstance(seed, bool) or not isinstance(seed, int):
         raise ValueError("seed must be an integer")
     if replacements is not None:
         if not isinstance(replacements, Mapping):
             raise TypeError("replacements must map fields to sequences of strings")
-        _names(replacements, policy.table)
+        _names(replacements, policy.table, "replacements")
         for key, values in replacements.items():
             if (
                 isinstance(values, str)

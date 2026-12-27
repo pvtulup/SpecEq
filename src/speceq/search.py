@@ -10,6 +10,7 @@ from ._policy import Policy, Tolerance
 from ._quantities import BUILTIN
 from ._rules.engine import engine
 from ._rules.parsing import _TITLE_PARSE_CACHE_SIZE
+from ._validation import check_collection, check_flag, check_text, checked_titles
 from .core import (
     _compare,
     _compare_many,
@@ -17,7 +18,7 @@ from .core import (
     _native_inputs,
     _supports_native_query,
 )
-from .parsing import Parser, _default
+from .parsing import Parser, _resolve_parser
 
 # Batch.statuses returns one byte per title, with 3 reserved for fallback.
 _MATCH, _UNKNOWN, _CONFLICT, _FALLBACK = range(4)
@@ -53,7 +54,7 @@ def _ranks(query: str, titles: list[str] | tuple[str, ...], policy: Policy) -> I
     for start in range(0, len(titles), batch_size):
         block = titles[start : start + batch_size]
         if q is None or any(type(t) is not str for t in block):
-            yield from map(fallback, block)
+            yield from map(fallback, checked_titles(block, start))
             continue
         unique = list(dict.fromkeys(block))
         try:
@@ -77,10 +78,11 @@ def _ranks(query: str, titles: list[str] | tuple[str, ...], policy: Policy) -> I
             yield from map(lookup.__getitem__, block)
 
 
-def _titles(titles: Iterable[str]) -> list[str] | tuple[str, ...]:
-    if isinstance(titles, str):
-        raise TypeError("titles must be an iterable of strings, not a string")
-    return titles if isinstance(titles, (list, tuple)) else list(titles)
+def _titles(query: str, titles: Iterable[str], return_indices: bool) -> list[str] | tuple[str, ...]:
+    check_text(query, "query")
+    check_flag(return_indices, "return_indices")
+    check_collection(titles, "titles")
+    return titles if isinstance(titles, (list, tuple)) else list(checked_titles(titles))
 
 
 def filter_results(
@@ -95,10 +97,11 @@ def filter_results(
     required: Iterable[str] | None = None,
 ) -> list[str] | list[int]:
     """Keep non-conflicting titles in input order. Strict mode keeps only matches."""
+    check_text(mode, "mode")
     if mode not in ("safe", "strict"):
         raise ValueError("mode must be 'safe' or 'strict'")
-    policy = Policy(ignore, tolerance, required, (parser or _default)._table)
-    items = _titles(titles)
+    policy = _resolve_parser(parser)._policy(ignore, tolerance, required)
+    items = _titles(query, titles, return_indices)
     cutoff = _UNKNOWN if mode == "strict" else _CONFLICT
     ranks = _ranks(query, items, policy)
     if return_indices:
@@ -129,8 +132,8 @@ def rerank(
     required: Iterable[str] | None = None,
 ) -> list[str] | list[int]:
     """Stable partition into matches, unknowns and conflicts. Keep duplicates."""
-    policy = Policy(ignore, tolerance, required, (parser or _default)._table)
-    items = _titles(titles)
+    policy = _resolve_parser(parser)._policy(ignore, tolerance, required)
+    items = _titles(query, titles, return_indices)
     ranks = _ranks(query, items, policy)
     if return_indices:
         return _partition(range(len(items)), ranks)

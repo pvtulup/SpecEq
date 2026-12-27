@@ -21,10 +21,11 @@ German, Spanish and Polish.
 ## What's New
 
 <!-- whats-new:start -->
-**[SpecEq 0.12.0](https://github.com/pvtulup/SpecEq/releases/tag/v0.12.0)**
+**[SpecEq 0.13.0](https://github.com/pvtulup/SpecEq/releases/tag/v0.13.0)**
 
-SpecEq now detects product and accessory mismatches, handles more multilingual
-search constraints and speeds up searches over large catalogs with unique titles.
+SpecEq now reports invalid batch inputs with their row positions. The release
+keeps all 23 public names and adds automatic checks that Python and Rust
+produce identical comparison evidence and search order.
 <!-- whats-new:end -->
 
 [All releases](https://github.com/pvtulup/SpecEq/releases) · Get updates on GitHub via **Watch → Custom → Releases**.
@@ -217,8 +218,8 @@ ones. Both sets guided rule development. Check performance on your own catalog.
 | 0.9 · Released | Faster native parsing, broader Unicode coverage and lower cache overhead |
 | 0.10 · Released | Multilingual quality checks, computer interfaces, display panels, clothing sizes and connectivity standards |
 | 0.11 · Released | [Electronics, lenses, lighting, appliances, fasteners, tires, finishes and sizes](https://github.com/pvtulup/SpecEq/blob/main/docs/comparison.md#specialized-product-fields) |
-| 0.12 · Implemented | Fewer false conflicts and better search results across languages |
-| 0.13 · Planned | Stable API, Python and Rust parity, speed and memory checks |
+| 0.12 · Released | Fewer false conflicts and better search results across languages |
+| 0.13 · Released | Stable API, Python and Rust parity, speed and memory checks |
 | 1.0 · Planned | Independently reviewed labels, evaluation on held-out families, an interactive demo and versioned documentation |
 
 [Full roadmap](https://github.com/pvtulup/SpecEq/blob/main/ROADMAP.md) · [Changelog](https://github.com/pvtulup/SpecEq/blob/main/CHANGELOG.md) · [Development guide](https://github.com/pvtulup/SpecEq/blob/main/docs/development.md) · [MIT license](https://github.com/pvtulup/SpecEq/blob/main/LICENSE)

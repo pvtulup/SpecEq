@@ -72,6 +72,9 @@ jobs:
             lipo "$extension" -verify_arch x86_64 arm64
           fi
           python -I -m pytest -q
+      - name: Compare Python and Rust evidence, JSON and search order
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
+        run: python -I benchmarks/parity.py
       - name: Test installed wheel on Alpine
         if: matrix.policy == 'musllinux_1_2'
         run: |

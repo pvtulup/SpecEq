@@ -90,6 +90,7 @@ def test_csv(tmp_path):
     [
         b"",
         b"query\n1kg",
+        b"query,title,title\n1kg,2kg,1kg",
         b"query,title\n1kg",
         b"query,title\n1,2,3",
         b"query,title\n\xff,1",

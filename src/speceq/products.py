@@ -2,16 +2,17 @@
 
 import re
 from collections.abc import Iterable
-from dataclasses import dataclass
-from typing import Literal
 
 from ._attributes import device_specs
 from ._identifiers import identifiers
 from ._policy import Policy, Tolerance
+from ._results import ProductResult as ProductResult
+from ._results import Relation as Relation
 from ._rules.brands import _extract_brands
 from ._rules.parsing import _EVALUATION_CACHE, _norm_text
 from ._rules.series import _series_sig
 from ._spec import Spec
+from ._validation import check_text
 from .core import Check, Result, _compare, _comparison_fields, _result
 from .parsing import (
     _MULTI_TARGET,
@@ -22,32 +23,6 @@ from .parsing import (
     _default,
     _split_bundle,
 )
-
-Relation = Literal[
-    "same", "variant", "related", "accessory", "bundle", "incompatible", "unrelated", "unknown"
-]
-
-
-@dataclass(frozen=True)
-class ProductResult(Result):
-    """Specification checks plus a symmetric prediction about the two listings."""
-
-    relation: Relation
-    relation_reason: str = ""
-
-    @property
-    def differences(self) -> list[str]:
-        """Confirmed conflicts only. Missing fields are excluded."""
-        return [check.attribute for check in self.conflicts]
-
-    def to_dict(self) -> dict[str, object]:
-        return {
-            **super().to_dict(),
-            "relation": self.relation,
-            "relation_reason": self.relation_reason,
-            "differences": self.differences,
-        }
-
 
 _VARIANT_FIELDS = {
     "color",
@@ -265,6 +240,8 @@ def compare_products(
 def _compare_products(
     left: str, right: str, policy: Policy, parser: Parser = _default
 ) -> ProductResult:
+    check_text(left, "left")
+    check_text(right, "right")
     token = _EVALUATION_CACHE.set({})
     try:
         result = _compare_fields(left, right, policy, parser)

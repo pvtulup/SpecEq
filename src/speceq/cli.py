@@ -66,8 +66,11 @@ def main() -> int:
     try:
         with args.file.open(encoding="utf-8-sig", newline="") as stream:
             reader = csv.DictReader(stream, strict=True)
-            if not {"query", "title"} <= set(reader.fieldnames or []):
+            headers = reader.fieldnames or []
+            if not {"query", "title"} <= set(headers):
                 parser.error("CSV requires query,title columns")
+            if len(set(headers)) != len(headers):
+                parser.error("CSV column names must be unique")
             for row in reader:
                 if None in row or None in row.values():
                     parser.error(f"invalid column count at line {reader.line_num}")

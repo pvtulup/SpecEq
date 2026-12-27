@@ -2,8 +2,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from functools import _CacheInfo
 from ._rules.parsing import (
     _PARSE_CACHE_MAX_TEXT_LENGTH,
     _QUERY_PARSE_CACHE_SIZE,
@@ -11,6 +9,11 @@ from ._rules.parsing import (
     _parse_query_cache_entry,
     _parse_title_cache_entry,
 )
+
+if TYPE_CHECKING:
+    from functools import _CacheInfo
+else:
+    _CacheInfo = type(_parse_query_cache_entry.cache_info())
 
 
 def query_parse_cache_info() -> _CacheInfo:

@@ -6,8 +6,9 @@ from functools import lru_cache
 from typing import Any, TypeVar, cast
 
 from ._policy import Policy, Tolerance
+from ._validation import check_text
 from .core import Result, _compare_query
-from .parsing import Parser, _default
+from .parsing import Parser, _resolve_parser
 from .products import ProductResult, _compare_products
 
 _Frame = TypeVar("_Frame")
@@ -56,6 +57,9 @@ def _append(
             break
     else:
         raise TypeError("expected an eager pandas or polars DataFrame")
+    check_text(prefix, "prefix")
+    check_text(left, "left" if products else "query")
+    check_text(right, "right" if products else "title")
     frame: Any = df
     additional = ("relation", "differences", "relation_reason") if products else ()
     names = [prefix + field for field in (*_OUTPUT, *additional)]
@@ -99,14 +103,15 @@ def compare_dataframe(
     title: str = "title",
     *,
     prefix: str = "",
-    parser: Parser = _default,
+    parser: Parser | None = None,
     ignore: Iterable[str] | None = None,
     tolerance: Tolerance | None = None,
     required: Iterable[str] | None = None,
 ) -> _Frame:
     """Append directional query/title results to a new pandas or Polars frame."""
+    parser = _resolve_parser(parser)
     return _append(
-        df, query, title, prefix, False, Policy(ignore, tolerance, required, parser._table), parser
+        df, query, title, prefix, False, parser._policy(ignore, tolerance, required), parser
     )
 
 
@@ -116,12 +121,13 @@ def compare_product_dataframe(
     right: str = "right",
     *,
     prefix: str = "",
-    parser: Parser = _default,
+    parser: Parser | None = None,
     ignore: Iterable[str] | None = None,
     tolerance: Tolerance | None = None,
     required: Iterable[str] | None = None,
 ) -> _Frame:
     """Append symmetric product comparisons to a new pandas or Polars frame."""
+    parser = _resolve_parser(parser)
     return _append(
-        df, left, right, prefix, True, Policy(ignore, tolerance, required, parser._table), parser
+        df, left, right, prefix, True, parser._policy(ignore, tolerance, required), parser
     )

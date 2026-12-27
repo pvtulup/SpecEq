@@ -38,7 +38,7 @@ def peak_rss(info):
     return peak if sys.platform == "darwin" else peak * 1024
 
 
-def worker(method, size, runs):
+def worker(method, size, runs, paired=False):
     import psutil
 
     import speceq
@@ -70,10 +70,19 @@ def worker(method, size, runs):
     baseline = process.memory_info().rss
     first = timed()
     cold, repeat = [], []
+    cold_rss, repeat_rss = [], []
+    if paired:
+        print("ready", flush=True)
     for _ in range(runs):
+        if paired:
+            input()
         clear_parse_cache()
         cold.append(timed())
+        cold_rss.append(process.memory_info().rss)
         repeat.append(timed())
+        repeat_rss.append(process.memory_info().rss)
+        if paired:
+            print("done", flush=True)
     info = process.memory_info()
     peak = peak_rss(info)
     stats = parse_cache_stats()["native_title"]
@@ -94,6 +103,8 @@ def worker(method, size, runs):
         "native_hits_on_repeat": stats["hits"],
         "first_ms": first,
         "base_mib": baseline / MIB,
+        "cold_mib": median(cold_rss) / MIB,
+        "repeat_mib": median(repeat_rss) / MIB,
         "peak_mib": peak / MIB,
         "end_mib": info.rss / MIB,
         "cleared_mib": after_clear / MIB,
@@ -105,20 +116,68 @@ def worker(method, size, runs):
     return {k: round(v, 4) if isinstance(v, float) else v for k, v in result.items()}
 
 
+def paired_runs(baseline, method, size, runs):
+    """Keep both caches and allocators isolated. Only one worker scans at a time."""
+    args = [
+        "-I",
+        __file__,
+        "--paired",
+        "--worker",
+        "--sizes",
+        str(size),
+        "--methods",
+        method,
+        "--runs",
+        str(runs),
+    ]
+    workers = []
+    try:
+        for python in (baseline, sys.executable):
+            child = subprocess.Popen(
+                [python, *args], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True
+            )
+            workers.append(child)
+            if child.stdout.readline().strip() != "ready":
+                raise RuntimeError(f"Cannot start benchmark with {python}")
+        for i in range(runs):
+            for child in workers if i % 2 == 0 else reversed(workers):
+                child.stdin.write("scan\n")
+                child.stdin.flush()
+                if child.stdout.readline().strip() != "done":
+                    raise RuntimeError(f"Benchmark failed: {child.args}")
+        for label, child in zip(("baseline", "candidate"), workers, strict=True):
+            result = json.loads(child.stdout.readline())
+            if child.wait():
+                raise RuntimeError(f"Benchmark failed: {child.args}")
+            print(json.dumps({"build": label, **result}), flush=True)
+    finally:
+        for child in workers:
+            if child.poll() is None:
+                child.kill()
+            child.wait()
+            child.stdin.close()
+            child.stdout.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sizes", nargs="+", type=int, default=[10, 1000])
     parser.add_argument("--methods", nargs="+", choices=METHODS, default=METHODS)
     parser.add_argument("--runs", type=int, default=21)
+    parser.add_argument("--against", help="Python executable with the baseline installed")
+    parser.add_argument("--paired", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if min(*args.sizes, args.runs) < 1:
         parser.error("sizes and runs must be positive")
     if args.worker:
-        print(json.dumps(worker(args.methods[0], args.sizes[0], args.runs)))
+        print(json.dumps(worker(args.methods[0], args.sizes[0], args.runs, args.paired)))
         return
     for size in args.sizes:
         for method in args.methods:
+            if args.against:
+                paired_runs(args.against, method, size, args.runs)
+                continue
             subprocess.run(
                 [
                     sys.executable,

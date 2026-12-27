@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from ._attributes import _DOMAINS, _TERMS, _VERSIONS
 from ._quantities import _COUNT_UNITS, _UNITS, BUILTIN, UnitTable
+from ._validation import check_collection, check_text
 from .normalization import _LONG_UNITS
 
 Tolerance = Mapping[str, int | float | Decimal]
@@ -53,17 +54,23 @@ def build_units(attributes: Mapping[str, Mapping[str, object]] | None) -> UnitTa
         raise TypeError("attributes must map field names to unit definitions")
     extra: dict[str, tuple[str, str, Decimal]] = {}
     for field, definition in attributes.items():
-        if not isinstance(field, str) or not field.isidentifier() or field.lower() in _RESERVED:
+        check_text(field, "attribute name")
+        if not field.isidentifier() or field.lower() in _RESERVED:
             raise ValueError(f"invalid or reserved attribute name: {field!r}")
-        if not isinstance(definition, Mapping) or set(definition) - {"unit", "units"}:
+        if not isinstance(definition, Mapping):
+            raise TypeError(f"{field}: expected a mapping of unit settings")
+        if set(definition) - {"unit", "units"}:
             raise ValueError(f"{field}: expected a definition with unit and optional units")
-        base, aliases = definition.get("unit"), definition.get("units", {})
-        if not isinstance(base, str) or not base.strip():
+        if "unit" not in definition:
             raise ValueError(f"{field}: expected a non-empty base unit")
+        base, aliases = definition["unit"], definition.get("units", {})
+        if not isinstance(base, str):
+            raise TypeError(f"{field}: base unit must be a string")
         if not isinstance(aliases, Mapping):
             raise TypeError(f"{field}: units must map unit symbols to factors")
         for symbol, factor in ((base, 1), *aliases.items()):
-            if not isinstance(symbol, str) or not symbol.strip() or symbol.strip() != symbol:
+            check_text(symbol, f"{field} unit")
+            if not symbol.strip() or symbol.strip() != symbol:
                 raise ValueError(f"{field}: invalid unit {symbol!r}")
             if isinstance(factor, bool) or not isinstance(factor, (int, float, Decimal)):
                 raise TypeError(f"{field}: expected a numeric factor for {symbol!r}")
@@ -80,16 +87,20 @@ def build_units(attributes: Mapping[str, Mapping[str, object]] | None) -> UnitTa
     return UnitTable(extra) if extra else BUILTIN
 
 
-def _names(values: Iterable[str] | None, table: UnitTable) -> frozenset[str]:
+def _names(values: Iterable[str] | None, table: UnitTable, option: str) -> frozenset[str]:
     if values is None:
         return frozenset()
     if isinstance(values, str):
         values = [values]
-    names = frozenset(values)
-    for name in names:
+    else:
+        check_collection(values, option)
+    names = set()
+    for i, name in enumerate(values):
+        check_text(name, option, i)
         if name not in _FIELDS and name not in table.fields:
-            raise ValueError(f"unsupported specification field: {name!r}")
-    return names
+            raise ValueError(f"{option}: unsupported specification field: {name!r}")
+        names.add(name)
+    return frozenset(names)
 
 
 class Policy:
@@ -101,13 +112,14 @@ class Policy:
         table: UnitTable = BUILTIN,
     ) -> None:
         self.table = table
-        self.ignore = _names(ignore, table)
-        self.required = _names(required, table)
+        self.ignore = _names(ignore, table, "ignore")
+        self.required = _names(required, table, "required")
         self.tolerance: dict[str, Decimal] = {}
         if tolerance is not None:
             if not isinstance(tolerance, Mapping):
                 raise TypeError("tolerance must map numeric fields to absolute deviations")
             for name, value in tolerance.items():
+                check_text(name, "tolerance field")
                 if name not in _NUMERIC and name not in table.fields:
                     raise ValueError(f"unsupported tolerance field: {name!r}")
                 if isinstance(value, bool) or not isinstance(value, (int, float, Decimal)):

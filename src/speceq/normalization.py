@@ -7,6 +7,7 @@ from typing import Protocol
 from ._attributes import _PATTERNS, _TERMS
 from ._native import _backend
 from ._quantities import _LOOKUP, _NUM, _scale, _unit_pattern
+from ._validation import check_text
 
 _BRANDS = {
     name.lower(): name
@@ -209,8 +210,7 @@ def _clean(text: str) -> str:
 
 def normalize(text: str) -> str:
     """Canonicalize known spellings without translating arbitrary text or guessing typos."""
-    if not isinstance(text, str):
-        raise TypeError("expected a string")
+    check_text(text, "text")
     text = _clean(text)
     if _normalize is not None:
         try:

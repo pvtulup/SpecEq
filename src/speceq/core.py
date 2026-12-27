@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Iterator
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import replace
 from decimal import Context, Decimal, localcontext
 from functools import lru_cache
 
@@ -22,6 +22,9 @@ from ._quantities import (
     mobile_family,
     phone_memory,
 )
+from ._results import Check as Check
+from ._results import Result as Result
+from ._results import _Rule
 from ._rules.engine import Diagnostics, engine, first_conflict_rule
 from ._rules.facts import available, facts, required_features
 from ._rules.parsing import (
@@ -36,74 +39,12 @@ from ._rules.parsing import (
 )
 from ._rules.product_type import incompatible, type_conflict
 from ._spec import Spec, Status
-
-
-@dataclass(frozen=True)
-class Check:
-    attribute: str
-    status: Status
-    expected: tuple[Spec, ...]
-    actual: tuple[Spec, ...]
-
-
-_Rule = tuple[str, str, Decimal | None]
-
-
-@dataclass(frozen=True)
-class Result:
-    status: Status
-    checks: tuple[Check, ...]
-    _rules: tuple[_Rule, ...] = field(default=(), kw_only=True, repr=False)
-
-    @property
-    def applied_rules(self) -> dict[str, object]:
-        """Report settings actually used. Return a fresh snapshot for cached results."""
-        out: dict[str, object] = {}
-        for key in ("ignored", "required"):
-            names = sorted(name for kind, name, _ in self._rules if kind == key)
-            if names:
-                out[key] = names
-        limits = {
-            name: float(value) if Decimal(str(float(value))) == value else str(value)
-            for _, name, value in self._rules
-            if value is not None
-        }
-        if limits:
-            out["tolerance"] = limits
-        return out
-
-    @property
-    def is_match(self) -> bool:
-        """All recognized requirements match and no conflict was detected."""
-        return self.status == "match"
-
-    @property
-    def has_conflict(self) -> bool:
-        """At least one explicit or contextual conflict was detected."""
-        return self.status == "conflict"
-
-    @property
-    def is_unknown(self) -> bool:
-        """The available evidence cannot establish a match or conflict."""
-        return self.status == "unknown"
-
-    @property
-    def conflicts(self) -> tuple[Check, ...]:
-        return tuple(c for c in self.checks if c.status == "conflict")
-
-    def to_dict(self) -> dict[str, object]:
-        return {
-            "status": self.status,
-            "is_match": self.is_match,
-            "has_conflict": self.has_conflict,
-            "is_unknown": self.is_unknown,
-            "checks": [asdict(c) for c in self.checks],
-            **({"applied_rules": self.applied_rules} if self._rules else {}),
-        }
+from ._validation import check_collection, check_text, checked_titles
 
 
 def extract(text: str) -> tuple[Spec, ...]:
     """Return normalized attributes and exact source evidence."""
+    check_text(text, "text")
     return _extract(text, BUILTIN)
 
 
@@ -373,6 +314,8 @@ def compare(
 
 
 def _compare_query(query: str, title: str, policy: Policy) -> Result:
+    check_text(query, "query")
+    check_text(title, "title")
     return _compare(query, _comparison_fields(query, policy, is_query=True), title, policy=policy)
 
 
@@ -398,8 +341,16 @@ def _compare_many(
     *,
     parsed: dict[str, list[Spec]] | None = None,
 ) -> Iterator[Result]:
-    if isinstance(titles, str):
-        raise TypeError("titles must be an iterable of strings, not a string")
+    check_text(query, "query")
+    check_collection(titles, "titles")
+    if diagnostics is not None:
+        if not isinstance(diagnostics, dict):
+            raise TypeError("diagnostics must be a dict or None")
+        for rule, counters in diagnostics.items():
+            if not isinstance(counters, dict) or not all(
+                isinstance(counters.get(key), (int, float)) for key in ("calls", "hits", "seconds")
+            ):
+                raise ValueError(f"diagnostics[{rule!r}] requires numeric calls, hits and seconds")
     if parsed is None:
         parsed = _comparison_fields(
             query, policy, is_query=True, native=diagnostics is None and batchable(titles)
@@ -410,7 +361,6 @@ def _compare_many(
     sources: dict[str, Parsed] = {}
     normalized = ""
 
-    @lru_cache(maxsize=256)
     def evaluate(title: str) -> Result:
         return _compare(
             query,
@@ -434,12 +384,28 @@ def _compare_many(
         or diagnostics is not None
         or not batchable(titles)
     ):
-        for title in titles:
-            yield evaluate(title)
+        if diagnostics is not None:
+            # Profiling counts depend on the exact LRU access order.
+            yield from map(lru_cache(maxsize=256)(evaluate), checked_titles(titles))
+            return
+        # Fuse indexed validation with iteration. Avoid a second generator
+        # and a function call on every cache hit in duplicate-heavy streams.
+        recent: dict[str, Result] = {}
+        for i, title in enumerate(titles):
+            if type(title) is not str:
+                check_text(title, "title", i)
+            try:
+                result = recent[title]
+            except KeyError:
+                if len(recent) == 256:
+                    del recent[next(iter(recent))]
+                result = recent[title] = evaluate(title)
+            yield result
         return
     if _supports_native_query(parsed):
         yield from _native_many(query, parsed, titles, policy)
         return
+    cached = lru_cache(maxsize=256)(evaluate)
     normalized = query.strip() if available else _norm_text(query)
     for start in range(0, len(titles), BLOCK_SIZE):
         block = titles[start : start + BLOCK_SIZE]
@@ -466,8 +432,8 @@ def _compare_many(
                 pass
             else:
                 batch.update(zip(unique, rows, strict=True))
-        for title in block:
-            yield evaluate(title)
+        for title in checked_titles(block, start):
+            yield cached(title)
 
 
 def _supports_native_query(parsed: dict[str, list[Spec]]) -> bool:
@@ -590,7 +556,7 @@ def _native_many(
     for start in range(0, len(titles), BLOCK_SIZE):
         block = titles[start : start + BLOCK_SIZE]
         if q is None or any(type(t) is not str for t in block):
-            yield from map(fallback, block)
+            yield from map(fallback, checked_titles(block, start))
             continue
         unique = list(dict.fromkeys(block))
         if len(unique) == len(block):

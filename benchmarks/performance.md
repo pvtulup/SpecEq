@@ -1,5 +1,69 @@
 # SpecEq performance
 
+## 0.13.0 vs 0.12.0
+
+[Measurements including throughput, p95 and RSS](windows-0.13.csv). Windows 11,
+Ryzen 9 7900X, CPython 3.13.5, psutil 7.2.2, four Rust workers. The baseline
+was installed from PyPI. The development build used the same Windows x64
+native binary because the Rust sources were unchanged. Each method and
+size ran in two fresh processes. After one warmup, the processes took turns,
+alternating which ran first. Background load varied. Compare within each pair.
+
+Each cell shows **0.12.0 → 0.13.0-dev**. Times are median milliseconds.
+Peak RSS includes Python, input titles, workers and caches. The CSV also
+reports median RSS immediately after each scan. Timings exclude cache clearing
+and memory sampling. Cold scans clear SpecEq caches but retain compiled rules.
+
+| Rows | Native method | Cold ms | Repeat ms | Peak MiB |
+| ---: | --- | ---: | ---: | ---: |
+| 1,000 | parse | 16.50 → 16.53 | 16.18 → 16.23 | 57.13 → 57.13 |
+| 1,000 | parse_many | 6.05 → 6.03 | 5.98 → 5.76 | 88.80 → 89.96 |
+| 1,000 | compare | 96.82 → 95.91 | 27.14 → 26.96 | 42.94 → 42.72 |
+| 1,000 | compare_many | 5.27 → 5.34 | 0.93 → 0.96 | 98.33 → 98.21 |
+| 1,000 | filter_results | 5.33 → 5.41 | 0.74 → 0.74 | 94.67 → 95.05 |
+| 1,000 | rerank | 5.18 → 5.27 | 0.76 → 0.76 | 94.08 → 94.46 |
+| 100,000 | parse_many | 688.12 → 680.28 | 678.40 → 686.34 | 103.25 → 103.34 |
+| 100,000 | compare_many | 410.15 → 408.63 | 383.74 → 384.00 | 121.85 → 122.28 |
+| 100,000 | filter_results | 364.12 → 369.53 | 346.35 → 348.95 | 124.29 → 124.74 |
+| 100,000 | rerank | 370.32 → 365.56 | 346.39 → 347.73 | 125.42 → 125.20 |
+
+The multilingual input generator appends unique SKUs. The native title
+cache served 1,000 of 1,000 titles on repeat for batch comparison and search.
+At 100,000 rows it served just 5,000. Parsing does not cache products.
+A first 1,000-row run suggested a 28% repeat slowdown in compare_many.
+Six fresh process pairs with reversed start order failed to reproduce it
+(median of repeat medians 1.170 → 1.171 ms before streaming changes).
+
+With Rust disabled, 1,000-row cold and repeat times varied by up to 3.5%
+for comparison and search. Peak RSS stayed within 0.1 MiB. On a separate
+duplicate-heavy iterator (100,000 strings cycling through 64 SSD capacities),
+indexed validation increased compare_many time from about 5.7 to 9.7 ms.
+Fusing validation and cache lookup reduced it to 6.9 ms. The remaining
+overhead is about 12 ns per row. This path validates before lookup and
+evicts the oldest inserted result at capacity. Profiling retains LRU order.
+
+For a separate memory run, filter_results consumed 1,000 batches of 1,000
+unique titles. The cache stayed at 5,000 entries after filling. At 100,000
+and 1,000,000 rows RSS reached 109.78 and 110.73 MiB on 0.12.0, versus
+109.79 and 112.65 MiB on the candidate. Clearing caches left zero entries
+and 104.80 versus 106.52 MiB resident. Allocators may retain freed memory.
+
+### Reproduce
+
+Install each version and psutil in its own environment. Run from the
+candidate environment with `SPECEQ_THREADS=4`. Substitute the path to the
+baseline interpreter. Repeat the stream command in both environments.
+
+```sh
+python benchmarks/performance.py --against /path/to/old/python --sizes 1000 --runs 25
+python benchmarks/performance.py --against /path/to/old/python --sizes 1000 --runs 51 --methods compare_many
+python benchmarks/performance.py --against /path/to/old/python --sizes 100000 --runs 9 --methods filter_results rerank compare_many parse_many
+python benchmarks/memory_stream.py --batches 1000
+```
+
+For Python-only runs set `SPECEQ_DISABLE_NATIVE=1`. The CSV records each
+run count. The numbers describe this workload and hardware.
+
 ## Large catalogs · 0.12 development
 
 Cold scans over 50,000 distinct titles on Windows with four Rust workers.

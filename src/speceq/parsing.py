@@ -6,7 +6,7 @@ import re
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import asdict, dataclass, replace
 from functools import lru_cache
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from . import _batch
 from ._attributes import _DEVICE
@@ -15,11 +15,14 @@ from ._identifiers import _CODE, identifiers
 from ._native import BLOCK_SIZE, _backend, batchable, prefilter
 from ._policy import Policy, Tolerance, build_units
 from ._quantities import BUILTIN, UnitTable, phone_memory
+from ._results import ProductResult, Result
 from ._rules.brands import _extract_brands
 from ._rules.codes import _KNOWN_BRANDS
+from ._rules.engine import Diagnostics
 from ._rules.phones import _phone_galaxy
 from ._spec import Spec
-from .core import Result, _compare_many, _compare_query, _extract
+from ._validation import check_collection, check_text, checked_titles
+from .core import _compare_many, _compare_query, _extract
 from .normalization import (
     _BRANDS,
     _clean,
@@ -28,9 +31,6 @@ from .normalization import (
     _normalizer,
     normalize,
 )
-
-if TYPE_CHECKING:
-    from .products import ProductResult
 
 _CATEGORIES = {
     "ssd": r"ssd|твердотельный накопитель",
@@ -200,6 +200,7 @@ class Product:
 
     def get(self, attribute: str) -> str | None:
         """Return a single exact value with its canonical unit, if available."""
+        check_text(attribute, "attribute")
         return _single(self.specs, attribute)
 
     @property
@@ -476,6 +477,14 @@ class Parser:
             return product if product is not None else _parse(text, self)
         return _parse(text, self)
 
+    def _policy(
+        self,
+        ignore: Iterable[str] | None,
+        tolerance: Tolerance | None,
+        required: Iterable[str] | None,
+    ) -> Policy:
+        return Policy(ignore, tolerance, required, self._table)
+
     def compare(
         self,
         query: str,
@@ -486,19 +495,22 @@ class Parser:
         required: Iterable[str] | None = None,
     ) -> Result:
         """Check query requirements using this parser's units."""
-        return _compare_query(query, title, Policy(ignore, tolerance, required, self._table))
+        return _compare_query(query, title, self._policy(ignore, tolerance, required))
 
     def compare_many(
         self,
         query: str,
         titles: Iterable[str],
         *,
+        diagnostics: Diagnostics | None = None,
         ignore: Iterable[str] | None = None,
         tolerance: Tolerance | None = None,
         required: Iterable[str] | None = None,
     ) -> Iterator[Result]:
         """Stream query comparisons using this parser's units."""
-        return _compare_many(query, titles, Policy(ignore, tolerance, required, self._table))
+        yield from _compare_many(
+            query, titles, self._policy(ignore, tolerance, required), diagnostics
+        )
 
     def compare_products(
         self,
@@ -512,17 +524,14 @@ class Parser:
         """Compare listings using this parser's vocabularies and units."""
         from .products import _compare_products
 
-        return _compare_products(
-            left, right, Policy(ignore, tolerance, required, self._table), self
-        )
+        return _compare_products(left, right, self._policy(ignore, tolerance, required), self)
 
     def parse_many(self, titles: Iterable[str]) -> Iterator[Product]:
         """Stream products in input order without materializing the input."""
-        if isinstance(titles, str):
-            raise TypeError("titles must be an iterable of strings, not a string")
+        check_collection(titles, "titles")
         if _normalize_batch is not None and type(self) is Parser and batchable(titles):
             return self._parse_blocks(titles)
-        return map(self.parse, titles)
+        return map(self.parse, checked_titles(titles))
 
     def _parse_blocks(self, titles: list[str] | tuple[str, ...]) -> Iterator[Product]:
         assert _normalize_batch is not None
@@ -550,9 +559,17 @@ class Parser:
                             raw, self, value if value is not None else _normalize_python(clean)
                         )
                     continue
-            yield from map(self.parse, block)
+            yield from map(self.parse, checked_titles(block, start))
 
 
 _default = Parser()
 parse = _default.parse
 parse_many = _default.parse_many
+
+
+def _resolve_parser(parser: Parser | None) -> Parser:
+    if parser is None:
+        return _default
+    if not isinstance(parser, Parser):
+        raise TypeError("parser must be a Parser or None")
+    return parser

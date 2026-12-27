@@ -18,8 +18,15 @@ Versions track engineering milestones. The core stays usable offline without mod
 | 0.10 · Comparison quality | Implemented | [5,000 synthetic pairs and automatic scoring](benchmarks/quality/README.md). Check development decisions in CI. Improve comparisons of PCs, displays, portable storage, interfaces and apparel sizes. |
 | 0.11 · Domain coverage | Implemented | [Electronics, lenses, lighting, appliances, fasteners, tires, finishes and sizes](docs/comparison.md#specialized-product-fields). Check explicit values, missing data and ambiguous model codes in both engines. |
 | 0.12 · Search quality | Implemented | Review false conflicts and ambiguous requirements in five languages. Track relevant items lost, irrelevant items removed and Recall@3 on fresh examples. |
-| 0.13 · API stability | Planned | Audit public types, exceptions and compatibility. Check Python and Rust parity and benchmark cold and warm runs, memory use and large batches. |
+| 0.13 · API stability | Implemented | Audit public types, exceptions and compatibility. Check Python and Rust parity and benchmark cold and warm runs, memory use and large batches. |
 | 1.0 · Stable release | Planned | Obtain independent human review of labels, evaluate held-out families and publish quality and throughput results. Ship a demo, versioned docs and a verified PyPI package. |
+
+## 0.13 · API stability
+
+- [x] [Audit the public Python API](docs/api.md), align parser signatures and verify runtime type hints.
+- [x] [Standardize input errors](docs/api.md#input-errors) and test when streaming calls report them.
+- [x] [Compare Python and Rust](docs/development.md#python-and-rust-parity) on shared examples, including evidence, ordering and JSON output.
+- [x] [Measure cold and repeat scans, peak memory and large batches](benchmarks/performance.md#0130-vs-0120) against 0.12.0.
 
 ## 0.12 · Search quality
 
@@ -61,7 +68,7 @@ split, separate domain probes and search pools to measure each change.
 
 - [x] Test Python and JSON evidence, ambiguous titles and exact boundaries.
 - [x] Verify card order reversal and optional DataFrame backends.
-- [ ] Document public API compatibility and check the same examples in both engines.
+- [x] Document public API compatibility and check the same examples in both engines.
 - [ ] Review new diagonal, color and condition conflicts on independently labeled data.
 - [x] Validate isolated installations with and without optional integrations.
 - [ ] Freeze rules and score the 1,000 reserved pairs once. Publish limitations, quality and throughput.

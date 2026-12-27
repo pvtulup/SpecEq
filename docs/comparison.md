@@ -147,10 +147,12 @@ assert [r.has_conflict for r in results] == [False, True, False]
 assert results[2].is_unknown
 ```
 
-Pass a dictionary as `compare_many(query, titles, diagnostics=stats)` to
+Pass a dictionary to `compare_many(query, titles, diagnostics=stats)` or
+`parser.compare_many(query, titles, diagnostics=stats)` to
 accumulate calls, hits and elapsed seconds for the contextual rules that run.
-Each iterator reuses the 256 most recently evaluated titles. Diagnostics
-use the sequential reference rules to keep per-rule counts and timings
+Streaming comparisons cache up to 256 results, evicting the oldest insertion
+when full. Diagnostics retain least-recently-used eviction and use the
+sequential reference rules to keep per-rule counts and timings
 meaningful. Cache hits and explicit conflicts skip these checks.
 
 ## Shopping requirements

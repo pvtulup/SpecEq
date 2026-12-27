@@ -36,6 +36,38 @@ those cases and do not estimate accuracy on a production catalog.
 
 SpecEq uses the [MIT license](../LICENSE).
 
+## Python and Rust parity
+
+From the repository root with a matching native build installed, run
+`python -I benchmarks/parity.py`. The script starts two isolated Python
+processes using the same interpreter. It explicitly disables the extension in
+one and requires it in the other. The accelerated process retains normal
+Python fallbacks for unsupported inputs.
+
+The check uses the 4,000 development pairs, both search datasets (5,480 pairs)
+and 547 extra cases. The 1,000 reserved pairs are excluded. Short candidate
+lists repeat to reach the 32-item batch threshold. A 516-item list crosses
+the 256-entry test cache and the search block boundary.
+
+- Compare JSON without sorting keys for normalized text, extracted attributes,
+  parsed products, query comparisons and listing relationships. Check sources,
+  operators, applied settings, ordered evidence and explanations.
+- Check scalar results against batches. Derive safe and strict indices and
+  stable ranking from the individual verdicts. Check both titles and indices.
+- Exercise dataset review, negative mining and generation, custom units,
+  and the five CLI commands. Compare both DataFrame adapters when pandas
+  or Polars is installed.
+
+A mismatch fails the command. The first differing record per operation is
+printed and temporary snapshots are removed. The Linux x86-64 glibc wheel
+job runs this check on the installed distribution.
+
+Local 0.13 development run on Windows x86-64 with CPython 3.13 and both frame
+libraries installed: 10,027 pairs, 1,378 candidate lists and 74,336 matching
+output records. These counts include multiple operations on each example.
+Parity measures agreement on the tested inputs. Quality evaluation uses
+[separate metrics](../benchmarks/quality/README.md).
+
 ## Rust acceleration
 
 Standard CPython 3.10–3.14 wheels are built for the following platforms.

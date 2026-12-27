@@ -72,6 +72,12 @@ def test_column_validation(lib):
         compare_dataframe(df)
     with pytest.raises(KeyError):
         compare_dataframe(df, query="missing")
+    with pytest.raises(TypeError, match="prefix"):
+        compare_dataframe(df, prefix=None)
+    with pytest.raises(TypeError, match="query"):
+        compare_dataframe(df, query=[])
+    with pytest.raises(TypeError, match="left"):
+        compare_product_dataframe(df, left=42)
     result = compare_dataframe(df, prefix="spec_")
     assert list(result["status"]) == ["open"]
     assert list(result["spec_status"]) == ["match"]
@@ -118,3 +124,11 @@ def test_dataset_iterators(lib):
     rows = df.itertuples(index=False, name=None) if lib.__name__ == "pandas" else df.iter_rows()
     assert [issue.index for issue in audit(rows)] == [0, 1]
     assert [n.index for n in mine_negatives("SSD 256 GB", df["title"])] == [0]
+
+
+def test_explicit_default_parser(lib):
+    frame = lib.DataFrame({"query": ["1 kg"], "title": ["1000 g"]})
+    for compare in (compare_dataframe, compare_product_dataframe):
+        expected = compare(frame, "query", "title")
+        actual = compare(frame, "query", "title", parser=None)
+        assert actual.equals(expected)

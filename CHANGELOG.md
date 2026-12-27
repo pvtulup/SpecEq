@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+## 0.13.0
+
+SpecEq now reports invalid batch inputs with their row positions. The release
+keeps all 23 public names and adds automatic checks that Python and Rust
+produce identical comparison evidence and search order.
+
+- Measure cold and repeat scans against 0.12.0 on up to 100,000 distinct
+  listings and track memory over a million streamed titles. Fuse validation
+  and cache lookup for iterators. Duplicate-heavy generators still pay a
+  small per-row cost for indexed validation.
+
+- Check Python and Rust in separate processes on 10,027 pairs. Verify
+  ordered evidence, JSON output, batch results and stable search ordering
+  in the Linux x86-64 wheel job.
+
+- Report invalid text arguments and zero-based batch positions before hashing
+  or native dispatch. Require boolean flags and reject duplicate CSV headers.
+  Configured and default `compare_many` now validate options on first iteration.
+  DataFrame adapters retain missing rows as unknown.
+
+- Support `diagnostics` on `Parser.compare_many()` and explicit `parser=None`
+  in both DataFrame adapters. Honor parser instances even when they evaluate
+  to false. Resolve runtime type hints for product comparisons and cache info.
+- Group result types internally. Import them from `speceq` as before. Older
+  import paths remain available for reading existing serialized objects.
+
 ## 0.12.0
 
 SpecEq now detects product and accessory mismatches, handles more multilingual
