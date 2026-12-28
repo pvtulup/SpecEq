@@ -96,10 +96,79 @@ For metric fasteners, `M8x30` supplies length, `M8x1.25` supplies pitch and
 
 ## Decision rules
 
-- `match` means every extracted query field has one matching value in the title.
+SpecEq uses nearby words to decide which item a color or condition describes.
+For example, "blue shoes with red laces" contributes only blue. A "camera
+with a new battery" has no stated camera condition, while "new battery for
+camera" describes a new battery. These rules cover common phrases in five
+languages, including linked parts such as "watch with silver dial and
+brown strap". Both colors belong to components, so neither establishes
+the watch color. A strap sold on its own keeps its color. Indirect
+references and long lists of modifiers can still be ambiguous.
+
+Color matching is directional. A blue query accepts navy or sky blue.
+A navy query returns `unknown` for plain blue or dark blue and `conflict`
+for sky blue. Exclusions follow the same direction. For example, `not red`
+excludes scarlet and burgundy, while `not burgundy` with plain red returns
+`unknown`. Extracted values preserve the recognized shade.
+
+The [shared vocabulary](../src/speceq/_colors.py) covers 15 base colors
+and 13 shades. It includes light and dark gray and brown, mint and olive
+green, lilac, and metallic color names. A silver color alone does not
+establish that an item is made of silver. For furniture, SpecEq treats
+`natur`, `naturfarben` and `natural finish` as the color `natural`.
+For example, `Schreibtisch natur mit weißen Metallbeinen` conflicts with
+a request for a white desk. Only the legs are white.
+
+### Condition and wear
+
+The existing `condition` field can hold several observations about an
+item. Check the original phrases in `Check.actual` when more than one
+value is present. The [vocabulary](../src/speceq/_conditions.py) covers
+common descriptions in English, Russian, German, Spanish and Polish.
+
+| Evidence | Values |
+| --- | --- |
+| Sale grade | `new`, `like_new`, `used`, `open_box`, `refurbished`, `display` |
+| Visible wear | `no_wear`, `cosmetic_wear`, `worn` |
+| Damage, operation and sale for parts | `damaged`, `working`, `broken`, `for_parts` |
+
+```python
+from speceq import compare
+
+assert compare("used", "Used laptop, fully functional").is_match
+assert compare("new", "Phone with no visible signs of wear").is_unknown
+assert compare("like new", "Camera with heavy wear").has_conflict
+assert compare("broken", "Tablet with cracked screen").is_unknown
+assert compare("broken", "Tablet won't power on").is_match
+```
+
+Heavy wear supports a used query. Cosmetic damage alone does not establish
+the sale grade. A cracked screen can rule out like-new condition without
+proving that the device cannot power on. The words “for parts” alone do
+not establish a fault. Contradictory claims such as “new/used” return
+`unknown`. Explicit references to packaging and separate accessories are
+excluded where recognized. These rules describe seller claims and cannot
+verify the actual item.
+
+### Screen sizes
+
+Screen sizes use inches. A labeled size such as “68.58 cm screen” converts
+to 27 inches (2.54 cm per inch, rounded to six decimal places). SpecEq
+also reads “TV OLED 139.7 cm” as 55 inches. Explicit widths and dimensions
+such as “TV 139.7 cm x 70 cm” are excluded. Conversion uses the stated
+value, so 109 cm and 43 inches differ under exact comparison.
+
+Screen labels include “58in HDR” on a TV and “27-calowy” on a monitor.
+`Notebook 15.6″ with free 24″ monitor` has one main screen of 15.6 inches.
+The parser also skips case compatibility ranges in bundles. A title
+offering several sizes such as “Laptop 13 / 14 inch” is ambiguous.
+
+### Interpreting decisions
+
+- `match` means the title satisfies all extracted query requirements.
 - `conflict` means a field disagrees or a contextual rule detects a mismatch.
   A conflict takes priority over missing evidence.
-- `unknown` covers missing fields, multiple distinct values for one field,
+- `unknown` covers missing fields, ambiguous alternatives for one field,
   and queries without recognized specifications. Keep these candidates for further review.
 
 The comparison is directional. Extra title attributes are ignored unless they trigger a contextual conflict.

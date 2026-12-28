@@ -14,3 +14,7 @@ pyo3 = { version = "0.27", features = ["abi3-py310", "extension-module", "genera
 regex = "1"
 rayon = "1"
 fancy-regex = "0.22"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

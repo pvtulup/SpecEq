@@ -45,9 +45,9 @@ one and requires it in the other. The accelerated process retains normal
 Python fallbacks for unsupported inputs.
 
 The check uses the 4,000 development pairs, both search datasets (5,480 pairs)
-and 547 extra cases. The 1,000 reserved pairs are excluded. Short candidate
-lists repeat to reach the 32-item batch threshold. A 516-item list crosses
-the 256-entry test cache and the search block boundary.
+and 997 additional pairs, including 450 attribute review examples. The 1,000 reserved pairs are excluded. Short candidate
+lists repeat to reach the 32-item batch threshold. A 516-item list exceeds
+the 256-entry test cache. Separate stress tests cover search block boundaries.
 
 - Compare JSON without sorting keys for normalized text, extracted attributes,
   parsed products, query comparisons and listing relationships. Check sources,
@@ -62,8 +62,8 @@ A mismatch fails the command. The first differing record per operation is
 printed and temporary snapshots are removed. The Linux x86-64 glibc wheel
 job runs this check on the installed distribution.
 
-Local 0.13 development run on Windows x86-64 with CPython 3.13 and both frame
-libraries installed: 10,027 pairs, 1,378 candidate lists and 74,336 matching
+Local 1.0 candidate run on Windows x86-64 with CPython 3.13 and both frame
+libraries installed: 10,477 pairs, 1,588 candidate lists and 78,116 matching
 output records. These counts include multiple operations on each example.
 Parity measures agreement on the tested inputs. Quality evaluation uses
 [separate metrics](../benchmarks/quality/README.md).
@@ -92,12 +92,18 @@ and model patterns. The original patterns verify each hit. When explicit
 specifications already conflict, the comparison skips model and code parsing.
 Later queries can still request those details for the same cached title.
 
+The Rust engine computes query-only checks once per block. Workers share
+the prepared query, while cached title evidence remains independent of
+the query. The same ordered rules handle single and batched comparisons.
+
 The extension reuses identical frozen checks and results within each block,
 preserving the exact source text. Creating Python objects requires the GIL.
 
-Plain lists and tuples of at least 32 items are processed in blocks of up
-to 256, in input order. Iterators remain lazy. Custom units and diagnostics
-use the sequential comparison path.
+The native path processes lists and tuples of at least 32 items in order.
+Parsing and full comparisons use blocks of up to 1,024 titles. Search uses
+up to 5,000 status bytes per block to align with the default cache size.
+Streaming comparisons stay lazy. Custom units and diagnostics use the
+sequential comparison path.
 
 Since 0.8.0, `parse()` and `parse_many()` use Rust for
 built-in product metadata, SKU detection and specification extraction.

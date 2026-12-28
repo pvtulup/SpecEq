@@ -41,17 +41,17 @@ Unsupported cases use the regular comparison path automatically.
 The [multilingual benchmark](../benchmarks/relevance/README.md)
 contains 60 synthetic queries with eight ranked candidates each. On these
 pools, standalone `rerank()` raised mean Recall@3 from **46.0% to 97.9%**
-in SpecEq 0.12.0. Both datasets were used to refine the rules.
+in SpecEq 1.0.0. Both datasets were used to refine the rules.
 
 | Filter | Relevant items lost | Irrelevant items removed |
 | --- | ---: | ---: |
-| `safe` | 0 / 185 (0%) | 286 / 295 (96.9%) |
+| `safe` | 0 / 185 (0%) | 289 / 295 (98.0%) |
 | `strict` | 46 / 185 (24.9%) | 295 / 295 (100%) |
 
 On the [v2 pools](../benchmarks/relevance/v2/README.md), the first evaluation
 gave 57.4% Recall@3 and 82.3% Recall@5. After refining the rules on these
-examples, reranking raised Recall@3 from 31.2% to 72.9% and Recall@5 from
-50.1% to 95.6%. Safe filtering retained all 1,750 relevant titles. Run
+examples, reranking raised Recall@3 from 31.2% to 73.0% and Recall@5 from
+50.1% to 95.8%. Safe filtering retained all 1,750 relevant titles. Run
 `python benchmarks/relevance/evaluate.py --dataset v2` to reproduce.
 
 An explicit product type conflict can outweigh matching specifications.
@@ -73,7 +73,9 @@ The [synthetic benchmark](../benchmarks/quality/README.md) contains 5,000 pairs
 in five languages across ten categories. All 4,000 development decisions now
 agree with the synthetic labels, including 1,600 conflicts and 800 unknowns.
 These examples guided rule changes and serve as regression tests.
-The remaining 1,000 pairs cover separate product families reserved for final evaluation.
+The [one-time evaluation](../benchmarks/quality/1.0.md) on 1,000 pairs
+from separate product families yielded 99.3% accuracy and 99.13% macro F1.
+It shares templates and unit conventions with the development set.
 These template-based labels still need independent review.
 See [coverage gaps](../benchmarks/quality/README.md#domain-probes) for examples
 where matching one attribute can hide a difference in another.

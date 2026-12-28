@@ -16,16 +16,16 @@ Use it for e-commerce search, catalog matching and training data review.
 The rules run offline and recognize selected terms in English, Russian,
 German, Spanish and Polish.
 
-[Quick start](#quick-start) · [Documentation](https://github.com/pvtulup/SpecEq/tree/main/docs) · [Benchmarks](#benchmarks) · [Roadmap](#roadmap)
+[Quick start](#quick-start) · [Playground](https://pvtulup.github.io/SpecEq/v1.0.0/) · [Documentation](https://github.com/pvtulup/SpecEq/tree/v1.0.0/docs) · [Benchmarks](#benchmarks) · [Roadmap](#roadmap)
 
 ## What's New
 
 <!-- whats-new:start -->
-**[SpecEq 0.13.0](https://github.com/pvtulup/SpecEq/releases/tag/v0.13.0)**
+**[SpecEq 1.0.0](https://github.com/pvtulup/SpecEq/releases/tag/v1.0.0)**
 
-SpecEq now reports invalid batch inputs with their row positions. The release
-keeps all 23 public names and adds automatic checks that Python and Rust
-produce identical comparison evidence and search order.
+SpecEq 1.0 keeps the public Python API from 0.13 and improves how the
+parser distinguishes a product from its components. Try your own titles
+in the browser playground and inspect the evidence behind each decision.
 <!-- whats-new:end -->
 
 [All releases](https://github.com/pvtulup/SpecEq/releases) · Get updates on GitHub via **Watch → Custom → Releases**.
@@ -203,10 +203,13 @@ speceq batch examples/pairs.csv
 
 ## Benchmarks
 
+SpecEq 1.0 agreed with **993 of 1,000** synthetic pairs from [held-out product families](https://github.com/pvtulup/SpecEq/blob/v1.0.0/benchmarks/quality/1.0.md).
+The sets share templates. The score does not estimate accuracy on merchant data.
+
 On [60 synthetic search queries](https://github.com/pvtulup/SpecEq/blob/main/docs/search.md#search-quality) in five languages,
-reranking raised mean Recall@3 from **46.0% to 97.9%** in SpecEq 0.12.0.
-On 500 additional queries it rose from **31.2% to 72.9%**. The default filter
-kept all 1,750 relevant listings in that set and removed 2,622 of 3,250 irrelevant
+reranking raised mean Recall@3 from **46.0% to 97.9%** in SpecEq 1.0.0.
+On 500 additional queries it rose from **31.2% to 73.0%**. The default filter
+kept all 1,750 relevant listings in that set and removed 2,631 of 3,250 irrelevant
 ones. Both sets guided rule development. Check performance on your own catalog.
 
 [500 additional search queries](https://github.com/pvtulup/SpecEq/tree/main/benchmarks/relevance/v2) · [Comparison benchmark](https://github.com/pvtulup/SpecEq/tree/main/benchmarks/quality) · [Speed and memory measurements](https://github.com/pvtulup/SpecEq/blob/main/benchmarks/performance.md)
@@ -220,6 +223,6 @@ ones. Both sets guided rule development. Check performance on your own catalog.
 | 0.11 · Released | [Electronics, lenses, lighting, appliances, fasteners, tires, finishes and sizes](https://github.com/pvtulup/SpecEq/blob/main/docs/comparison.md#specialized-product-fields) |
 | 0.12 · Released | Fewer false conflicts and better search results across languages |
 | 0.13 · Released | Stable API, Python and Rust parity, speed and memory checks |
-| 1.0 · Planned | Independently reviewed labels, evaluation on held-out families, an interactive demo and versioned documentation |
+| 1.0 · Stable API | Blind LLM reviews, held-out evaluation, browser playground and versioned guides |
 
 [Full roadmap](https://github.com/pvtulup/SpecEq/blob/main/ROADMAP.md) · [Changelog](https://github.com/pvtulup/SpecEq/blob/main/CHANGELOG.md) · [Development guide](https://github.com/pvtulup/SpecEq/blob/main/docs/development.md) · [MIT license](https://github.com/pvtulup/SpecEq/blob/main/LICENSE)

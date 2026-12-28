@@ -20,7 +20,12 @@ ROOT = Path(__file__).resolve().parent
 def pools():
     source = ROOT / "quality" / "pairs.csv"
     relevance = ROOT / "relevance"
-    paths = [source, *sorted(relevance.glob("*.csv")), *sorted((relevance / "v2").glob("*.csv"))]
+    paths = [
+        source,
+        *sorted(source.parent.glob("attributes*.csv")),
+        *sorted(relevance.glob("*.csv")),
+        *sorted((relevance / "v2").glob("*.csv")),
+    ]
     for path in paths:
         groups = defaultdict(list)
         with path.open(encoding="utf-8-sig", newline="") as stream:

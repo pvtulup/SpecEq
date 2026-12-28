@@ -8,6 +8,8 @@ from typing import Any, NamedTuple
 
 from . import _attributes as attrs
 from . import _quantities as quantities
+from ._colors import FAMILIES
+from ._conditions import NO_WEAR, PACKAGING, STATUS
 from ._constraints import _ANY, _PREFIX, _RANGE, _expression
 from ._native import PatternFilter, _backend
 from ._rules import categories as cat
@@ -74,6 +76,14 @@ def compiler() -> Any:
         "amount": q.BUILTIN.amount,
         "count": q._COUNT,
         **attrs._DOMAIN_CONTEXT,
+        "no_wear": NO_WEAR,
+        "screen_hint": attrs._SCREEN_HINT,
+        "screen_extra": attrs._SCREEN_EXTRA,
+        "part_before": attrs._PART_BEFORE,
+        "link_before": attrs._LINK_BEFORE,
+        "part_after": attrs._PART_AFTER,
+        "light_before": attrs._LIGHT_BEFORE,
+        "light_after": attrs._LIGHT_AFTER,
         "surface": attrs._SURFACE,
         **attrs._TERM_CONTEXT,
         "food_exclusion": attrs._FOOD_EXCLUSION,
@@ -112,6 +122,8 @@ def compiler() -> Any:
     sources.update(
         {f"hint_{key}": hint for key, hint in (attrs._DOMAIN_HINTS | attrs._TERM_HINTS).items()}
     )
+    # Native candidates use the same lowercase size guard as Python.
+    sources["hint_shoe_size"] = attrs._SIZE.pattern.lower()
     sources["memory_suffix"] = "^" + q._MEMORY_SUFFIX.pattern
     # Every range, alternative or bound ends with an operator and a number.
     sources["constraint_hint"] = rf"(?:{'|'.join(_PREFIX.values())}|{_RANGE}|{_ANY}|до|do)\s*[0-9]"
@@ -134,6 +146,8 @@ def compiler() -> Any:
         signed=p._SIGNED_DIOPTER_RX.pattern,
     )
     sources.update(attrs._SHOE_CONTEXT)
+    sources["packaging"] = "^" + PACKAGING.pattern
+    sources["new_suffix"] = "^" + attrs._NEW_SUFFIX.pattern
     sources["light_context"] = attrs._LIGHT
     sources["bundle"] = product_type.BUNDLE.pattern
     patterns_by_series = series._series_patterns()
@@ -146,6 +160,8 @@ def compiler() -> Any:
         (
             [(key, rx.pattern, list(attrs._TERMS.get(key, {}))) for key, rx in attrs._GROUPS],
             attrs._SHOE_CHARTS,
+            FAMILIES,
+            STATUS,
             [rx.pattern for rx in product_type.PATTERNS],
         ),
         sources,

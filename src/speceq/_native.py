@@ -25,6 +25,9 @@ class Plan(Protocol):
 
 
 BLOCK_SIZE = 256
+# Materialized native batches amortize Python crossings and Rayon scheduling.
+# Keep iterator lookahead and fallback caches independent of this size.
+NATIVE_BLOCK_SIZE = 1024
 
 
 def batchable(titles: Iterable[str]) -> TypeGuard[list[str] | tuple[str, ...]]:

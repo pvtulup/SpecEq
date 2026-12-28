@@ -4,6 +4,7 @@ import re
 from collections.abc import Iterable
 
 from ._attributes import device_specs
+from ._conditions import ambiguous
 from ._identifiers import identifiers
 from ._policy import Policy, Tolerance
 from ._results import ProductResult as ProductResult
@@ -66,10 +67,15 @@ def _relation(
     ):
         return "unknown", "Multiple possible target models."
     if any(
-        len({s.value for s in p.specs if s.attribute == field}) > 1
+        (
+            "condition" not in policy.ignore
+            and ambiguous({s.value for s in p.specs if s.attribute == "condition"})
+        )
+        or (
+            "grade" not in policy.ignore
+            and len({s.value for s in p.specs if s.attribute == "grade"}) > 1
+        )
         for p in (a, b)
-        for field in ("condition", "grade")
-        if field not in policy.ignore
     ):
         return "unknown", "Multiple condition or grade labels in one title."
     if (a.category == "accessory") != (b.category == "accessory"):

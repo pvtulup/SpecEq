@@ -129,7 +129,7 @@ impl Normalizer {
             units,
             colors,
             phone: compile(&patterns.0)?,
-            color: compile(&patterns.1)?,
+            color: crate::compile_terms(&patterns.1)?,
             amount: compile(&patterns.2)?,
             gpu: compile(r"\b(rtx|gtx)\s*([0-9]{4})\b")?,
             dimensions: pattern(&patterns.3)?,
@@ -188,14 +188,18 @@ impl Normalizer {
         } else {
             std::borrow::Cow::Borrowed(gpu.as_ref())
         };
-        let colored = self.color.replace_all(&expanded, |cap: &Captures| {
-            let index = (1..cap.len()).position(|i| cap.get(i).is_some());
-            index
-                .and_then(|i| self.colors.get(i))
-                .cloned()
-                .unwrap_or_else(|| cap[0].to_owned())
-        });
-        let mut text = colored;
+        let mut text = std::borrow::Cow::Borrowed(expanded.as_ref());
+        let mut last = 0;
+        let mut out = String::new();
+        for (index, word) in crate::term_matches(&self.color, &expanded) {
+            out.push_str(&expanded[last..word.start()]);
+            out.push_str(self.colors.get(index)?);
+            last = word.end();
+        }
+        if last > 0 {
+            out.push_str(&expanded[last..]);
+            text = std::borrow::Cow::Owned(out);
+        }
         if self.multiplier.is_match(&text) {
             let mut out = String::with_capacity(text.len());
             let mut last = 0;

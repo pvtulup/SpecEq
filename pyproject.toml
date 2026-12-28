@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "speceq"
-version = "0.13.0"
+version = "1.0.0"
 description = "Parse product titles, compare specifications and explain relationships between catalog listings."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -13,7 +13,7 @@ license-files = ["LICENSE"]
 authors = [{name = "pvtulup"}]
 keywords = ["ecommerce", "product-matching", "search", "units", "nlp"]
 classifiers = [
-  "Development Status :: 3 - Alpha",
+  "Development Status :: 5 - Production/Stable",
   "Programming Language :: Python :: 3 :: Only",
   "Operating System :: OS Independent",
   "Typing :: Typed",

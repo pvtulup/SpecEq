@@ -155,7 +155,7 @@ pub fn generic(q: &Facts, t: &Facts, d: &Tables) -> bool {
         s.len() >= 4
             && !unit(s)
             && !year(s)
-            && !rx!(r"^(?:ddr[345]\w*|gddr\d|cl\d{1,2}|[1-8]x\d{1,3}|\d{1,4}(?:gb|tb))$")
+            && !rx!(r"^(?:ddr[345]\w*|gddr\d|cl\d{1,2}|[1-8]x\d{1,3}|\d{1,4}(?:gb|tb)|(?:tv|monitor|laptop|notebook|tablet)?\d+(?:in|inch(?:es)?|zoll|pulgadas|cal[iae]))$")
                 .is_match(s)
             && (letter_digit(s) || digits(s))
     };

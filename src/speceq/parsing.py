@@ -12,7 +12,7 @@ from . import _batch
 from ._attributes import _DEVICE
 from ._attributes import _PATTERNS as _ATTRIBUTE_PATTERNS
 from ._identifiers import _CODE, identifiers
-from ._native import BLOCK_SIZE, _backend, batchable, prefilter
+from ._native import NATIVE_BLOCK_SIZE, _backend, batchable, prefilter
 from ._policy import Policy, Tolerance, build_units
 from ._quantities import BUILTIN, UnitTable, phone_memory
 from ._results import ProductResult, Result
@@ -536,8 +536,8 @@ class Parser:
     def _parse_blocks(self, titles: list[str] | tuple[str, ...]) -> Iterator[Product]:
         assert _normalize_batch is not None
         native = _product_parser() if self._builtin else None
-        for start in range(0, len(titles), BLOCK_SIZE):
-            block = titles[start : start + BLOCK_SIZE]
+        for start in range(0, len(titles), NATIVE_BLOCK_SIZE):
+            block = titles[start : start + NATIVE_BLOCK_SIZE]
             if all(type(t) is str for t in block):
                 if native is not None:
                     try:

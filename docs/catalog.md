@@ -219,6 +219,8 @@ phone model, including cases, chargers, cables and screen protectors. Order
 doesn't matter. A bundle difference describes what the sellers mention.
 Check the package contents before assuming an unlisted item is absent.
 Grades A, B and C are compared literally, without inferring a seller's grading scale.
+Compatible [condition and wear](comparison.md#condition-and-wear) descriptions
+can coexist. A used phone can also be fully functional.
 
 #### Identifier priority
 

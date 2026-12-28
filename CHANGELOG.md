@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+## 1.0.0
+
+SpecEq 1.0 keeps the public Python API from 0.13 and improves how the
+parser distinguishes a product from its components. Try your own titles
+in the browser playground and inspect the evidence behind each decision.
+
+- Reuse query checks across titles in Rust for faster batch comparison,
+  filtering and stable reranking.
+
+- Keep bundled monitor and case sizes separate from the main screen.
+  Recognize TV diagonals in centimeters, compact inch labels, Polish
+  screen units and natural furniture finishes.
+
+- Compare [condition and wear](docs/comparison.md#condition-and-wear) across
+  five languages. Keep compatible evidence such as prior use and working
+  order together and identify conflicting seller descriptions.
+
+- Expand the shared color vocabulary to 15 base colors and 13 shades.
+  Handle shade exclusions, linked accessories and component modifiers
+  in English, Russian, German, Spanish and Polish.
+
+- Keep accessory colors and conditions out of the main product's attributes
+  in phrases such as "blue shoes with red laces" and "camera with a new battery".
+
+- Recognize more multilingual condition phrases, color shades and screen sizes.
+  Broad color queries accept specific shades. Screen comparisons distinguish
+  labeled diagonals in centimeters from unrelated wattages.
+
+- Reduce native batch overhead for lists and tuples and skip dimension
+  searches for model names without a left operand. Report performance and
+  [fresh multilingual results](benchmarks/quality/attributes.md#fresh-generalization-check).
+
 ## 0.13.0
 
 SpecEq now reports invalid batch inputs with their row positions. The release

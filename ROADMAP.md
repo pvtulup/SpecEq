@@ -19,7 +19,7 @@ Versions track engineering milestones. The core stays usable offline without mod
 | 0.11 · Domain coverage | Implemented | [Electronics, lenses, lighting, appliances, fasteners, tires, finishes and sizes](docs/comparison.md#specialized-product-fields). Check explicit values, missing data and ambiguous model codes in both engines. |
 | 0.12 · Search quality | Implemented | Review false conflicts and ambiguous requirements in five languages. Track relevant items lost, irrelevant items removed and Recall@3 on fresh examples. |
 | 0.13 · API stability | Implemented | Audit public types, exceptions and compatibility. Check Python and Rust parity and benchmark cold and warm runs, memory use and large batches. |
-| 1.0 · Stable release | Planned | Obtain independent human review of labels, evaluate held-out families and publish quality and throughput results. Ship a demo, versioned docs and a verified PyPI package. |
+| 1.0 · Stable release | Release candidate | Document blind LLM label review and its limitations, evaluate held-out families and publish quality and throughput results. Ship a demo, versioned docs and a verified PyPI package. |
 
 ## 0.13 · API stability
 
@@ -69,10 +69,12 @@ split, separate domain probes and search pools to measure each change.
 - [x] Test Python and JSON evidence, ambiguous titles and exact boundaries.
 - [x] Verify card order reversal and optional DataFrame backends.
 - [x] Document public API compatibility and check the same examples in both engines.
-- [ ] Review new diagonal, color and condition conflicts on independently labeled data.
+- [x] [Review diagonal, color and condition conflicts in blind LLM sessions](benchmarks/quality/attributes.md).
+- [x] [Check generalization on 150 fresh pairs](benchmarks/quality/attributes.md#fresh-generalization-check) with two blind LLM votes per pair. Document the lack of human validation.
 - [x] Validate isolated installations with and without optional integrations.
-- [ ] Freeze rules and score the 1,000 reserved pairs once. Publish limitations, quality and throughput.
-- [ ] Ship an interactive demo and versioned documentation.
+- [x] Freeze rules and record the [one-time assessment](benchmarks/quality/1.0.md) and [performance](benchmarks/performance.md).
+- [x] Build and test the [browser playground and versioned documentation](playground/README.md) locally.
+- [ ] Deploy the versioned site to GitHub Pages.
 - [ ] Verify installation from PyPI across supported platforms for the stable release.
 
 ## 0.2 · Understand shopping requirements
@@ -84,9 +86,9 @@ split, separate domain probes and search pools to measure each change.
 | Alternatives | Two numeric choices for one field, including 512 GB or 1 TB | Three or more options and color alternatives |
 | Accessories | Cases and screen protectors for selected iPhone, Galaxy S and Pixel models | Recognize multi-device compatibility lists |
 | Exclusions | Explicit caffeine and sugar phrases plus negated condition, material or color | Distinguish no added sugar from sugar-free |
-| Colors | Seven color labels including navy | Separate finish from color and support compound colors |
+| Colors | 15 base colors and 13 shades | Separate finish from color and support compound colors |
 | Materials | Cotton, polyester, genuine and synthetic leather | Compare blend percentages |
-| Condition | New, used, refurbished, like new, open box and Grade A/B/C | Review seller-specific grading systems |
+| Condition | [Sale grade, operation, damage and wear](docs/comparison.md#condition-and-wear), plus Grade A/B/C | Review seller-specific grading systems |
 | International sizes | EU/US/UK labels for Nike and adidas adult footwear, plus W/L jeans | Check other manufacturers against their own charts |
 | Languages | Selected English, Russian, German, Spanish and Polish terms | Publish coverage by field and language, including missing-value tests |
 

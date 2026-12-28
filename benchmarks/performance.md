@@ -1,5 +1,70 @@
 # SpecEq performance
 
+## 1.0.0 · search after preparing the query once per block
+
+Rust now evaluates query-only conditions once per block instead of scanning
+the query for each title. This preserves the order of the rules. No title
+cache settings or worker counts changed. [Raw paired results](windows-1.0-search.csv)
+include p95, RSS, throughput and a separate column identifying the baseline.
+
+Windows 11 x86-64, CPython 3.13.5, four Rayon workers, cache size 5,000.
+The [benchmark](performance.py) uses the query `Laptop 32 GB RAM 1 TB SSD`
+and multilingual titles with distinct SKU suffixes. Each pair of processes
+alternated which ran first. Cold scans clear the title cache after warmup.
+Repeat scans immediately reuse it. With 10,000 rows only half fit in cache.
+
+Median milliseconds per 10,000 titles, 21 rounds. Compare each row within
+its own run. The two 1.0 builds have the same version number.
+
+| Baseline | Operation | Cold baseline → optimized | Repeat baseline → optimized |
+| --- | --- | ---: | ---: |
+| Previous 1.0 | filter_results | 41.63 → 39.50 | 20.07 → 17.83 |
+| Previous 1.0 | rerank | 41.82 → 38.45 | 20.31 → 17.74 |
+| Previous 1.0 | compare_many | 46.67 → 43.70 | 23.95 → 21.46 |
+| 0.13.0 | filter_results | 39.25 → 39.22 | 19.10 → 17.59 |
+| 0.13.0 | rerank | 39.13 → 39.08 | 19.05 → 17.72 |
+| 0.13.0 | compare_many | 44.03 → 43.03 | 23.13 → 20.74 |
+
+On 1,000 fully cached titles, filter time fell from 0.55 to 0.34 ms
+and rerank time from 0.55 to 0.35 ms versus the previous candidate.
+Results vary between runs. A second 15-round comparison against 0.13.0
+on 10,000 cold titles measured 39.04 → 38.67 ms for filtering and
+38.78 → 39.97 ms for reranking. On 50,000 cold titles the optimized build
+was still slightly slower, 167.12 → 169.54 ms and 169.86 → 170.89 ms.
+These measurements show near parity with 0.13.0 on cold input.
+
+Streaming a million unique titles through the optimized filter in batches
+of 1,000 used 116.98 MiB RSS at 500,000 and 116.99 MiB at one million.
+The native cache stayed at 5,000 entries. The reference 0.13.0 run ended
+at 114.79 MiB. The local Rust builds use GNU and the 0.13.0 wheel uses MSVC.
+
+## Earlier 1.0.0 candidate vs 0.13.0
+
+Windows 11 x86-64, CPython 3.13.5, four Rayon workers, cache limit 5,000.
+[Full results](windows-1.0.csv) include p95, first scan, throughput and peak RSS.
+The [benchmark](performance.py) alternated the two processes for 21 rounds.
+Times below are median milliseconds for 10,000 distinct titles. A repeat hits
+at most 5,000 cached titles. Parsing does not cache products.
+
+| Operation | Cold 0.13 → 1.0 | Repeat 0.13 → 1.0 | Cold rows/s in 1.0 |
+| --- | ---: | ---: | ---: |
+| parse_many | 56.27 → 51.67 | 54.89 → 50.01 | 193,532 |
+| compare_many | 45.23 → 45.71 | 23.82 → 23.44 | 218,762 |
+| filter_results | 39.58 → 42.33 | 19.91 → 20.43 | 236,224 |
+| rerank | 39.67 → 42.68 | 19.18 → 20.71 | 234,312 |
+
+Cold parsing improved by 8%. Cold comparison took 1% longer, filtering
+7% longer and reranking 8% longer. The expanded rules still have a cost.
+For 1,000 titles, repeated comparison fell from 0.84 to 0.69 ms.
+The candidate used a local GNU Rust build and the baseline used the
+published Windows wheel, so compiler differences can affect the measurements.
+
+A separate `python benchmarks/memory_stream.py --batches 1000` run filtered
+one million unique titles in batches of 1,000. RSS reached 116.82 MiB at
+500,000 and 117.18 MiB at one million (0.13.0 ended at 114.79 MiB).
+The title cache stayed at 5,000 entries after filling. Clearing it left
+110.32 MiB resident. Process RSS includes allocator and regex caches.
+
 ## 0.13.0 vs 0.12.0
 
 [Measurements including throughput, p95 and RSS](windows-0.13.csv). Windows 11,
@@ -330,3 +395,45 @@ with filtering and top-k selection on that same device. Measure compact
 index transfer and end-to-end latency before adding an optional backend.
 See [CUDA transfer guidance](https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#data-transfer-between-host-and-device)
 and [CuPy timing guidance](https://docs.cupy.dev/en/stable/user_guide/performance.html).
+
+
+## Native batch follow-up after 0.13.0
+
+Windows, CPython 3.13, four Rayon workers. Times in milliseconds for
+10,000 distinct titles. Cycle through the 480 original relevance titles
+in sorted CSV file order and append a unique five-digit SKU starting with X.
+Use the query `new black laptop`, exhaust each result, and clear the parse
+caches before every run. Medians of 12 runs after one warm-up, rotating
+the order of the three configurations. The first column reconstructs the
+earlier component-only vocabulary, the second includes the new screen,
+color and condition rules, and the last adds the batch optimizations.
+
+| Operation | Component rules | Expanded rules | Optimized |
+| --- | ---: | ---: | ---: |
+| parse_many | 84.80 | 85.56 | 75.15 |
+| compare_many | 77.37 | 76.23 | 68.77 |
+| filter_results | 65.17 | 66.06 | 62.18 |
+
+With Art. Q identifiers instead of SKU X, optimized medians were 66.26,
+51.76 and 46.97 ms versus 73.47, 54.40 and 49.73 ms before optimization
+(six measured runs). Gains depend on wording and load. On the 300 attribute
+titles with Q identifiers, filtering took 42.12 versus 34.71 ms in that
+short run. A 24-run repeat gave 47.50 versus 51.37 ms, so the apparent
+slowdown did not reproduce consistently.
+
+Native list and tuple blocks now hold up to 1,024 titles. This can delay
+the first result. Iterator processing and fallback cache sizes are unchanged.
+Separate processes running all three operations in sequence on 50,000
+titles peaked at 118.9 MiB before and 119.4 MiB after optimization.
+
+
+## Condition and wear
+
+The same 10,000-title cold-cache catalog protocol compared the expanded
+color version with the condition and wear changes. Median times in ms
+over 12 interleaved runs were 52.36 → 51.99 for parsing, 53.60 → 52.84
+for comparison and 65.93 → 66.17 for filtering. On the separate attribute
+templates these were 44.79 → 45.10, 40.45 → 41.64 and 34.41 → 35.06.
+Peak working set in separate 50,000-title processes rose from 128.5 to
+132.5 MiB. The native regex set now allows a larger DFA cache to avoid
+repeatedly rebuilding states on mixed-language input.

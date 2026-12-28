@@ -243,3 +243,20 @@ def test_network_quantities_and_count_limits():
     assert [s.value for s in extract("8-port switch") if s.attribute == "port_count"] == ["8"]
     assert {s.attribute for s in extract("at least 10 pcs 500 ml")} == {"count", "volume"}
     assert compare("2.5 Gbps", "2490 Mbps", tolerance={"link_speed": 10}).is_match
+
+
+def test_query_guards_follow_the_query_when_reusing_titles():
+    titles = ["Фотоаппарат", "кольцо", "рубанок", "камера", "ремешок"] * 8
+    for query, keep in [
+        ("камера", {3}),
+        ("смартфон камера", set(range(5))),
+        ("кольцо", {1, 4}),
+        ("ремешок кольцо", set(range(5))),
+        ("рубанок", {2}),
+        ("камера", {3}),
+    ]:
+        safe = [i for i in range(len(titles)) if i % 5 in keep]
+        rejected = [i for i in range(len(titles)) if i % 5 not in keep]
+        assert filter_results(query, titles, return_indices=True) == safe
+        assert rerank(query, titles, return_indices=True) == safe + rejected
+        assert list(compare_many(query, titles)) == [compare(query, t) for t in titles]

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>SpecEq · Product comparison</title>
+<link rel="stylesheet" href="style.css">
+<main>
+<header><strong><span>≋</span> SpecEq</strong><nav><a href="docs/">Docs</a><a href="https://github.com/pvtulup/SpecEq">GitHub ↗</a></nav></header>
+<section>
+<small>PLAYGROUND &nbsp; / &nbsp; V@VERSION@</small>
+<h1>Does this product fit?</h1>
+<p>Check a product title against a search query. Inspect the evidence for each requirement.</p>
+<div id="examples" aria-label="Examples"></div>
+<form>
+<label>Search query<input id="query" required maxlength="250" dir="auto"></label>
+<label>Product title<input id="title" required maxlength="500" dir="auto"></label>
+<button id="go" disabled>Compare →</button>
+</form>
+<article aria-live="polite">
+<h2 id="status">Loading Python…</h2>
+<div id="rows"></div>
+<details hidden><summary>JSON result</summary><pre></pre></details>
+</article>
+<footer>SpecEq runs in your browser. The first visit downloads Python from jsDelivr. Your input stays on this device.</footer>
+</section>
+</main>
+<script src="app.js"></script>
+</html>

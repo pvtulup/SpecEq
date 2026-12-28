@@ -117,7 +117,8 @@ fn sim(s: &str) -> &'static str {
 
 fn dimensions(batch: &Batch, p: &mut Parsed) -> Option<()> {
     let s = p.text.as_str();
-    if rx!(r"(?:[xх*]|на)\s*\d").is_match(s) {
+    // A model like X200 lacks a left operand. All four grammars need one.
+    if rx!(r"\d\s*(?:(?:cm|см|mm|мм)\s*)?(?:[xх*]|на)\s*\d").is_match(s) {
         for (i, key) in ["dim_x", "dim_na", "dim_between", "dim_suffix"]
             .iter()
             .enumerate()
@@ -373,8 +374,10 @@ fn extra(batch: &Batch, s: &str, f: &mut Features) -> Option<()> {
     }
     if any(s, &["\"", "дюйм", "телевизор", "tv", "монитор"]) {
         for r in [
-            look!(r#"(?<!\d)([2-9]\d)\s*(?:"|дюйм)"#),
-            look!(r"(?:телевизор|tv|монитор).{0,24}?(?<!\d)([2-9]\d)(?!\d|\s*(?:hz|гц)\b)"),
+            look!(r#"(?<![\d.,])([2-9]\d)\s*(?:"|дюйм)"#),
+            look!(
+                r"(?:телевизор|tv|монитор).{0,24}?(?<![\d.,])([2-9]\d)(?!\d|[.,]\d|\s*(?:hz|гц|w|вт|watt|см|cm)\b)"
+            ),
         ] {
             for m in r.captures_iter(s) {
                 let v = m.ok()?[1].parse().ok()?;

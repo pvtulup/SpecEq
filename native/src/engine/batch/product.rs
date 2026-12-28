@@ -271,8 +271,10 @@ impl ProductParser {
         }
         if !accessory && !pc && brands.is_empty() {
             let lower = scope.to_lowercase();
-            for word in rx!(r"\w+").find_iter(&lower) {
-                if let Some(b) = self.known.get(word.as_str()) {
+            // On supported titles \w consists of letters, ASCII digits and '_'.
+            let separators = |c: char| !(c.is_alphabetic() || c.is_ascii_digit() || c == '_');
+            for word in lower.split(separators).filter(|w| !w.is_empty()) {
+                if let Some(b) = self.known.get(word) {
                     brands.insert(b);
                 }
             }

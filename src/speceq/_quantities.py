@@ -15,7 +15,11 @@ _COUNT_UNITS = (
 ).split()
 _COUNT_UNIT = "(?:" + "|".join(_COUNT_UNITS) + ")"
 _UNITS = {
-    'inches inch zoll pulgadas cali дюймов дюйма дюйм in. ′′ ″ "': ("diagonal", "in", 1),
+    'inches inch zoll pulgadas cali cale cala -calowy -calowa -calowe -calowym -inch -inches -zoll дюймов дюйма дюйм in. ′′ ″ ” "': (
+        "diagonal",
+        "in",
+        1,
+    ),
     "kg кг": ("mass", "g", 1000),
     "g г гр": ("mass", "g", 1),
     "ml мл": ("volume", "ml", 1),

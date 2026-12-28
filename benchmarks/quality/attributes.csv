@@ -1,0 +1,301 @@
+id,language,field,query,title,review_a,review_b,review_c,expected
+1,ru,diagonal,планшет не более 11 дюймов,Планшет 11″,match,match,,match
+2,pl,diagonal,telewizor co najmniej 43 cale,Telewizor 43″,match,match,,match
+3,en,color,white desk lamp,"Desk lamp, white or green",unknown,unknown,,unknown
+4,pl,condition,nowy telefon,Telefon nowy zaplombowany,match,match,,match
+5,ru,condition,наушники как новые,"Наушники, состояние как новое",match,match,,match
+6,en,diagonal,Monitor 27 inch,"Flat monitor, 24″",conflict,conflict,,conflict
+7,de,diagonal,Fernseher ab 43 Zoll,Fernseher 43″,match,match,,match
+8,pl,color,czarna torba,Torba matowa czarna,match,match,,match
+9,en,color,navy backpack,Dark blue backpack,unknown,unknown,,unknown
+10,de,color,schwarze Tasche,Tasche in Schwarz,match,match,,match
+11,de,color,roter Pullover,Pullover mit rotem Kragen,unknown,unknown,,unknown
+12,ru,condition,восстановленный ноутбук,Ноутбук refurbished,match,match,,match
+13,pl,color,niebieski kask,Kask granatowy,match,match,,match
+14,ru,diagonal,планшет не более 11 дюймов,"Планшет 12.9""",conflict,conflict,,conflict
+15,pl,condition,nowy telefon,Telefon fabrycznie nowy,match,match,,match
+16,en,diagonal,Tablet up to 10 inches,Tablet 11-inch,conflict,conflict,,conflict
+17,pl,diagonal,tablet do 10 cali,Tablet 8 cali,match,match,,match
+18,es,condition,portátil reacondicionado,Portátil con teclado reacondicionado,unknown,unknown,,unknown
+19,es,diagonal,tableta de hasta 11 pulgadas,Tableta de 11″,match,match,,match
+20,en,color,navy backpack,"Backpack, navy blue",match,match,,match
+21,ru,color,чёрный рюкзак,"Рюкзак, цвет графит",conflict,conflict,,conflict
+22,de,color,weiße Tischlampe,Leuchte mit weißem Gehäuse,unknown,match,unknown,unknown
+23,en,color,navy backpack,Backpack with navy straps,unknown,unknown,,unknown
+24,de,condition,generalüberholtes Notebook,Notebook refurbished,match,match,,match
+25,es,color,lámpara blanca,Lámpara roja,conflict,conflict,,conflict
+26,en,diagonal,Monitor 27 inch,"Monitor, 68.58 cm screen",match,match,,match
+27,en,color,navy backpack,"Backpack, sky blue",conflict,conflict,,conflict
+28,en,diagonal,Tablet up to 10 inches,Tablet 10.1″ LCD,conflict,conflict,,conflict
+29,es,condition,auriculares como nuevos,Auriculares con cable nuevo,unknown,unknown,,unknown
+30,de,diagonal,Monitor 24 Zoll,"Monitor 22""",conflict,conflict,,conflict
+31,es,condition,móvil nuevo,Móvil nuevo precintado,match,match,,match
+32,ru,condition,новый смартфон,Смартфон восстановленный,conflict,conflict,,conflict
+33,es,condition,móvil nuevo,Móvil a estrenar,match,match,,match
+34,de,diagonal,Tablet höchstens 10 Zoll,Tablet mit Android 10,unknown,unknown,,unknown
+35,de,condition,neues Handy,Handy wie neu,conflict,conflict,,conflict
+36,ru,color,белая лампа,"Лампа, белый корпус",unknown,match,unknown,unknown
+37,de,color,weiße Tischlampe,Tischlampe rot,conflict,conflict,,conflict
+38,en,diagonal,TV at least 50 inches,55-inch smart television,match,match,,match
+39,ru,condition,восстановленный ноутбук,Ноутбук с восстановленной клавиатурой,unknown,unknown,,unknown
+40,ru,color,синяя куртка,Куртка тёмно-синяя,match,match,,match
+41,es,condition,portátil reacondicionado,Portátil refurbished,match,match,,match
+42,de,color,blauer Helm,Helm blau matt,match,match,,match
+43,es,color,funda roja,Funda azul con borde rojo,conflict,conflict,,conflict
+44,es,diagonal,"portátil 15,6 pulgadas",Portátil de 15 pulgadas,conflict,conflict,,conflict
+45,pl,diagonal,"laptop 13,3 cala",Laptop 13 cali,conflict,conflict,,conflict
+46,ru,color,красный чехол,Чехол бордовый,match,match,,match
+47,de,diagonal,Monitor 24 Zoll,"Monitor 24,5 Zoll",conflict,conflict,,conflict
+48,ru,color,чёрный рюкзак,Рюкзак Black,match,match,,match
+49,pl,diagonal,"laptop 13,3 cala",Laptop 13 godzin pracy,unknown,unknown,,unknown
+50,pl,condition,odnowiony laptop,Laptop używany z rysami,conflict,conflict,,conflict
+51,en,color,white desk lamp,Desk lamp in black with white cord,conflict,conflict,,conflict
+52,ru,diagonal,ноутбук 14″,Ноутбук 13.3″,conflict,conflict,,conflict
+53,en,color,black headphones,"Headphones, charcoal grey",conflict,conflict,,conflict
+54,ru,diagonal,телевизор от 55 дюймов,Телевизор 65 дюймов,match,match,,match
+55,ru,color,синяя куртка,Куртка синяя зимняя,match,match,,match
+56,es,color,lámpara blanca,Lámpara de mesa blanca,match,match,,match
+57,pl,diagonal,monitor 24 cale,"Monitor o przekątnej 60,96 cm",match,match,,match
+58,pl,condition,słuchawki jak nowe,Słuchawki w stanie jak nowe,match,match,,match
+59,de,diagonal,Tablet höchstens 10 Zoll,Tablet 10″,match,match,,match
+60,ru,diagonal,"монитор 23,8 дюйма","Монитор 60,452 см по диагонали",match,match,,match
+61,es,diagonal,monitor 27 pulgadas,Monitor 27 W,unknown,unknown,,unknown
+62,es,color,lámpara blanca,Lámpara con carcasa blanca,unknown,match,unknown,unknown
+63,pl,condition,nowy telefon,Telefon jak nowy,conflict,conflict,,conflict
+64,de,condition,gebrauchte Kamera,Kamera gebraucht,match,match,,match
+65,pl,diagonal,telewizor co najmniej 43 cale,Telewizor 43 W,unknown,unknown,,unknown
+66,en,diagonal,TV at least 50 inches,TV 49.5″,conflict,conflict,,conflict
+67,pl,color,biała lampka,Lampka z białą obudową,unknown,match,unknown,unknown
+68,en,condition,refurbished phone,Factory sealed new phone,conflict,conflict,,conflict
+69,es,condition,cámara usada,Cámara nueva,conflict,conflict,,conflict
+70,es,diagonal,televisor de al menos 50 pulgadas,"Televisor 49,5″",conflict,conflict,,conflict
+71,de,diagonal,Fernseher ab 43 Zoll,"TV mit 42,9 Zoll",conflict,conflict,,conflict
+72,es,diagonal,monitor 27 pulgadas,"Monitor de 27,5 pulgadas",conflict,conflict,,conflict
+73,ru,diagonal,"монитор 23,8 дюйма","Монитор, 23 Вт",unknown,unknown,,unknown
+74,de,diagonal,Fernseher ab 43 Zoll,TV 42 Zoll,conflict,conflict,,conflict
+75,es,diagonal,"portátil 15,6 pulgadas","Portátil 16""",conflict,conflict,,conflict
+76,ru,color,чёрный рюкзак,Рюкзак черного цвета,match,match,,match
+77,es,color,funda roja,Funda granate,match,match,,match
+78,de,color,schwarze Tasche,Tasche weiß mit schwarzem Griff,conflict,conflict,,conflict
+79,ru,condition,восстановленный ноутбук,Ноутбук после заводского восстановления,match,match,,match
+80,de,color,weiße Tischlampe,Tischlampe warmweißes Licht,unknown,unknown,,unknown
+81,en,color,red shoes,Shoes with red lining,unknown,unknown,,unknown
+82,pl,diagonal,monitor 24 cale,Monitor 24″,match,match,,match
+83,es,condition,auriculares como nuevos,Auriculares como nuevos,match,match,,match
+84,ru,condition,новый смартфон,"Смартфон, новый в плёнке",match,match,,match
+85,de,diagonal,Tablet höchstens 10 Zoll,"Tablet 10,1 Zoll",conflict,conflict,,conflict
+86,ru,color,синяя куртка,"Куртка, синий или красный",unknown,unknown,,unknown
+87,ru,diagonal,"монитор 23,8 дюйма","Монитор с экраном 23,8""",match,match,,match
+88,de,diagonal,Monitor 24 Zoll,"Monitor mit 60,96 cm Bildschirmdiagonale",match,match,,match
+89,de,condition,generalüberholtes Notebook,Notebook mit überholtem Netzteil,unknown,unknown,,unknown
+90,de,condition,Kopfhörer wie neu,Kopfhörer mit neuem Kabel,unknown,unknown,,unknown
+91,en,color,black headphones,Jet Black headphones,match,match,,match
+92,pl,diagonal,telewizor co najmniej 43 cale,"TV 42,9 cala",conflict,conflict,,conflict
+93,de,diagonal,Fernseher ab 43 Zoll,Fernseher 50 Zoll,match,match,,match
+94,es,color,casco azul,Casco azul marino,match,match,,match
+95,de,condition,Kopfhörer wie neu,Kopfhörer neu und versiegelt,conflict,conflict,,conflict
+96,en,diagonal,TV at least 50 inches,"TV 48 inch, 55 W",conflict,conflict,,conflict
+97,en,color,black headphones,Headphones with black pouch,unknown,unknown,,unknown
+98,de,condition,neues Handy,Handy neu und versiegelt,match,match,,match
+99,en,diagonal,TV at least 50 inches,TV with 50 Hz panel,unknown,unknown,,unknown
+100,de,diagonal,"Notebook 13,3 Zoll",Notebook 13 Zoll,conflict,conflict,,conflict
+101,en,diagonal,Laptop 15.6″,Laptop with 15-inch screen,conflict,conflict,,conflict
+102,ru,color,белая лампа,"Лампа, корпус красный",unknown,conflict,unknown,unknown
+103,ru,condition,фотоаппарат б/у,Фотоаппарат б.у.,match,match,,match
+104,pl,diagonal,tablet do 10 cali,Tablet z Androidem 10,unknown,unknown,,unknown
+105,es,condition,auriculares como nuevos,Auriculares con marcas de uso,conflict,conflict,,conflict
+106,ru,diagonal,"монитор 23,8 дюйма",Монитор 24 дюйма,conflict,conflict,,conflict
+107,pl,color,czarna torba,Torba z czarnym paskiem,unknown,unknown,,unknown
+108,es,diagonal,tableta de hasta 11 pulgadas,Tableta 10 pulgadas,match,match,,match
+109,es,diagonal,televisor de al menos 50 pulgadas,TV 50 pulgadas,match,match,,match
+110,pl,diagonal,telewizor co najmniej 43 cale,Telewizor 42 cale,conflict,conflict,,conflict
+111,en,diagonal,Monitor 27 inch,Desk monitor 27.5 in,conflict,conflict,,conflict
+112,en,diagonal,Monitor 27 inch,Monitor with 27 W speakers,unknown,unknown,,unknown
+113,pl,color,czerwone buty,Buty bordowe,match,match,,match
+114,de,color,blauer Helm,Helm dunkelblau,match,match,,match
+115,de,condition,Kopfhörer wie neu,Kopfhörer mit Gebrauchsspuren,conflict,conflict,,conflict
+116,es,diagonal,tableta de hasta 11 pulgadas,"Tableta de 11,1″",conflict,conflict,,conflict
+117,ru,color,красный чехол,Чехол красного цвета,match,match,,match
+118,ru,diagonal,"монитор 23,8 дюйма",Монитор 23.8″ без рамок,match,match,,match
+119,de,diagonal,"Notebook 13,3 Zoll",Laptop 13.3 inch,match,match,,match
+120,es,condition,cámara usada,Cámara con objetivo usado,unknown,unknown,,unknown
+121,en,condition,refurbished phone,Phone with refurbished screen,unknown,unknown,,unknown
+122,es,condition,móvil nuevo,Móvil como nuevo,conflict,conflict,,conflict
+123,es,diagonal,monitor 27 pulgadas,"Monitor de 24""",conflict,conflict,,conflict
+124,en,color,red shoes,"Shoes, blue with red laces",conflict,conflict,,conflict
+125,es,condition,portátil reacondicionado,Portátil usado con arañazos,conflict,conflict,,conflict
+126,pl,color,czerwone buty,Buty czerwone,match,match,,match
+127,en,diagonal,Tablet up to 10 inches,"Tablet, 10 inch",match,match,,match
+128,de,color,roter Pullover,Pullover in Rot,match,match,,match
+129,es,diagonal,televisor de al menos 50 pulgadas,Televisor 50 Hz,unknown,unknown,,unknown
+130,pl,color,biała lampka,Lampka biurkowa biała,match,match,,match
+131,de,diagonal,"Notebook 13,3 Zoll","Notebook mit 13,30″ Display",match,match,,match
+132,es,diagonal,tableta de hasta 11 pulgadas,Tableta 12 pulgadas,conflict,conflict,,conflict
+133,pl,color,czarna torba,Torba ciemnoszara,conflict,conflict,,conflict
+134,de,color,weiße Tischlampe,Tischlampe weiß,match,match,,match
+135,pl,color,czerwone buty,Buty niebieskie z czerwonym logo,conflict,conflict,,conflict
+136,de,condition,neues Handy,Handy fabrikneu,match,match,,match
+137,ru,color,красный чехол,Алый чехол,match,match,,match
+138,pl,condition,używany aparat,Aparat z drugiej ręki,match,match,,match
+139,en,condition,used printer,"Printer, pre-owned",match,match,,match
+140,en,color,white desk lamp,"White desk lamp, warm light",match,match,,match
+141,de,color,schwarze Tasche,Tasche mit schwarzem Gurt,unknown,unknown,,unknown
+142,de,condition,generalüberholtes Notebook,Notebook neu,conflict,conflict,,conflict
+143,de,condition,generalüberholtes Notebook,Gebrauchtes Notebook mit Kratzern,conflict,conflict,,conflict
+144,ru,color,красный чехол,Чехол для красного телефона,unknown,unknown,,unknown
+145,pl,diagonal,tablet do 10 cali,Tablet 10″,match,match,,match
+146,ru,color,красный чехол,Чехол синий с красной полоской,conflict,conflict,,conflict
+147,ru,condition,фотоаппарат б/у,Фотоаппарат новый в коробке,conflict,conflict,,conflict
+148,es,color,casco azul,Casco azul o rojo a elegir,unknown,unknown,,unknown
+149,ru,condition,фотоаппарат б/у,Подержанный фотоаппарат,match,match,,match
+150,en,diagonal,Tablet up to 10 inches,Tablet model T10,unknown,unknown,,unknown
+151,en,diagonal,TV at least 50 inches,"4K TV, 50 in",match,match,,match
+152,en,diagonal,Monitor 27 inch,"27"" IPS monitor",match,match,,match
+153,en,condition,used printer,Second-hand printer,match,match,,match
+154,pl,condition,używany aparat,Aparat cyfrowy 24 MP,unknown,unknown,,unknown
+155,de,condition,neues Handy,Handy gebraucht,conflict,conflict,,conflict
+156,pl,condition,słuchawki jak nowe,Słuchawki jak nowe,match,match,,match
+157,ru,color,чёрный рюкзак,Рюкзак с чёрными молниями,unknown,unknown,,unknown
+158,ru,condition,наушники как новые,Наушники б/у со следами износа,conflict,conflict,,conflict
+159,en,color,navy backpack,Black canvas backpack,conflict,conflict,,conflict
+160,es,condition,auriculares como nuevos,Auriculares en estado como nuevo,match,match,,match
+161,ru,diagonal,ноутбук 14″,"Ноутбук с экраном 14,1 дюйма",conflict,conflict,,conflict
+162,pl,color,biała lampka,Lampka czarna ze światłem białym,conflict,conflict,,conflict
+163,en,condition,used printer,New printer,conflict,conflict,,conflict
+164,de,condition,Kopfhörer wie neu,Kopfhörer Zustand wie neu,match,match,,match
+165,de,condition,Kopfhörer wie neu,Kopfhörer neuwertig,match,match,,match
+166,de,diagonal,Tablet höchstens 10 Zoll,Tablet 8 Zoll,match,match,,match
+167,de,condition,generalüberholtes Notebook,Notebook generalüberholt,match,match,,match
+168,pl,condition,odnowiony laptop,Laptop nowy,conflict,conflict,,conflict
+169,pl,color,czarna torba,Torba biała z czarnymi uchwytami,conflict,conflict,,conflict
+170,ru,diagonal,ноутбук 14″,Ультрабук 14 дюймов,match,match,,match
+171,pl,color,czerwone buty,Buty szkarłatne,match,match,,match
+172,de,condition,gebrauchte Kamera,Kamera mit gebrauchtem Objektiv,unknown,unknown,,unknown
+173,en,condition,new camera,Camera with new battery,unknown,unknown,,unknown
+174,ru,condition,новый смартфон,Смартфон как новый,conflict,conflict,,conflict
+175,de,color,blauer Helm,Helm mit blauem Visier,unknown,unknown,,unknown
+176,en,diagonal,Tablet up to 10 inches,"Tablet 8″, 10 hours battery",match,match,,match
+177,pl,diagonal,"laptop 13,3 cala","Laptop z ekranem 13,30″",match,match,,match
+178,en,condition,new camera,Factory refurbished camera,conflict,conflict,,conflict
+179,pl,diagonal,tablet do 10 cali,Tablet 12 cali,conflict,conflict,,conflict
+180,en,condition,refurbished phone,"Used phone, good condition",conflict,conflict,,conflict
+181,en,color,white desk lamp,Snow white desk lamp,match,match,,match
+182,ru,condition,новый смартфон,Смартфон с новой батареей,unknown,unknown,,unknown
+183,en,condition,open box keyboard,Keyboard new and sealed,conflict,conflict,,conflict
+184,de,color,blauer Helm,Helm grün,conflict,conflict,,conflict
+185,en,condition,refurbished phone,Phone reconditioned by manufacturer,match,match,,match
+186,de,diagonal,Monitor 24 Zoll,Bildschirm 24″,match,match,,match
+187,es,diagonal,"portátil 15,6 pulgadas",Portátil 15.6 inch,match,match,,match
+188,en,condition,new camera,Brand-new digital camera,match,match,,match
+189,ru,diagonal,ноутбук 14″,Ноутбук 14 ядер,unknown,unknown,,unknown
+190,ru,condition,наушники как новые,Наушники абсолютно новые,conflict,conflict,,conflict
+191,ru,color,белая лампа,"Лампа чёрная, свет белый",conflict,conflict,,conflict
+192,es,color,mochila negra,Mochila negro mate,match,match,,match
+193,ru,diagonal,телевизор от 55 дюймов,"Телевизор 54,9""",conflict,conflict,,conflict
+194,pl,diagonal,monitor 24 cale,"Monitor 22""",conflict,conflict,,conflict
+195,de,condition,gebrauchte Kamera,Kamera aus zweiter Hand,match,match,,match
+196,pl,diagonal,"laptop 13,3 cala","Laptop 14""",conflict,conflict,,conflict
+197,pl,condition,odnowiony laptop,Laptop refurbished,match,match,,match
+198,pl,diagonal,monitor 24 cale,"Monitor 24,5 cala",conflict,conflict,,conflict
+199,ru,condition,наушники как новые,Наушники с новым кабелем,unknown,unknown,,unknown
+200,pl,condition,używany aparat,Aparat z używanym obiektywem,unknown,unknown,,unknown
+201,ru,color,чёрный рюкзак,Рюкзак белый с чёрными ручками,conflict,conflict,,conflict
+202,pl,condition,odnowiony laptop,Laptop z odnowioną klawiaturą,unknown,unknown,,unknown
+203,de,color,roter Pullover,Blauer Pullover mit rotem Logo,conflict,conflict,,conflict
+204,en,diagonal,Laptop 15.6″,Laptop 15.60 inches,match,match,,match
+205,es,condition,móvil nuevo,Móvil con batería nueva,unknown,unknown,,unknown
+206,pl,color,niebieski kask,Kask z niebieską szybką,unknown,unknown,,unknown
+207,ru,color,белая лампа,Лампа с белым светом,unknown,unknown,,unknown
+208,es,color,funda roja,Funda de color rojo,match,match,,match
+209,pl,condition,nowy telefon,Telefon używany,conflict,conflict,,conflict
+210,ru,diagonal,планшет не более 11 дюймов,"Планшет 10,5 дюйма",match,match,,match
+211,de,color,blauer Helm,Helm wahlweise blau oder rot,unknown,unknown,,unknown
+212,es,color,mochila negra,Mochila gris oscuro,conflict,conflict,,conflict
+213,es,condition,cámara usada,Cámara de segunda mano,match,match,,match
+214,es,color,mochila negra,Mochila color negro,match,match,,match
+215,de,diagonal,"Notebook 13,3 Zoll",Notebook 14″,conflict,conflict,,conflict
+216,es,color,casco azul,Casco con visera azul,unknown,unknown,,unknown
+217,en,condition,open box keyboard,Mechanical keyboard,unknown,unknown,,unknown
+218,pl,color,biała lampka,Lampka czerwona,conflict,conflict,,conflict
+219,de,color,roter Pullover,Pullover weinrot,match,match,,match
+220,es,diagonal,televisor de al menos 50 pulgadas,Televisor de 55 pulgadas,match,match,,match
+221,ru,condition,наушники как новые,Наушники в состоянии новых,match,match,,match
+222,es,color,casco azul,Casco azul mate,match,match,,match
+223,pl,condition,słuchawki jak nowe,Słuchawki ze śladami użytkowania,conflict,conflict,,conflict
+224,es,condition,cámara usada,Cámara usada,match,match,,match
+225,ru,color,синяя куртка,Куртка с синей подкладкой,unknown,unknown,,unknown
+226,de,diagonal,Fernseher ab 43 Zoll,Fernseher 43 Watt,unknown,unknown,,unknown
+227,en,color,red shoes,Shoes in burgundy,match,match,,match
+228,en,color,red shoes,Scarlet shoes,match,match,,match
+229,en,condition,open box keyboard,"Keyboard, box opened",match,match,,match
+230,en,condition,open box keyboard,"Used keyboard, no box",conflict,conflict,,conflict
+231,es,condition,portátil reacondicionado,Portátil nuevo,conflict,conflict,,conflict
+232,es,diagonal,tableta de hasta 11 pulgadas,Tableta con Android 11,unknown,unknown,,unknown
+233,de,condition,neues Handy,Handy mit neuem Akku,unknown,unknown,,unknown
+234,ru,condition,восстановленный ноутбук,Ноутбук бывший в употреблении,conflict,conflict,,conflict
+235,pl,color,niebieski kask,Kask niebieski lub czerwony do wyboru,unknown,unknown,,unknown
+236,pl,diagonal,monitor 24 cale,Monitor 24 W,unknown,unknown,,unknown
+237,es,diagonal,monitor 27 pulgadas,Monitor 27″,match,match,,match
+238,pl,diagonal,telewizor co najmniej 43 cale,TV 50 cali,match,match,,match
+239,ru,condition,новый смартфон,Смартфон б/у,conflict,conflict,,conflict
+240,es,condition,auriculares como nuevos,Auriculares nuevos sin abrir,conflict,conflict,,conflict
+241,de,color,roter Pullover,Pullover scharlachrot,match,match,,match
+242,de,color,schwarze Tasche,Tasche tiefschwarz,match,match,,match
+243,ru,condition,фотоаппарат б/у,Фотоаппарат с пробегом 5000 кадров,match,match,,match
+244,ru,diagonal,телевизор от 55 дюймов,ТВ 55″ 4K,match,match,,match
+245,en,color,white desk lamp,"Desk lamp, cool white LED light",unknown,unknown,,unknown
+246,ru,color,синяя куртка,Куртка зелёного цвета,conflict,conflict,,conflict
+247,en,color,red shoes,Red leather shoes,match,match,,match
+248,en,condition,refurbished phone,"Phone, renewed",match,match,,match
+249,es,color,mochila negra,Mochila blanca con asas negras,conflict,conflict,,conflict
+250,de,diagonal,"Notebook 13,3 Zoll","Notebook, 13 Stunden Laufzeit",unknown,unknown,,unknown
+251,es,color,funda roja,Funda escarlata,match,match,,match
+252,es,diagonal,"portátil 15,6 pulgadas",Portátil con autonomía de 15 horas,unknown,unknown,,unknown
+253,ru,color,белая лампа,Белая настольная лампа,match,match,,match
+254,en,color,black headphones,"Over-ear headphones, matte black",match,match,,match
+255,pl,color,czerwone buty,Buty z czerwonymi sznurówkami,unknown,unknown,,unknown
+256,es,color,lámpara blanca,Lámpara de luz blanca,unknown,unknown,,unknown
+257,es,condition,móvil nuevo,Móvil usado,conflict,conflict,,conflict
+258,de,color,schwarze Tasche,Tasche anthrazitgrau,conflict,conflict,,conflict
+259,en,condition,used printer,Printer with used toner,unknown,unknown,,unknown
+260,es,color,casco azul,Casco verde,conflict,conflict,,conflict
+261,pl,condition,słuchawki jak nowe,Słuchawki nowe fabrycznie zapakowane,conflict,conflict,,conflict
+262,en,condition,new camera,"Camera, never used, unopened",match,match,,match
+263,ru,diagonal,планшет не более 11 дюймов,Планшет на Android 11,unknown,unknown,,unknown
+264,ru,diagonal,планшет не более 11 дюймов,"Планшет диагональю 11,5 дюйма",conflict,conflict,,conflict
+265,en,condition,open box keyboard,"Keyboard, open-box",match,match,,match
+266,de,color,weiße Tischlampe,"Tischlampe schwarz, Licht weiß",conflict,conflict,,conflict
+267,ru,diagonal,телевизор от 55 дюймов,Телевизор 50 дюймов,conflict,conflict,,conflict
+268,pl,color,czarna torba,Torba w kolorze czarnym,match,match,,match
+269,ru,diagonal,телевизор от 55 дюймов,Телевизор 55 Гц,unknown,unknown,,unknown
+270,pl,color,niebieski kask,Kask niebieski matowy,match,match,,match
+271,en,color,black headphones,Headphones in white,conflict,conflict,,conflict
+272,en,condition,new camera,Camera like new,conflict,conflict,,conflict
+273,es,color,mochila negra,Mochila con tirantes negros,unknown,unknown,,unknown
+274,es,diagonal,"portátil 15,6 pulgadas","Portátil 15,60″",match,match,,match
+275,pl,diagonal,"laptop 13,3 cala",Laptop 13.3 inch,match,match,,match
+276,de,condition,gebrauchte Kamera,Kamera 24 MP,unknown,unknown,,unknown
+277,pl,condition,słuchawki jak nowe,Słuchawki z nowym kablem,unknown,unknown,,unknown
+278,pl,diagonal,tablet do 10 cali,"Tablet 10,1 cala",conflict,conflict,,conflict
+279,pl,condition,nowy telefon,Telefon z nową baterią,unknown,unknown,,unknown
+280,ru,diagonal,ноутбук 14″,"Ноутбук, дисплей 35,56 см",match,match,,match
+281,es,diagonal,televisor de al menos 50 pulgadas,"Televisor 48""",conflict,conflict,,conflict
+282,en,diagonal,Laptop 15.6″,Laptop 15 / 15.6 inch options,unknown,unknown,,unknown
+283,es,color,lámpara blanca,Lámpara negra de luz blanca,conflict,conflict,,conflict
+284,en,diagonal,Laptop 15.6″,"Notebook 15,6 Zoll",match,match,,match
+285,pl,condition,używany aparat,Nowy aparat,conflict,conflict,,conflict
+286,ru,condition,восстановленный ноутбук,Ноутбук новый,conflict,conflict,,conflict
+287,pl,condition,odnowiony laptop,Laptop odnowiony fabrycznie,match,match,,match
+288,en,condition,used printer,"Printer, 200 dpi",unknown,unknown,,unknown
+289,pl,color,biała lampka,Lampka o białym świetle,unknown,unknown,,unknown
+290,pl,condition,używany aparat,Aparat używany,match,match,,match
+291,ru,condition,фотоаппарат б/у,Фотоаппарат с б/у объективом,unknown,unknown,,unknown
+292,de,condition,gebrauchte Kamera,Neue Kamera,conflict,conflict,,conflict
+293,de,diagonal,Monitor 24 Zoll,Monitor Modell M24,unknown,unknown,,unknown
+294,es,diagonal,monitor 27 pulgadas,"Monitor de 68,58 cm de diagonal",match,match,,match
+295,en,diagonal,Laptop 15.6″,Laptop 16:10 display,unknown,unknown,,unknown
+296,es,condition,cámara usada,Cámara digital 24 MP,unknown,unknown,,unknown
+297,es,condition,portátil reacondicionado,Portátil reacondicionado de fábrica,match,match,,match
+298,de,diagonal,Tablet höchstens 10 Zoll,Tablet mit 12-Zoll-Display,conflict,conflict,,conflict
+299,es,color,funda roja,Funda para teléfono rojo,unknown,unknown,,unknown
+300,pl,color,niebieski kask,Kask zielony,conflict,conflict,,conflict

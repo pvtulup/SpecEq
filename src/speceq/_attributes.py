@@ -4,6 +4,7 @@ import re
 from collections.abc import Iterator
 from typing import Literal
 
+from . import _colors, _conditions
 from ._constraints import _PREFIX
 from ._native import prefilter
 from ._quantities import _scale
@@ -19,24 +20,9 @@ def _drive_label(label: str) -> str:
 
 
 _TERMS = {
-    "condition": {
-        "open_box": r"open[- ]box|вскрытая упаковка|открытая упаковка|вскрыт(?:ый|ая|ое|ые)",
-        "like_new": r"like[- ]new|как нов(?:ый|ая|ое|ые)|wie\s+neu|como\s+nuev[oa]s?|jak\s+now[aye]",
-        "refurbished": r"refurbished|renewed|восстановленн\w*|generalüberholt|reacondicionad[oa]|odnowion[ayеe]",
-        "used": r"used|pre-owned|б/у|бу|подержанн\w*|gebraucht|usad[oa]|używan[aye]",
-        "new": r"new|brand new|нов(?:ый|ая|ое|ые)|neu|nuev[oa]s?|now[aye]",
-    },
+    "condition": _conditions.TERMS,
     "grade": {"A": r"grade[- ]a", "B": r"grade[- ]b", "C": r"grade[- ]c"},
-    "color": {
-        "black": r"black|ч[её]рн\w*|(?:graphit|tief|matt)?schwarz(?:e[nrsm]?)?|negr[oa]|czarn[aye]",
-        "white": r"white|бел(?:ый|ая|ое|ые)|wei(?:ß|ss)(?:e[nrsm]?)?|blanc[oa]|biał[aye]",
-        "red": r"red|красн\w*|rot|roj[oa]|czerwon[aye]",
-        "navy": r"navy(?: blue)?|т[её]мно[- ]син\w*|dunkelblau|azul marino|granatow[aye]",
-        "blue": r"blue|син(?:ий|яя|ее|ие)|blau|azul|niebiesk(?:i|a|ie)",
-        "green": r"green|зел[её]н\w*|grün|verde|zielon[aye]",
-        "brown": r"brown|коричнев\w*|braune[nmrs]?|marrón|marrones|brązow[aye]",
-        "gray": r"gr[ae]y|сер(?:ый|ая|ое|ые)|grau|gris|szar[aye]",
-    },
+    "color": _colors.TERMS,
     "material": {
         "synthetic leather": r"(?:faux|artificial|synthetic|vegan) leather|pu leather|эко[- ]?кожа|искусственная кожа|kunstleder|cuero sint[eé]tico|skóra (?:ekologiczna|syntetyczna)",
         "genuine leather": r"(?:genuine|real) leather|натуральная кожа|echtleder|cuero (?:natural|aut[eé]ntico)|skóra naturalna",
@@ -189,6 +175,68 @@ _TERMS = {
         "screen protector": r"защитное стекло|screen protector|schutzglas|protector de pantalla|szkło ochronne",
     },
 }
+
+# Only bind a nearby noun to a secondary item with an explicit link.
+# "new battery for camera" still describes the battery itself.
+_PREPOSITION = r"(?:with|mit|con|с|со|z|ze|for|для|para|für|dla|в|во|in|en|w|we)"
+_AND = r"(?:and|und|и|y|i)"
+# The same link can govern two parts, with the adjective on either side.
+_PART_LINK = (
+    rf"\b(?:{_PREPOSITION}\s+|"
+    # A comma alone may just separate a brand from the product ("Acme, new phone").
+    r"(?:лампа|lamp|lampe|tischlampe|leuchte|lámpara|lampka|camera|камера|phone|телефон|ноутбук|laptop|notebook|tablet|планшет|смартфон|watch|часы|рюкзак|backpack)\s*[,;]\s*)"
+    rf"(?:[^,;]+ {_AND}\s+)?(?:(?:a|an|the|un|una|einem|einer)\s+)?"
+)
+_PART = (
+    r"(?:(?:keys|keycaps|cups?|ear (?:tips?|pads?|cups?)|earpads?|headband|brush(?:es)?|filters?|shades?|legs?|rims?|soles?|dial|buttons?|wheels?|buckles?|zippers?|"
+    r"batter(?:y|ies)|charger|cables?|cord|screen|keyboard|lens|toner|pouch|case|cover|"
+    r"straps?|sleeves?|liners?|frames?|inserts?|spokes?|stitching|pockets?|handles?|laces?|lining|logo|trim|visor|housing|phone|iphone)|"
+    r"батаре[а-яё]*|аккумулятор[а-яё]*|кабел[а-яё]*|экран[а-яё]*|клавиатур[а-яё]*|объектив[а-яё]*|"
+    r"чехл[а-яё]*|чехол|ремн[а-яё]*|молни[а-яё]*|ручк[а-яё]*|шнурк[а-яё]*|подкладк[а-яё]*|полоск[а-яё]*|корпус[а-яё]*|телефон[а-яё]*|"
+    r"люльк[а-яё]*|кейс[а-яё]*|щётк[а-яё]*|щетк[а-яё]*|пуговиц[а-яё]*|насадк[а-яё]*|амбушюр[а-яё]*|фильтр[а-яё]*|"
+    r"карман[а-яё]*|вставк[а-яё]*|кнопк[а-яё]*|обод[а-яё]*|ножк[а-яё]*|клавиш[а-яё]*|кол[её]с[а-яё]*|подошв[а-яё]*|циферблат[а-яё]*|ноутбук[а-яё]*|"
+    r"логотип[а-яё]*|зарядк[а-яё]*|наушник[а-яё]*|диспле[а-яё]*|камер[а-яё]*|camera|laptop|smartphone|"
+    r"knöpfen|schnürsenkeln|reißverschluss|sohle|füßen|zifferblatt|armband|ohrpolstern|metallbeinen|beinen|herstellerlogo|sonnenschirm|ladebox|energiesparprogramm|trommel|ersatzdüse|"
+    r"akku|batterie|hülle|schutzfolie|kabel|netzteil|tastatur|objektiv|gurt|griff|visier|kragen|gehäuse|"
+    r"cordones|forro|patas|teclas|cremallera|cargador|estuche|agujas|correa|suela|funda|sillín|motor|pantalla|botones|ruedas|batería|teclado|objetivo|tirantes|asas|visera|borde|carcasa|teléfono|"
+    r"szczotką|pompą|guzikami|podszewką|rączką|ładowarką|baterią|nogami|koszykiem|etui|podeszwą|tarczą|klawiszami|bateri[a-ząę]*|kablem|klawiatur[a-ząę]*|obiektyw[a-z]*|paskiem|uchwytami|sznurówkami|szybką|obudow[ąa])"
+)
+_PART_BEFORE = re.compile(
+    r"[,;]\s*(?:аккумулятор|батарея|battery|akku|batería|bateria)\s*[:=]?\s+$|"
+    + _PART_LINK
+    + _PART
+    + r"(?:\s+(?:in|w kolorze|de color|цвета))?(?:\s*[:=])?\s+$",
+    re.I,
+)
+_MODIFIER = r"[a-zа-яёäöüßáéíóúąęćłńśźż]+"
+_LINK_BEFORE = re.compile(_PART_LINK + rf"(?:{_MODIFIER}\s+)?$", re.I)
+# Allow "a new black case", but stop before "with" in "in black with case".
+_PART_AFTER = re.compile(
+    rf"^\s+(?:(?!{_PREPOSITION}\s)(?:{_AND}\s+)?{_MODIFIER}\s+)?" + _PART + r"\b", re.I
+)
+_LIGHT_BEFORE = re.compile(
+    r"(?:[,;]\s*light|\blight\s*[:=]|\b(?:licht|luz|свет|światł(?:o|em))\s*[:=]?)\s+$", re.I
+)
+_NEW_SUFFIX = re.compile(
+    r"\s+(?:balance|generation|series|generación|serie|generationen|поколени[ея]|сери[яи]|generacj[ai]|seri[ai])\b",
+    re.I,
+)
+_LIGHT_AFTER = re.compile(r"^\s+(?:led\s+)?(?:light|licht|свет(?:ом)?|światło|świetle)\b", re.I)
+
+
+def _secondary(text: str, m: re.Match[str], attr: str) -> bool:
+    before = text[max(0, m.start() - 64) : m.start()]
+    after = text[m.end() : m.end() + 48]
+    if attr == "color" and (
+        _LIGHT_BEFORE.search(before)
+        or (_LIGHT_AFTER.match(after) and re.search(_LIGHT, before, re.I))
+    ):
+        return True
+    return bool(
+        _PART_BEFORE.search(before) or (_LINK_BEFORE.search(before) and _PART_AFTER.match(after))
+    )
+
+
 _PATTERNS = {
     attr: re.compile(
         r"\b(?:" + "|".join(f"(?P<t{i}>{rx})" for i, rx in enumerate(terms.values())) + r")\b", re.I
@@ -254,7 +302,7 @@ _IP_CAMERA = (
 _LENS = r"\b(?:lens(?:es)?|объектив\w*|objektiv\w*|objetivo\w*|obiektyw\w*)\b|\bf\s*(?:/\s*\d|\d{1,2}[.,]\d)"
 _LIGHT = (
     r"\b(?:lamps?|bulbs?|light(?:ing)?|led|socket|ламп\w*|светильник\w*|цокол\w*|"
-    r"leuchte\w*|lampe\w*|fassung|bombilla\w*|lámpara\w*|casquillo|żarówk\w*|lampa|gwint)\b"
+    r"leuchte\w*|lampe\w*|fassung|bombilla\w*|lámpara\w*|casquillo|żarówk\w*|lampka|lampa|gwint)\b"
 )
 _APPLIANCE = (
     r"\b(?:fridge|refrigerator|freezer|washer|washing machine|dishwasher|dryer|oven|"
@@ -330,8 +378,46 @@ _SIZE_DOMAINS = {
     "hose_length": (_HOSE, _LINEAR + r"(?P<unit>m|м|cm|см)\b"),
     "hose_diameter": (_HOSE, _LINEAR + r"(?P<unit>mm|мм)\b"),
 }
+_DISPLAY_LABEL = r"(?:screen|display|pantalla|diagonale?|bildschirmdiagonale|экран(?:ом)?|дисплей|диагонал[ьи]|przekątna|przekątnej)"
+_TV = r"(?:tv|television|televisor|fernseher|telewizor|телевизор)"
+# A case's compatibility range and a bundled monitor belong to separate items.
+_SCREEN_NUMBER = r"\d{1,3}(?:[.,]\d{1,4})?"
+_EXTRA_LINK = (
+    r"(?:\b(?:with|plus|including|and|mit|inklusive|und|con|más|и|с|плюс|z|ze|i)\b|\+)\s*"
+    r"(?:[a-zа-яёäöüßáéíóúąęćłńśźż]+\s+){0,2}"
+)
+_EXTRA_CASE = (
+    r"(?:sleeve|case|cover|hülle|tasche|funda|чех(?:ол|лом)|обложк(?:а|ой)|etui|pokrowcem)"
+)
+_EXTRA_MONITOR = r"(?:monitor|монитор(?:ом)?|fernseher|televisor|monitorem)"
+_SCREEN_HINT = re.compile(rf"{_EXTRA_CASE}|{_EXTRA_MONITOR}", re.I)
+_CASE_LINK = rf"{_EXTRA_CASE}\b(?:\s+[a-zа-яёäöüßáéíóúąęćłńśźż]+){{0,4}}\s+"
+_EXTRA_SIZE = (
+    rf"{_SCREEN_NUMBER}(?:\s*[-–—]\s*{_SCREEN_NUMBER})?"
+    r'(?:in\b|\s*(?:["″”]|-?(?:inch(?:es)?|zoll|дюйм[а-я]*|pulgadas|cal[iae]|calow[ay])\b))'
+)
+_SCREEN_EXTRA = re.compile(
+    rf"(?P<link>{_EXTRA_LINK})(?:(?P<lead>{_CASE_LINK}|{_EXTRA_MONITOR}\b\s*){_EXTRA_SIZE}"
+    rf"|{_EXTRA_SIZE}(?P<monitor>\s*{_EXTRA_MONITOR}\b))",
+    re.I,
+)
 _DOMAINS = {
     **_SIZE_DOMAINS,
+    # Require a label for centimetres. A monitor's width is not its diagonal.
+    "diagonal": (
+        rf"\b(?:{_DISPLAY_LABEL}|monitor|монитор|{_TV}|tablet|tableta|laptop|notebook|ноутбук|планшет)\b",
+        rf"\b{_DISPLAY_LABEL}\s*(?:de\s+|:\s*)?({_SCREEN_NUMBER})\s*(?:cm|см)\b"
+        rf"|\b({_SCREEN_NUMBER})\s*(?:cm|см)\s+(?:(?:по|de)\s+)?{_DISPLAY_LABEL}\b"
+        rf"|\b({_SCREEN_NUMBER})(?:in\b|\s+in\s*$)"
+        rf'|\b({_SCREEN_NUMBER})\s*/\s*{_SCREEN_NUMBER}\s*(?:inch(?:es)?\b|zoll\b|дюйм[а-я]*\b|["″”])'
+        rf"|\b{_TV}\s+(?:(?:led|oled|qled|lcd|smart|uhd|de)\s+){{0,3}}"
+        rf"(?P<tv_size>(?P<tv_cm>{_SCREEN_NUMBER})\s*(?:cm|см))\b"
+        r"(?P<extent>\s*(?:[xх×*]\s*\d|wide\b|high\b|ширин[аы]\b|breit\b|de ancho\b|szerokości\b))?",
+    ),
+    "furniture_color": (
+        r"\b(?:schreibtisch|tisch|esstisch|stuhl|regal|schrank|bett|kommode|sideboard|hocker|bank|desk|table|chair|shelf)\b",
+        r"\b(?:natur|naturfarben(?:e[nrsm]?)?|natural finish)\b",
+    ),
     "memory_type": (r"ddr", r"\b((?:lp[- ]?)?ddr[- ]?(?:[345]x?|3l|5t|2))\b"),
     "graphics_memory_type": (r"gddr", r"\b(gddr[- ]?[3-7]x?)\b"),
     "memory_speed": (
@@ -364,6 +450,8 @@ _DOMAINS = {
 _DOMAIN_CONTEXT = {k: re.compile(v[0], re.I) for k, v in _DOMAINS.items()}
 # Cheap literal hints for both native regex sets. Full patterns verify every hit.
 _DOMAIN_HINTS = {
+    "furniture_color": "natur",
+    "diagonal": r"cm|см|[0-9]in\b|in\s*$|/",
     "megapixels": "c[aá]m|kam|кам|ip|cctv|netzwerk|überwach",
     "port_count": _NETWORK.pattern.replace(r"\b", ""),
     "diameter": _ROUND.replace(r"\b", ""),
@@ -403,6 +491,20 @@ def _domain_specs(attr: str, m: re.Match[str]) -> Iterator[Spec]:
             "ge" if m["ge"] else "gt" if m["gt"] else "le" if m["le"] else "lt" if m["lt"] else "eq"
         )
         yield Spec(attr, _scale(m["value"], factor), unit, source, op)
+        return
+    if attr == "furniture_color":
+        yield Spec("color", "natural", "", source)
+        return
+    if attr == "diagonal":
+        if m["extent"]:
+            return
+        source = m["tv_size"] or source
+        if cm := m[1] or m[2] or m["tv_cm"]:
+            value = f"{float(cm.replace(',', '.')) / 2.54:.6f}".rstrip("0").rstrip(".")
+        else:
+            # The regular quantity parser already captures the second option.
+            value = _scale(m[3] or m[4], 1)
+        yield Spec(attr, value, "in", source)
         return
     if attr == "focal_length" and not m[1]:
         return  # A labelled filter diameter is not a focal length.
@@ -456,6 +558,9 @@ _TERM_HINTS = {
         for key, terms in _TERMS.items()
         if any(r"\w*" in rx for rx in terms.values())
     },
+    # Short stems keep the shared regex set small. Full terms verify each hit.
+    "condition": _conditions.HINT,
+    "color": _colors.HINT,
     "flour_grain": "flour|мук|weizen|reis|mais|roggen|mehl|harina|mąka",
     "pet_food_flavor": "food|корм|hundefutter|katzenfutter|comida|pienso|karma",
     "drive_location": r"extern|intern|portabl|внешн|внутренн|переносн|tragbar|zewnętrz|wewnętrz|przenoś",
@@ -572,13 +677,25 @@ def attributes(text: str, candidates: list[int] | None = None) -> Iterator[Spec]
                 continue
             if value in {"VA", "TN"} and not _SCREEN.search(text):
                 continue
-            if value == "new" and re.match(r"\s+balance\b", text[m.end() :], re.I):
+            if value in {"damaged", "broken", "cosmetic_wear"} and _conditions.PACKAGING.match(
+                text, m.end()
+            ):
+                continue
+            if attr == "condition" and _conditions.NO_WEAR.search(
+                text[max(0, m.start() - 24) : m.start()]
+            ):
+                continue
+            if attr in {"color", "condition"} and _secondary(text, m, attr):
+                continue
+            if value == "new" and _NEW_SUFFIX.match(text, m.end()):
                 continue
             if attr in {"condition", "grade", "material", "color", "finish", "coating"}:
                 negated = re.search(
                     r"\b(?:not|не|nicht|no|nie)\s+$", text[max(0, m.start() - 16) : m.start()], re.I
                 )
                 if negated:
+                    if value == "cosmetic_wear":
+                        continue
                     yield Spec(attr, value, "", negated[0] + m[0], "ne")
                     continue
             if attr == "accessory" and not _DEVICE.search(text):

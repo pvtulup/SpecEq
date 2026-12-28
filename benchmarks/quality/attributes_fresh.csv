@@ -1,0 +1,151 @@
+id,language,field,query,title,review_a,review_b,review_c,expected
+1,en,diagonal,tablet up to 10 inches,Kids tablet 8.7 inch 64 GB,match,match,,match
+2,en,diagonal,monitor at least 27 inches,"26.5"" OLED desktop display",conflict,conflict,,conflict
+3,en,diagonal,15 to 16 inch notebook,Creator notebook 15.6” with free 24” monitor,match,match,,match
+4,en,diagonal,12.9 inch tablet,Tablet 13-inch plus sleeve for 12.9–13 inch devices,conflict,conflict,,conflict
+5,en,diagonal,"6.1"" phone",Smartphone 6.7 inch with 6.1 mm slim body,conflict,conflict,,conflict
+6,en,diagonal,65 inch television,Living room TV 58in HDR,conflict,conflict,,conflict
+7,en,diagonal,32 inch monitor,USB-C monitor with 32 W speakers,unknown,unknown,,unknown
+8,en,diagonal,8 inch ebook reader,Reader with 8 GB storage and adjustable lighting,unknown,unknown,,unknown
+9,en,diagonal,14 inch business laptop,ThinkBook 14-inch lightweight notebook,match,match,,match
+10,en,diagonal,TV 55 inch,4K Smart TV 139.7 cm,match,match,,match
+11,en,color,beige curtains,Blackout curtain pair sand beige,match,match,,match
+12,en,color,black laptop,Laptop with black backlit keys,unknown,unknown,,unknown
+13,en,color,pink headphones,Wireless headphones in pearl white with pink case,conflict,conflict,,conflict
+14,en,color,light grey sofa,Charcoal grey corner sofa,conflict,conflict,,conflict
+15,en,color,red bike,Crimson city bicycle 7 speed,match,match,,match
+16,en,color,yellow kettle,Electric kettle 1.7 L stainless steel,unknown,unknown,,unknown
+17,en,color,silver watch,Watch with silver dial and brown strap,unknown,unknown,,unknown
+18,en,color,green backpack,Waterproof hiking pack in olive green,match,match,,match
+19,en,color,blue jacket,Men's navy blue windbreaker,match,match,,match
+20,en,color,white coffee maker,Black espresso machine with white ceramic cups,conflict,conflict,,conflict
+21,en,condition,refurbished smartphone,Pre-owned phone with scratched screen,conflict,conflict,,conflict
+22,en,condition,used printer,Laser printer with new toner cartridge,unknown,unknown,,unknown
+23,en,condition,new camera,Brand new mirrorless camera in sealed box,match,match,,match
+24,en,condition,factory refurbished laptop,Manufacturer reconditioned laptop grade A,match,match,,match
+25,en,condition,used game console,Console played twice with original box,match,match,,match
+26,en,condition,new headphones,Second-hand earbuds with brand new ear tips,conflict,conflict,,conflict
+27,en,condition,new fridge,Ex-display refrigerator with small dent on door,conflict,conflict,,conflict
+28,en,condition,new sewing machine,Compact sewing machine latest model,unknown,unknown,,unknown
+29,en,condition,broken tablet for parts,Tablet won't power on sold for spares,match,match,,match
+30,en,condition,like new guitar,Acoustic guitar heavily worn but playable,conflict,conflict,,conflict
+31,ru,diagonal,телевизор 43 дюйма,Смарт-телевизор 109 см с Wi-Fi,conflict,conflict,,conflict
+32,ru,diagonal,ноутбук 13 дюймов,Ультрабук 13-го поколения 16 ГБ,unknown,unknown,,unknown
+33,ru,diagonal,"телефон 6,5 дюйма","Смартфон с дисплеем 6,5 дюймов и камерой 50 Мп",match,match,,match
+34,ru,diagonal,телевизор 50 дюймов,Телевизор LED 50 Гц с голосовым поиском,unknown,unknown,,unknown
+35,ru,diagonal,монитор от 24 дюймов,"Монитор IPS 23,8 дюйма",conflict,conflict,,conflict
+36,ru,diagonal,монитор 27–32 дюйма,"Игровой монитор 31,5 дюйма 165 Гц",match,match,,match
+37,ru,diagonal,планшет до 11 дюймов,"Планшет 11,5″ в комплекте со стилусом",conflict,conflict,,conflict
+38,ru,diagonal,автомагнитола с экраном 9 дюймов,"Магнитола с сенсорным дисплеем 10,1″",conflict,conflict,,conflict
+39,ru,diagonal,электронная книга 7 дюймов,Ридер с экраном 6″ и чехлом на 6–7″,conflict,conflict,,conflict
+40,ru,diagonal,"ноутбук 15,6 дюйма",Ноутбук с экраном 15.6″ и подсветкой,match,match,,match
+41,ru,color,зелёный велосипед,Велосипед чёрный с зелёными ободами,conflict,conflict,,conflict
+42,ru,color,жёлтый чемодан,Чемодан на четырёх колёсах оранжевый,conflict,conflict,,conflict
+43,ru,color,красный чайник,Электрочайник вишнёво-красный 2 л,match,match,,match
+44,ru,color,коричневые ботинки,Ботинки из натуральной кожи цвета шоколада,match,match,,match
+45,ru,color,фиолетовая сумка,Сумка женская сиреневая,match,match,,match
+46,ru,color,белый стол,Стол дубовый с белыми ножками,unknown,unknown,,unknown
+47,ru,color,чёрный холодильник,Холодильник черного цвета с нижней морозилкой,match,match,,match
+48,ru,color,светло-серый диван,Диван угловой тёмно-серый,conflict,conflict,,conflict
+49,ru,color,розовый смартфон,Смартфон 128 ГБ в розовом чехле,unknown,unknown,,unknown
+50,ru,color,синяя куртка,Куртка мужская тёмно-синяя,match,match,,match
+51,ru,condition,новый пылесос,"Пылесос без следов использования в заводской плёнке, не вскрывался",match,match,,match
+52,ru,condition,планшет как новый,"Планшет б/у, треснул экран и потёрт корпус",conflict,conflict,,conflict
+53,ru,condition,новая стиральная машина,Стиральная машина новой серии с паром,unknown,unknown,,unknown
+54,ru,condition,нерабочий телевизор,"Телевизор полностью исправен, есть царапины на рамке",conflict,conflict,,conflict
+55,ru,condition,восстановленный телефон,Смартфон после заводского восстановления,match,match,,match
+56,ru,condition,ноутбук б/у,"Ноутбук после года работы, аккумулятор новый",match,match,,match
+57,ru,condition,новый запечатанный роутер,"Роутер не распаковывали, пломбы целы",match,match,,match
+58,ru,condition,б/у детская коляска,"Коляска новая, в подарок подержанная люлька",conflict,conflict,,conflict
+59,ru,condition,новый велосипед,Велосипед с пробегом 120 км в отличном состоянии,conflict,conflict,,conflict
+60,ru,condition,подержанный фотоаппарат,Фотоаппарат с новым объективом и картой памяти,unknown,unknown,,unknown
+61,de,diagonal,E-Book-Reader 8 Zoll,Lesegerät 7 Zoll inklusive Hülle für Geräte bis 8 Zoll,conflict,conflict,,conflict
+62,de,diagonal,Fernseher 48 bis 50 Zoll,Smart-TV 49″ mit Wandhalterung,match,match,,match
+63,de,diagonal,Fernseher 55 Zoll,UHD-Fernseher mit 140 cm Bildschirmdiagonale,conflict,conflict,,conflict
+64,de,diagonal,Notebook 14 Zoll,"Business-Laptop 14,0 Zoll mit Tasche",match,match,,match
+65,de,diagonal,"Handy 6,4 Zoll","Smartphone mit 6,8-Zoll-Display",conflict,conflict,,conflict
+66,de,diagonal,Tablet bis 10 Zoll,"Android-Tablet mit 25,4 cm Display",match,match,,match
+67,de,diagonal,"Laptop 17,3 Zoll","Notebook mit 17,3″ Full-HD-Bildschirm",match,match,,match
+68,de,diagonal,Bildschirm 24 Zoll,Office-Monitor mit 24 Monaten Garantie,unknown,unknown,,unknown
+69,de,diagonal,Monitor mindestens 32 Zoll,"Gaming-Monitor 31,5 Zoll 144 Hz",conflict,conflict,,conflict
+70,de,diagonal,Autoradio mit 9 Zoll Display,Autoradio mit Touchscreen und Android 9,unknown,unknown,,unknown
+71,de,color,schwarzer Rucksack,Tagesrucksack in Tiefschwarz,match,match,,match
+72,de,color,hellbrauner Gürtel,Ledergürtel dunkelbraun,conflict,conflict,,conflict
+73,de,color,blaue Jeans,Damenjeans in Dunkelblau,match,match,,match
+74,de,color,grüne Kaffeemaschine,Espressomaschine in Mintgrün,match,match,,match
+75,de,color,weißer Schreibtisch,Schreibtisch natur mit weißen Metallbeinen,conflict,conflict,,conflict
+76,de,color,silbernes Notebook,Notebook mit silbernem Herstellerlogo,unknown,unknown,,unknown
+77,de,color,graues Sofa,Schlafsofa mit abnehmbarem Bezug,unknown,unknown,,unknown
+78,de,color,gelbe Regenjacke,Regenjacke in Senfgelb,match,match,,match
+79,de,color,roter Kinderwagen,Kinderwagen grau mit rotem Sonnenschirm,conflict,conflict,,conflict
+80,de,color,rosa Kopfhörer,Bluetooth-Kopfhörer weiß mit rosa Ladebox,conflict,conflict,,conflict
+81,de,condition,neue Waschmaschine,Waschmaschine mit neuem Energiesparprogramm,unknown,unknown,,unknown
+82,de,condition,gebrauchter Fernseher,Smart-TV neu und ungeöffnet,conflict,conflict,,conflict
+83,de,condition,neuer Drucker,Gebrauchter Laserdrucker mit neuer Trommel,conflict,conflict,,conflict
+84,de,condition,gebrauchtes Fahrrad,Trekkingrad zwei Sommer gefahren,match,match,,match
+85,de,condition,neue Spielekonsole,"Konsole wie neu, nur einmal gespielt",conflict,conflict,,conflict
+86,de,condition,gebrauchter Staubsauger,Staubsauger mit gebrauchter Ersatzdüse,unknown,unknown,,unknown
+87,de,condition,generalüberholter PC,Desktop-PC vom Hersteller generalüberholt,match,match,,match
+88,de,condition,defektes Notebook,"Laptop startet nicht mehr, nur für Bastler",match,match,,match
+89,de,condition,neues Smartphone,Fabrikneues Handy originalversiegelt,match,match,,match
+90,de,condition,neuwertige Kamera,Spiegelreflexkamera mit starken Gebrauchsspuren,conflict,conflict,,conflict
+91,es,diagonal,monitor de 22 a 24 pulgadas,"Monitor de oficina de 23,8 pulgadas",match,match,,match
+92,es,diagonal,monitor de al menos 27 pulgadas,Monitor curvo de 32 pulgadas,match,match,,match
+93,es,diagonal,televisor de 40 pulgadas,"Televisor LED de 101,6 cm",match,match,,match
+94,es,diagonal,televisor de 50 pulgadas,Smart TV con panel de 50 Hz,unknown,unknown,,unknown
+95,es,diagonal,"portátil de 15,6 pulgadas",Ordenador portátil 15.6″ con teclado español,match,match,,match
+96,es,diagonal,portátil de 13 pulgadas,Portátil ultraligero con procesador de 13ª generación,unknown,unknown,,unknown
+97,es,diagonal,tablet de 10 pulgadas,"Tableta con pantalla de 25,4 cm y lápiz digital",match,match,,match
+98,es,diagonal,"móvil de 6,7 pulgadas","Teléfono con pantalla de 6,1 pulgadas",conflict,conflict,,conflict
+99,es,diagonal,tableta de hasta 8 pulgadas,"Tablet infantil de 8,4 pulgadas",conflict,conflict,,conflict
+100,es,diagonal,lector de libros de 7 pulgadas,Lector de 6 pulgadas con funda universal de 7 pulgadas,conflict,conflict,,conflict
+101,es,color,bicicleta roja,Bicicleta urbana en rojo cereza,match,match,,match
+102,es,color,cafetera amarilla,Cafetera italiana de color naranja,conflict,conflict,,conflict
+103,es,color,maleta morada,Maleta de cabina color violeta,match,match,,match
+104,es,color,mochila azul,Mochila escolar azul marino,match,match,,match
+105,es,color,reloj dorado,Reloj con agujas doradas y correa de cuero,unknown,unknown,,unknown
+106,es,color,zapatillas blancas,Zapatillas negras con suela blanca,conflict,conflict,,conflict
+107,es,color,vestido verde,Vestido largo verde oliva,match,match,,match
+108,es,color,sofá gris claro,Sofá de tres plazas gris oscuro,conflict,conflict,,conflict
+109,es,color,nevera blanca,Frigorífico blanco mate de dos puertas,match,match,,match
+110,es,color,móvil negro,Teléfono libre con funda negra de regalo,unknown,unknown,,unknown
+111,es,condition,bicicleta de segunda mano,Bicicleta con sillín de segunda mano incluido,unknown,unknown,,unknown
+112,es,condition,tablet como nueva,Tablet con pantalla rota y golpes en las esquinas,conflict,conflict,,conflict
+113,es,condition,lavadora nueva,Lavadora usada con motor nuevo,conflict,conflict,,conflict
+114,es,condition,televisor averiado,Televisor sin imagen para piezas,match,match,,match
+115,es,condition,auriculares nuevos,"Auriculares como nuevos, usados dos veces",conflict,conflict,,conflict
+116,es,condition,teléfono usado,Móvil nuevo sin abrir,conflict,conflict,,conflict
+117,es,condition,cámara nueva,Cámara digital a estrenar con precinto intacto,match,match,,match
+118,es,condition,consola de segunda mano,Consola usada durante seis meses,match,match,,match
+119,es,condition,impresora nueva,Impresora de nueva generación con wifi,unknown,unknown,,unknown
+120,es,condition,portátil reacondicionado,Portátil revisado y reacondicionado por el fabricante,match,match,,match
+121,pl,diagonal,telewizor 50 cali,Telewizor z matrycą 50 Hz,unknown,unknown,,unknown
+122,pl,diagonal,radio samochodowe z ekranem 9 cali,"Radio z ekranem dotykowym 10,1 cala",conflict,conflict,,conflict
+123,pl,diagonal,"telefon 6,5 cala","Smartfon z wyświetlaczem 6,1 cala",conflict,conflict,,conflict
+124,pl,diagonal,tablet do 10 cali,"Tablet dla dzieci 8,7 cala",match,match,,match
+125,pl,diagonal,monitor co najmniej 27 cali,Monitor gamingowy 24 cale,conflict,conflict,,conflict
+126,pl,diagonal,telewizor 55 cali,"Telewizor Smart LED o przekątnej 139,7 cm",match,match,,match
+127,pl,diagonal,czytnik e-booków 7 cali,Czytnik 6″ z etui na urządzenia do 7 cali,conflict,conflict,,conflict
+128,pl,diagonal,"laptop 15,6 cala",Laptop biurowy z ekranem 15.6″,match,match,,match
+129,pl,diagonal,notebook 14 cali,Notebook z procesorem 14. generacji,unknown,unknown,,unknown
+130,pl,diagonal,monitor od 24 do 27 cali,Monitor IPS 27-calowy z regulacją wysokości,match,match,,match
+131,pl,color,biały stół,Stół dębowy z białymi nogami,unknown,unknown,,unknown
+132,pl,color,jasnoszara sofa,Kanapa rozkładana ciemnoszara,conflict,conflict,,conflict
+133,pl,color,niebieska kurtka,Kurtka przeciwdeszczowa ciemnoniebieska,match,match,,match
+134,pl,color,srebrny laptop,Laptop z logo w kolorze srebrnym,unknown,unknown,,unknown
+135,pl,color,brązowe buty,Buty trekkingowe ze skóry naturalnej,unknown,unknown,,unknown
+136,pl,color,różowe słuchawki,Białe słuchawki z różowym etui,conflict,conflict,,conflict
+137,pl,color,żółty czajnik,Czajnik elektryczny w kolorze cytrynowym,match,match,,match
+138,pl,color,zielona sukienka,Sukienka w odcieniu butelkowej zieleni,match,match,,match
+139,pl,color,czerwony rower,Rower czarny z czerwonym koszykiem,conflict,conflict,,conflict
+140,pl,color,czarny plecak,Plecak miejski w kolorze głębokiej czerni,match,match,,match
+141,pl,condition,nowy telefon,Fabrycznie nowy smartfon w zaplombowanym pudełku,match,match,,match
+142,pl,condition,odnowiony laptop,Laptop odnowiony przez producenta,match,match,,match
+143,pl,condition,używany odkurzacz,Odkurzacz z używaną szczotką w zestawie,unknown,unknown,,unknown
+144,pl,condition,nowa pralka,Pralka używana z nową pompą,conflict,conflict,,conflict
+145,pl,condition,nowa konsola,"Konsola jak nowa, grana tylko raz",conflict,conflict,,conflict
+146,pl,condition,aparat jak nowy,Aparat z licznymi rysami i pękniętą obudową,conflict,conflict,,conflict
+147,pl,condition,używany telewizor,"Telewizor nowy, nigdy nierozpakowany",conflict,conflict,,conflict
+148,pl,condition,używany rower,Rower po dwóch sezonach jazdy,match,match,,match
+149,pl,condition,uszkodzony tablet,"Tablet nie włącza się, sprzedaję na części",match,match,,match
+150,pl,condition,nowa drukarka,Drukarka laserowa z nowej serii,unknown,unknown,,unknown

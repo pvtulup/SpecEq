@@ -9,9 +9,11 @@ from decimal import Context, Decimal, localcontext
 from functools import lru_cache
 
 from . import _batch
-from ._attributes import _DEVICE, _candidates, attributes, size_status
+from ._attributes import _DEVICE, _SCREEN_EXTRA, _SCREEN_HINT, _candidates, attributes, size_status
+from ._colors import FAMILIES
+from ._conditions import compare_conditions
 from ._constraints import constraint_status
-from ._native import BLOCK_SIZE, BatchRow, batchable
+from ._native import BLOCK_SIZE, NATIVE_BLOCK_SIZE, BatchRow, batchable
 from ._policy import Policy, Tolerance
 from ._quantities import (
     BUILTIN,
@@ -48,11 +50,20 @@ def extract(text: str) -> tuple[Spec, ...]:
     return _extract(text, BUILTIN)
 
 
+def _screen_text(raw: str) -> str:
+    # Hide only the extra size from both extraction and model-code rules.
+    if _SCREEN_HINT.search(raw):
+        return _SCREEN_EXTRA.sub(r"\g<link>\g<lead> \g<monitor>", raw)
+    return raw
+
+
 def _extract(text: str, table: UnitTable) -> tuple[Spec, ...]:
     # In product comparisons the raw title and its normalized form often
     # coincide. Share immutable specs only for the same unit table and text.
     return _memoized_for_evaluation(
-        table, text, lambda raw: extract_quantities(raw, table) + tuple(attributes(raw))
+        table,
+        _screen_text(text),
+        lambda raw: extract_quantities(raw, table) + tuple(attributes(raw)),
     )
 
 
@@ -114,7 +125,7 @@ def _comparison_fields(
         and len(text) <= _PARSE_CACHE_MAX_TEXT_LENGTH
     ):
         specs = _query_specs(text, native and _batch.available)
-    elif row is None:
+    elif row is None or _screen_text(text) != text:
         specs = _extract(text, policy.table)
     elif source is not None and source.batch_specs is not None and source.raw == text:
         specs = source.batch_specs
@@ -160,6 +171,7 @@ def _comparison_fields(
 def _context(
     raw: str, fields: dict[str, list[Spec]], policy: Policy, masked: set[str] | frozenset[str]
 ) -> str:
+    raw = _screen_text(raw)
     # Labelled capacities already have explicit checks. Context rules can
     # otherwise read "RAM 24 GB" as a model code or mix RAM and drive sizes.
     if "ram" in fields and ("storage" not in fields or _DRIVE.search(raw)):
@@ -186,6 +198,14 @@ def _context(
             }:
                 raw = raw.replace(spec.source, " ")
     return raw.strip()
+
+
+def _color_status(want: str, found: str, exclude: bool) -> Status:
+    if want == found or FAMILIES.get(found) == want:
+        return "conflict" if exclude else "match"
+    if FAMILIES.get(want) == found or {want, found} == {"navy", "dark blue"}:
+        return "unknown"
+    return "match" if exclude else "conflict"
 
 
 def _compare(
@@ -235,7 +255,16 @@ def _compare(
         left = {s.value for s in expected}
         right = {s.value for s in actual}
         status: Status = "unknown"
-        if any(s.operator != "eq" for s in (*expected, *actual)):
+        if attr == "condition":
+            status = compare_conditions(expected, actual)
+        elif (
+            attr == "color"
+            and len(expected) == 1
+            and len(right) == 1
+            and all(s.operator == "eq" for s in actual)
+        ):
+            status = _color_status(expected[0].value, actual[0].value, expected[0].operator == "ne")
+        elif any(s.operator != "eq" for s in (*expected, *actual)):
             status = constraint_status(expected, actual)
         elif attr == "shoe_size":
             status = size_status(text, title, expected, actual)
@@ -255,8 +284,14 @@ def _compare(
         actual = candidate.get(attr, [])
         if symmetric and actual:
             continue  # The reverse comparison reports the missing side.
-        present = len({s.value for s in actual}) == 1 and all(s.operator == "eq" for s in actual)
-        checks.append(Check(attr, "match" if present else "unknown", (), tuple(actual)))
+        if attr == "condition":
+            status = compare_conditions([], actual)
+        else:
+            present = len({s.value for s in actual}) == 1 and all(
+                s.operator == "eq" for s in actual
+            )
+            status = "match" if present else "unknown"
+        checks.append(Check(attr, status, (), tuple(actual)))
     if not any(c.status == "conflict" for c in checks):
         rule = first_conflict_rule(
             _context(text, query, policy, masked),
@@ -553,8 +588,8 @@ def _native_many(
                 )
             yield Result(status, checks, _rules=applied)
 
-    for start in range(0, len(titles), BLOCK_SIZE):
-        block = titles[start : start + BLOCK_SIZE]
+    for start in range(0, len(titles), NATIVE_BLOCK_SIZE):
+        block = titles[start : start + NATIVE_BLOCK_SIZE]
         if q is None or any(type(t) is not str for t in block):
             yield from map(fallback, checked_titles(block, start))
             continue

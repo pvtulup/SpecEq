@@ -156,6 +156,23 @@ fn numbers(rx: &Regex, text: &str) -> Vec<u32> {
         .collect()
 }
 
+// These guards depend only on the query. Evaluate them once per block,
+// keeping the same ordered rule loop for scalar and batched comparisons.
+struct PreparedQuery<'a> {
+    facts: &'a Facts,
+    semantic: bool,
+    plane: bool,
+    ring: bool,
+    camera: bool,
+    context_dimension: bool,
+    wear: bool,
+    thread: bool,
+    weight: bool,
+    pack_count: bool,
+    count: bool,
+    identity: bool,
+}
+
 impl RuleEngine {
     fn generations(&self, text: &str) -> Vec<u8> {
         self.ddr
@@ -170,14 +187,42 @@ impl RuleEngine {
             .collect()
     }
 
-    fn category(&self, q: &str, t: &str) -> bool {
-        (self.plane.is_match(q) && !t.contains("рубанок"))
-            || (q.contains("кольц")
-                && !any(q, &["попсокет", "ремешок"])
-                && !any(t, &["попсокет", "ремешок", "кольц", "ring"]))
-            || (self.camera.is_match(q)
-                && !any(q, &["смартфон", "phone"])
-                && !any(t, &["камер", "camera", "webcam", "видеонаблюд"]))
+    fn prepare<'a>(&self, facts: &'a Facts) -> PreparedQuery<'a> {
+        let q = facts.text.as_str();
+        PreparedQuery {
+            facts,
+            semantic: !q.is_ascii() || self.semantic.is_match(q),
+            plane: self.plane.is_match(q),
+            ring: q.contains("кольц") && !any(q, &["попсокет", "ремешок"]),
+            camera: self.camera.is_match(q) && !any(q, &["смартфон", "phone"]),
+            context_dimension: any(
+                q,
+                &["коврик", "ковер", "простын", "зеркало", "кофр", "телескоп"],
+            ),
+            wear: self.wear.iter().any(|s| q.contains(s)),
+            thread: any(q, &["кран", "bugatti", "муфтов"]),
+            weight: any(
+                q,
+                &[
+                    "киноа",
+                    "корм",
+                    "рис",
+                    "греч",
+                    "сахар",
+                    "мука",
+                    "чипс",
+                    "печенье",
+                    "воблер",
+                ],
+            ),
+            pack_count: any(q, &["шт", "уп", "порц", "линз", "x", "х"]),
+            count: self.count.is_match(q),
+            identity: !facts.codes.is_empty()
+                || !facts.f.brands.is_empty()
+                || !facts.f.phones.is_empty()
+                || !facts.f.series.is_empty()
+                || !facts.f.suffix.is_empty(),
+        }
     }
 
     fn months(&self, text: &str) -> Vec<u32> {
@@ -218,7 +263,8 @@ impl RuleEngine {
                 .any(|&x| b.iter().any(|&y| (x - y).abs() <= 0.05_f64.max(x * 0.02)))
     }
 
-    fn build(&self, a: &Facts, b: &Facts) -> Plan {
+    fn build(&self, query: &PreparedQuery, b: &Facts) -> Plan {
+        let a = query.facts;
         let q = a.text.as_str();
         let t = b.text.as_str();
         if !a.hints.supported || !b.hints.supported {
@@ -241,9 +287,7 @@ impl RuleEngine {
         for (i, key) in self.order.iter().enumerate() {
             let verdict = match key.as_str() {
                 "semantic" => {
-                    (!q.is_ascii()
-                        || self.semantic.is_match(q)
-                        || any(t, &["держатель", "телевизор"]))
+                    (query.semantic || any(t, &["держатель", "телевизор"]))
                         && semantic::conflict(a, b, &self.tables)
                 }
                 "sim" => sim(a, b),
@@ -300,22 +344,17 @@ impl RuleEngine {
                 "diopter" => differing(&a.diopters, &b.diopters, 0.01),
                 "dimension" => dimension(a, b),
                 "measure" => measure(a, b),
-                "context_dimension" => {
-                    (any(
-                        q,
-                        &["коврик", "ковер", "простын", "зеркало", "кофр", "телескоп"],
-                    )) && context_dimension(a, b)
-                }
+                "context_dimension" => query.context_dimension && context_dimension(a, b),
                 "drill_bit" => {
                     (q.contains("сверло") && t.contains("сверло"))
                         && differing(&a.f.drill.0, &b.f.drill.1, 0.05)
                 }
                 "size" => {
-                    (self.wear.iter().any(|s| q.contains(s)))
+                    query.wear
                         && (disjoint(&a.f.wear.0, &b.f.wear.0)
                             || disjoint(&a.f.wear.1, &b.f.wear.1))
                 }
-                "thread" => (any(q, &["кран", "bugatti", "муфтов"])) && thread(q, t),
+                "thread" => query.thread && thread(q, t),
                 "bike_tire" => {
                     (q.contains("покрыш") && q.contains("велосипед"))
                         && matches!((&a.f.bike, &b.f.rim), (Some((x, y)), Some((u, v))) if x != u || (y - v).abs() > 0.03)
@@ -341,24 +380,9 @@ impl RuleEngine {
                                 .any(|size| wanted.contains(size))
                     }
                 }
-                "explicit_weight" => {
-                    (any(
-                        q,
-                        &[
-                            "киноа",
-                            "корм",
-                            "рис",
-                            "греч",
-                            "сахар",
-                            "мука",
-                            "чипс",
-                            "печенье",
-                            "воблер",
-                        ],
-                    )) && explicit_weight(a, b)
-                }
+                "explicit_weight" => query.weight && explicit_weight(a, b),
                 "current" => (a.hints.current || b.hints.current) && self.current_conflict(q, t),
-                "pack_count" => (any(q, &["шт", "уп", "порц", "линз", "x", "х"])) && pack(a, b),
+                "pack_count" => query.pack_count && pack(a, b),
                 "size_token" => {
                     (a.hints.size || b.hints.size) && disjoint(&self.sizes(q), &self.sizes(t))
                 }
@@ -366,13 +390,17 @@ impl RuleEngine {
                     (tv) && (!a.tv_box() && !b.tv_box() && disjoint(&a.f.tv, &b.f.tv))
                 }
                 "furniture_size" => (a.hints.furniture || b.hints.furniture) && furniture(a, b),
-                "category_requirement" => self.category(q, t),
+                "category_requirement" => {
+                    (query.plane && !t.contains("рубанок"))
+                        || (query.ring && !any(t, &["попсокет", "ремешок", "кольц", "ring"]))
+                        || (query.camera && !any(t, &["камер", "camera", "webcam", "видеонаблюд"]))
+                }
                 "filter_cartridge" => {
                     (a.hints.filter || b.hints.filter)
                         && any(q, &["кристалл", "crystal", "eco", "h pro"])
                         && self.cartridge.is_match(t)
                 }
-                "count" => (self.count.is_match(q)) && count(a, b),
+                "count" => query.count && count(a, b),
                 "brand" => brand(a, b, &self.tables),
                 "same_brand_model" => same_brand(a, b, &self.tables),
                 "generic_code" => generic(a, b, &self.tables),
@@ -436,7 +464,7 @@ impl RuleEngine {
     }
 
     fn evaluate(&self, query: &Facts, title: &Facts) -> Plan {
-        self.build(query, title)
+        self.build(&self.prepare(query), title)
     }
     fn batch(
         &self,
@@ -454,10 +482,11 @@ impl RuleEngine {
         }
         let rows: Vec<_> = titles.iter().zip(facts.iter().map(|p| p.get())).collect();
         Ok(py.detach(|| {
+            let prepared = self.prepare(query);
             map_rows(&rows, |(title, data)| {
                 (
                     data.raw.clone(),
-                    self.build(query, data),
+                    self.build(&prepared, data),
                     quantities.scan(title),
                     attributes.matches(title),
                 )

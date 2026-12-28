@@ -8,6 +8,14 @@ come from new, hand-written multilingual vocabulary tables and deterministic
 templates. No catalog imports, workplace data, external services or SpecEq
 predictions are used for labeling.
 
+See the separate [blind LLM review of 300 attribute pairs](attributes.md) for
+diagonals, colors and product condition and the [150-pair follow-up](attributes.md#fresh-generalization-check).
+They have separate labels and a shared scorer.
+
+The [1.0 evaluation](1.0.md) records the first and only holdout run
+for this candidate. Keep these families out of future tuning if comparing
+to the frozen score. Use a new set for a new independent assessment.
+
 ## Reproduce
 
 From the repository root with the desired SpecEq version installed:
@@ -33,8 +41,8 @@ formatting, excluding file I/O and report generation. Use the separate
   vocabulary, even when a term is identical across languages.
 - 500 pairs per category, five named product families per category. Four
   families enter development and the fifth enters the holdout across all
-  languages. Use the 4,000 development pairs for rule changes. Reserve
-  `--split holdout` (1,000 pairs) for final evaluation. `--split all` pools
+  languages. Use the 4,000 development pairs for rule changes. The 1.0
+  evaluation used `--split holdout` (1,000 pairs). `--split all` pools
   both partitions and should not be used for tuning.
 - The holdout shares templates, values and unit conventions with development.
   It is public and tests transfer to different family names. It cannot
@@ -148,7 +156,7 @@ existing ambiguity check. Contextual rules can still find other conflicts.
 
 The change brought development accuracy from 99.2% to 100%. CI checks
 these 4,000 decisions against the unchanged CSV and reports failing IDs.
-The 1,000 reserved pairs were not scored. A new catalog can use different
+This development step excluded the 1,000 reserved pairs. A new catalog can use different
 capacity conventions, so review false conflicts before deploying a filter.
 
 ## Domain probes

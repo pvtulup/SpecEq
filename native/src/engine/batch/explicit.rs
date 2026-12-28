@@ -14,6 +14,25 @@ fn domain_specs(out: &mut Vec<Spec>, attr: &str, c: &regex::Captures<'_>) {
         }
     };
     match attr {
+        "furniture_color" => add("color", "natural".into(), ""),
+        "diagonal" if c.name("extent").is_some() => (),
+        "diagonal" => {
+            if let Some(cm) = c.get(1).or_else(|| c.get(2)).or_else(|| c.name("tv_cm")) {
+                let inches = num(cm.as_str()) / 2.54;
+                let source = c.name("tv_size").map_or(&c[0], |m| m.as_str());
+                out.push((
+                    attr.into(),
+                    decimal(&format!("{inches:.6}")),
+                    "in".into(),
+                    source.into(),
+                    "eq".into(),
+                ));
+            } else if let Some(n) = c.get(3).or_else(|| c.get(4)) {
+                if let Some(value) = scale(n.as_str(), 1000) {
+                    add(attr, value, "in");
+                }
+            }
+        }
         "diameter" | "fan_size" | "hose_length" | "hose_diameter" | "port_count" | "megapixels" => {
             let Some(number) = c.name("value") else {
                 return;
@@ -300,7 +319,64 @@ impl Batch {
         }
         Some(out)
     }
+    fn add_term(
+        &self,
+        out: &mut Vec<Spec>,
+        raw: &str,
+        attr: &str,
+        value: &str,
+        m: regex::Match<'_>,
+    ) -> Option<()> {
+        if matches!(attr, "color" | "condition") {
+            let before = tail(&raw[..m.start()], 64);
+            let after = head(&raw[m.end()..], 48);
+            let matches = |key: &str, text: &str| self.patterns[key].get()?.is_match(text).ok();
+            if (value == "new" && matches("new_suffix", &raw[m.end()..])?)
+                || (matches!(value, "damaged" | "broken" | "cosmetic_wear")
+                    && matches("packaging", &raw[m.end()..])?)
+                || (attr == "condition" && matches("no_wear", tail(before, 24))?)
+                || (attr == "color"
+                    && (matches("light_before", before)?
+                        || (matches("light_after", after)? && matches("light_context", before)?)))
+                || matches("part_before", before)?
+                || (matches("link_before", before)? && matches("part_after", after)?)
+            {
+                return Some(());
+            }
+        }
+        if matches!(
+            attr,
+            "condition" | "grade" | "material" | "color" | "finish" | "coating"
+        ) {
+            if let Some(prefix) =
+                rx!(r"(?i)\b(?:not|не|nicht|no|nie)\s+$").find(tail(&raw[..m.start()], 16))
+            {
+                if value == "cosmetic_wear" {
+                    return Some(());
+                }
+                out.push((
+                    attr.into(),
+                    value.into(),
+                    String::new(),
+                    format!("{}{}", prefix.as_str(), m.as_str()),
+                    "ne".into(),
+                ));
+                return Some(());
+            }
+        }
+        out.push((
+            attr.into(),
+            value.into(),
+            String::new(),
+            m.as_str().to_owned(),
+            "eq".into(),
+        ));
+        Some(())
+    }
+
     pub(super) fn explicit(&self, raw: &str) -> Option<Vec<Spec>> {
+        let clean = self.screen_text(raw);
+        let raw = clean.as_ref();
         let mut out = Vec::new();
         let readings = match self.scanner.get().scan(raw) {
             Some(r) => r,
@@ -317,7 +393,7 @@ impl Batch {
         {
             return None;
         }
-        for i in self.attr_filter.matches(raw).into_iter() {
+        for i in self.attr_filter.matches(&raw.to_lowercase()).into_iter() {
             let (attr, r, terms) = &self.attributes[i];
             if terms.is_empty() {
                 if let Some(context) = self.patterns.get(attr) {
@@ -333,6 +409,12 @@ impl Batch {
             if attr == "clothing_size"
                 && !self.patterns["apparel_context"].get()?.is_match(raw).ok()?
             {
+                continue;
+            }
+            if matches!(attr.as_str(), "color" | "condition") {
+                for (index, m) in crate::term_matches(r, raw) {
+                    self.add_term(&mut out, raw, attr, terms.get(index)?, m)?;
+                }
                 continue;
             }
             for c in r.captures_iter(raw) {
@@ -446,33 +528,7 @@ impl Batch {
                 {
                     continue;
                 }
-                if value == "new" && rx!(r"(?i)^\s+balance\b").is_match(&raw[m.end()..]) {
-                    continue;
-                }
-                if matches!(
-                    attr.as_str(),
-                    "condition" | "grade" | "material" | "color" | "finish" | "coating"
-                ) {
-                    if let Some(prefix) =
-                        rx!(r"(?i)\b(?:not|не|nicht|no|nie)\s+$").find(tail(&raw[..m.start()], 16))
-                    {
-                        out.push((
-                            attr.clone(),
-                            value.clone(),
-                            String::new(),
-                            format!("{}{}", prefix.as_str(), m.as_str()),
-                            "ne".into(),
-                        ));
-                        continue;
-                    }
-                }
-                out.push((
-                    attr.clone(),
-                    value.clone(),
-                    String::new(),
-                    m.as_str().to_owned(),
-                    "eq".into(),
-                ));
+                self.add_term(&mut out, raw, attr, value, m)?;
                 if attr == "usb_connector" {
                     if let Some(other) = rx!(r"(?i)^\s*/\s*([abc])\b").captures(&raw[m.end()..]) {
                         out.push((

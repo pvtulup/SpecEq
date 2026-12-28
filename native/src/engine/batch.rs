@@ -64,6 +64,7 @@ struct Options {
 }
 
 type ShoeCharts = HashMap<String, HashMap<String, usize>>;
+type Conditions = HashMap<String, HashMap<String, String>>;
 type Vocabulary = Vec<(String, String, Vec<String>)>;
 // Attribute, canonical value, unit, original evidence and operator.
 type Spec = (String, String, String, String, String);
@@ -77,9 +78,13 @@ pub struct Batch {
     scanner: Py<Quantities>,
     brands: Set,
     mobile_family: Regex,
+    screen_hint: Regex,
+    screen_extra: Regex,
     memory_prefix: Regex,
     memory_suffix: Regex,
     shoe_charts: ShoeCharts,
+    color_families: HashMap<String, String>,
+    conditions: Conditions,
     attr_filter: regex::RegexSet,
     attributes: Vec<(String, Regex, Vec<String>)>,
     types: Vec<LazyPattern>,
@@ -124,22 +129,33 @@ impl Batch {
         codes: Py<Codes>,
         scanner: Py<Quantities>,
         brands: Set,
-        vocabulary: (Vocabulary, ShoeCharts, Vec<String>),
+        vocabulary: (
+            Vocabulary,
+            ShoeCharts,
+            HashMap<String, String>,
+            Conditions,
+            Vec<String>,
+        ),
         patterns: HashMap<String, String>,
         series: Vec<(String, String)>,
         filter: Py<PatternSet>,
     ) -> PyResult<Self> {
-        let (attributes, shoe_charts, types) = vocabulary;
+        let (attributes, shoe_charts, color_families, conditions, types) = vocabulary;
         Ok(Self {
             codes,
             scanner,
             brands,
             filter,
             shoe_charts,
+            color_families,
+            conditions,
+            screen_hint: compile(&patterns["screen_hint"])?,
+            screen_extra: compile(&patterns["screen_extra"])?,
             memory_prefix: compile(&patterns["memory_prefix"])?,
             memory_suffix: compile(&patterns["memory_suffix"])?,
             mobile_family: compile(&patterns["mobile_family"])?,
-            // Dropping boundaries only adds candidates. The original patterns verify each hit.
+            // Match lowercase hints against one folded title. The original
+            // case-insensitive patterns still verify boundaries and capture source text.
             attr_filter: regex::RegexSetBuilder::new(attributes.iter().map(|(key, s, _)| {
                 let guard = if key == "clothing_size" {
                     &patterns["apparel_context"]
@@ -148,12 +164,20 @@ impl Batch {
                 };
                 guard.replace(r"\b", "").replace(r"\d", "[0-9]")
             }))
-            .case_insensitive(true)
+            // Keep the multilingual prefilter from repeatedly rebuilding DFA states.
+            .dfa_size_limit(4 * 1024 * 1024)
             .build()
             .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))?,
             attributes: attributes
                 .into_iter()
-                .map(|(key, s, values)| Ok((key, compile(&s)?, values)))
+                .map(|(key, s, values)| {
+                    let pattern = if matches!(key.as_str(), "color" | "condition") {
+                        crate::compile_terms(&s)?
+                    } else {
+                        compile(&s)?
+                    };
+                    Ok((key, pattern, values))
+                })
                 .collect::<PyResult<_>>()?,
             types: types.into_iter().map(LazyPattern::new).collect(),
             patterns: patterns
@@ -208,6 +232,7 @@ impl Batch {
         options: Options,
     ) -> Bound<'py, pyo3::types::PyBytes> {
         let codes = py.detach(|| {
+            let query = &engine.prepare(query);
             map_rows(&titles, |item| {
                 self.rank(engine, query, &expected, item.get(), &options)
             })
@@ -227,6 +252,7 @@ impl Batch {
         options: Options,
     ) -> Bound<'py, pyo3::types::PyBytes> {
         let codes = py.detach(|| {
+            let query = &engine.prepare(query);
             map_rows(&titles, |raw| {
                 self.rank(
                     engine,
@@ -245,7 +271,7 @@ impl Batch {
     fn rank(
         &self,
         engine: &RuleEngine,
-        query: &Facts,
+        query: &PreparedQuery,
         expected: &Expected,
         item: &Title,
         options: &Options,
@@ -266,6 +292,7 @@ impl Batch {
         titles: &'a [Py<Title>],
         options: Option<&Options>,
     ) -> Vec<Option<Outcome<'a>>> {
+        let query = &engine.prepare(query);
         map_rows(titles, |item| {
             self.evaluate_one::<true>(engine, query, expected, item.get(), options)
         })
@@ -287,7 +314,7 @@ impl Batch {
     fn evaluate_one<'a, const DETAILS: bool>(
         &self,
         engine: &RuleEngine,
-        query: &Facts,
+        query: &PreparedQuery,
         expected: &Expected,
         item: &'a Title,
         options: Option<&Options>,
@@ -305,7 +332,7 @@ impl Batch {
         if options.is_some_and(|o| o.memory) && original.contains('/') && phone(original) {
             return None;
         }
-        let raw = options.map_or(query.raw.as_str(), |o| o.raw.as_str());
+        let raw = options.map_or(query.facts.raw.as_str(), |o| o.raw.as_str());
         let (status, checks) =
             explicit_status::<DETAILS>(expected, readings, raw, original, options, self)?;
         if status == "conflict" {
@@ -331,17 +358,13 @@ impl Batch {
         } else {
             // Codes, model families and brands can only contradict a
             // corresponding query signal. Never cache a partial context.
-            let identity = !query.codes.is_empty()
-                || !query.f.brands.is_empty()
-                || !query.f.phones.is_empty()
-                || !query.f.series.is_empty()
-                || !query.f.suffix.is_empty();
+            let identity = query.identity;
             temporary =
                 self.parse_context(original, readings, policy.map(|o| &o.ignored), identity)?;
             &temporary
         };
         let mut rule = None;
-        if !query.raw.is_empty() && !t.raw.is_empty() {
+        if !query.facts.raw.is_empty() && !t.raw.is_empty() {
             let plan = engine.build(query, t);
             if !plan.complete {
                 return None;
@@ -399,6 +422,13 @@ impl Batch {
         ))
     }
 
+    fn screen_text<'a>(&self, raw: &'a str) -> std::borrow::Cow<'a, str> {
+        if self.screen_hint.is_match(raw) {
+            return self.screen_extra.replace_all(raw, "$link$lead $monitor");
+        }
+        std::borrow::Cow::Borrowed(raw)
+    }
+
     fn parse_context(
         &self,
         raw: &str,
@@ -408,7 +438,7 @@ impl Batch {
     ) -> Option<Facts> {
         let memory = readings.iter().any(|r| r.0 == "ram")
             && (!readings.iter().any(|r| r.0 == "storage") || drive(raw));
-        let mut context = std::borrow::Cow::Borrowed(raw);
+        let mut context = self.screen_text(raw);
         for r in readings {
             let mask = memory && matches!(r.0.as_str(), "ram" | "storage")
                 || ignored.is_some_and(|keys| keys.contains(&r.0) && !r.0.starts_with("total_"));
@@ -464,6 +494,64 @@ fn shoe_status(batch: &Batch, a: &Spec, b: &Spec, raw: &str, title: &str) -> Opt
     })
 }
 
+impl Batch {
+    // Distinct observations can describe different aspects of one item.
+    // Keep this path off the common single-label comparison.
+    fn mixed_conditions(&self, expected: &[Spec], readings: &[Spec]) -> Option<&'static str> {
+        let distinct = |items: &[Spec]| -> Option<Vec<String>> {
+            let mut values: Vec<String> = Vec::new();
+            for s in items.iter().filter(|s| s.0 == "condition" && s.4 == "eq") {
+                if !values.contains(&s.1) {
+                    let row = self.conditions.get(&s.1)?;
+                    if values.iter().any(|v| row[v] == "conflict") {
+                        return None;
+                    }
+                    values.push(s.1.clone());
+                }
+            }
+            Some(values)
+        };
+        if readings.iter().any(|s| s.0 == "condition" && s.4 != "eq")
+            || distinct(expected).is_none()
+        {
+            return Some("unknown");
+        }
+        let Some(found) = distinct(readings) else {
+            return Some("unknown");
+        };
+        let mut result = "match";
+        for spec in expected {
+            let row = self.conditions.get(&spec.1)?;
+            let positive = found.iter().any(|v| row[v] == "match");
+            if !positive && !found.iter().any(|v| row[v] == "conflict") {
+                result = "unknown";
+            } else if positive == (spec.4 == "ne") {
+                return Some("conflict");
+            }
+        }
+        Some(result)
+    }
+
+    fn color_status(&self, want: &str, found: &str, exclude: bool) -> &'static str {
+        let family = |name: &str| self.color_families.get(name).map(String::as_str);
+        if want == found || family(found) == Some(want) {
+            if exclude {
+                "conflict"
+            } else {
+                "match"
+            }
+        } else if family(want) == Some(found)
+            || matches!((want, found), ("navy", "dark blue") | ("dark blue", "navy"))
+        {
+            "unknown"
+        } else if exclude {
+            "match"
+        } else {
+            "conflict"
+        }
+    }
+}
+
 fn explicit_status<'a, const DETAILS: bool>(
     expected: &Expected,
     readings: &'a [Spec],
@@ -491,8 +579,24 @@ fn explicit_status<'a, const DETAILS: bool>(
         }
         let status = match (left.first(), first) {
             (_, None) => "unknown",
+            (_, Some(_)) if attr == "condition" && (uncertain || left.len() > 1) => {
+                batch.mixed_conditions(left, readings)?
+            }
             _ if uncertain => "unknown",
+            (Some(a), Some(b)) if attr == "condition" => {
+                match (
+                    batch.conditions.get(&a.1)?.get(&b.1)?.as_str(),
+                    a.4.as_str(),
+                ) {
+                    ("match", "eq") | ("conflict", "ne") => "match",
+                    ("conflict", "eq") | ("match", "ne") => "conflict",
+                    _ => "unknown",
+                }
+            }
             (None, _) => "match",
+            (Some(a), Some(b)) if attr == "color" && left.len() == 1 => {
+                batch.color_status(&a.1, &b.1, a.4 == "ne")
+            }
             (_, Some(b)) if left.iter().any(|v| v.4 != "eq") => constraint(left, &b.1),
             (Some(a), _) if left.iter().any(|r| r.1 != a.1) => "unknown",
             (Some(a), Some(b))
@@ -571,9 +675,15 @@ fn phone(s: &str) -> bool {
     rx!(r"(?i)\b(?:iphone|айфон|pixel|galaxy|samsung\s+s)\s*\d*").is_match(s)
 }
 fn head(s: &str, n: usize) -> &str {
+    if s.len() <= n {
+        return s;
+    }
     &s[..s.char_indices().nth(n).map_or(s.len(), |x| x.0)]
 }
 fn tail(s: &str, n: usize) -> &str {
+    if s.len() <= n {
+        return s;
+    }
     &s[s.char_indices()
         .rev()
         .nth(n)

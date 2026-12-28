@@ -51,6 +51,34 @@ fn speceq_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PatternSet>()
 }
 
+// Unicode word boundaries force the regex engine off its DFA on non-ASCII
+// titles. Consume delimiters instead, then reuse the right one for the next
+// term. The named captures still contain just the original words.
+fn compile_terms(pattern: &str) -> PyResult<regex::Regex> {
+    let inner = pattern
+        .strip_prefix(r"\b")
+        .and_then(|p| p.strip_suffix(r"\b"))
+        .ok_or_else(|| PyValueError::new_err("expected a bounded term pattern"))?;
+    compile(&format!(r"(?:^|\W){inner}(?:$|\W)"))
+}
+
+fn term_matches<'a>(
+    pattern: &'a regex::Regex,
+    text: &'a str,
+) -> impl Iterator<Item = (usize, regex::Match<'a>)> {
+    let mut start = 0;
+    std::iter::from_fn(move || {
+        let c = pattern.captures_at(text, start)?;
+        let (index, word) = c
+            .iter()
+            .skip(1)
+            .enumerate()
+            .find_map(|(i, m)| m.map(|w| (i, w)))?;
+        start = word.end();
+        Some((index, word))
+    })
+}
+
 fn compile(pattern: &str) -> PyResult<regex::Regex> {
     regex::RegexBuilder::new(&pattern.replace(r"\d", "[0-9]"))
         .case_insensitive(true)

@@ -5,7 +5,7 @@ from functools import lru_cache
 from typing import Literal, TypeVar
 
 from . import _batch
-from ._native import BLOCK_SIZE
+from ._native import BLOCK_SIZE, NATIVE_BLOCK_SIZE
 from ._policy import Policy, Tolerance
 from ._quantities import BUILTIN
 from ._rules.engine import engine
@@ -49,10 +49,11 @@ def _ranks(query: str, titles: list[str] | tuple[str, ...], policy: Policy) -> I
     def fallback(title: str) -> int:
         return _RANK[_compare(query, parsed, title, policy=policy).status]
 
-    # Status bytes need fewer transfers than full comparison objects.
-    batch_size = 2 * BLOCK_SIZE
-    for start in range(0, len(titles), batch_size):
-        block = titles[start : start + batch_size]
+    # Status bytes are cheap. Align the first block with the default LRU
+    # so later blocks can stay on workers without creating Python handles.
+    block_size = max(NATIVE_BLOCK_SIZE, min(_TITLE_PARSE_CACHE_SIZE, 5000))
+    for start in range(0, len(titles), block_size):
+        block = titles[start : start + block_size]
         if q is None or any(type(t) is not str for t in block):
             yield from map(fallback, checked_titles(block, start))
             continue

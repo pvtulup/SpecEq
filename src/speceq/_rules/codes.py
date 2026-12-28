@@ -154,7 +154,9 @@ def _generic_code_conflict(q: Parsed, t: Parsed) -> bool:
         if re.fullmatch(r"\d{4}", code) and 1990 <= int(code) <= 2035:
             return False
         if re.fullmatch(
-            r"(?:ddr[345]\w*|gddr\d|cl\d{1,2}|[1-8]x\d{1,3}|\d{1,4}(?:gb|tb|гб|тб))", code
+            r"(?:ddr[345]\w*|gddr\d|cl\d{1,2}|[1-8]x\d{1,3}|\d{1,4}(?:gb|tb|гб|тб)|"
+            r"(?:tv|monitor|laptop|notebook|tablet)?\d+(?:in|inch(?:es)?|zoll|pulgadas|cal[iae]))",
+            code,
         ):
             return False
         return bool(

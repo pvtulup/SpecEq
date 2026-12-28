@@ -23,6 +23,8 @@ permissions:
 
 jobs:
   build:
+    outputs:
+      version: ${{ steps.metadata.outputs.version }}
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
@@ -32,6 +34,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - id: metadata
+        run: |
+          python -c "import tomllib; print('version=' + tomllib.load(open('pyproject.toml','rb'))['project']['version'])" >> "$GITHUB_OUTPUT"
       - run: python -m pip install build twine pytest
       - name: Prepare release highlights for the Python package
         if: inputs.windows_arm64_only == false
@@ -73,8 +78,37 @@ jobs:
           path: dist/
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
 
+  verify:
+    needs: [build, publish]
+    if: inputs.windows_arm64_only == false
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, windows-11-arm, macos-15, macos-15-intel]
+        python: ['3.13']
+        include:
+          - {os: ubuntu-latest, python: '3.10'}
+          - {os: ubuntu-latest, python: '3.11'}
+          - {os: ubuntu-latest, python: '3.12'}
+          - {os: ubuntu-latest, python: '3.14'}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          architecture: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
+      - run: python -I .github/scripts/check_install.py "${{ needs.build.outputs.version }}"
+      - name: Verify the musllinux wheel on Alpine
+        if: runner.os == 'Linux' && matrix.python == '3.13'
+        run: |
+          docker run --rm -v "$PWD:/work:ro" -w /work python:3.13-alpine \
+            python -I .github/scripts/check_install.py "${{ needs.build.outputs.version }}"
+
   announce:
-    needs: publish
+    needs: verify
     if: github.ref == 'refs/heads/main' && inputs.publish && !inputs.windows_arm64_only
     runs-on: ubuntu-latest
     permissions:
