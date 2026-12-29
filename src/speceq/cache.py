@@ -54,11 +54,14 @@ def clear_parse_cache() -> None:
     from ._rules import product_type
     from .core import _cached_query_facts, _query_specs
     from .datasets import _alternatives
+    from .quality import _builtin_value, _description_fields
 
     _cached_query_facts.cache_clear()
     _query_specs.cache_clear()
     product_type._cached.cache_clear()
     _alternatives.cache_clear()
+    _builtin_value.cache_clear()
+    _description_fields.cache_clear()
     _batch._cached.cache_clear()
     _batch._long_cached.cache_clear()
     _parse_query_cache_entry.cache_clear()

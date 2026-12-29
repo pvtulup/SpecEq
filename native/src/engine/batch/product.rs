@@ -29,6 +29,37 @@ struct Product {
     sku: Option<String>,
 }
 
+// Compact quality checks only need exact values. None blocks enrichment
+// when a field contains conflicting options or a non-equality constraint.
+type Fields = std::collections::BTreeMap<String, Option<(String, String)>>;
+
+impl Product {
+    fn fields(self) -> Fields {
+        let mut fields = Fields::new();
+        for (key, value, unit, _, op) in self.specs {
+            let item = (op == "eq").then_some((value, unit));
+            fields
+                .entry(key)
+                .and_modify(|old| {
+                    if *old != item {
+                        *old = None;
+                    }
+                })
+                .or_insert(item);
+        }
+        for (key, value) in [
+            ("category", self.category),
+            ("brand", self.brand),
+            ("model", self.model),
+        ] {
+            if let Some(value) = value {
+                fields.insert(key.into(), Some((value, String::new())));
+            }
+        }
+        fields
+    }
+}
+
 #[pymethods]
 impl ProductParser {
     #[new]
@@ -79,27 +110,26 @@ impl ProductParser {
             .transpose()
     }
 
+    fn quality_fields(
+        &self,
+        py: Python<'_>,
+        normalizer: &crate::normalize::Normalizer,
+        rows: Vec<String>,
+    ) -> Vec<Option<Fields>> {
+        py.detach(|| {
+            map_rows(&rows, |raw| {
+                self.read_row(normalizer, raw).map(|(_, p)| p.fields())
+            })
+        })
+    }
+
     fn batch_clean(
         &self,
         py: Python<'_>,
         normalizer: &crate::normalize::Normalizer,
         rows: Vec<String>,
     ) -> PyResult<Vec<Option<Object>>> {
-        let products = py.detach(|| {
-            map_rows(&rows, |raw| {
-                // Supported characters are NFC-stable. Combining marks and
-                // zero-width spaces fall back to Python through supported_title.
-                if raw.trim().len() != raw.len()
-                    || raw.contains("  ")
-                    || raw.contains(['\t', '\u{a0}'])
-                {
-                    let clean = raw.split_whitespace().collect::<Vec<_>>().join(" ");
-                    self.read_clean(normalizer, raw, &clean)
-                } else {
-                    self.read_clean(normalizer, raw, raw)
-                }
-            })
-        });
+        let products = py.detach(|| map_rows(&rows, |raw| self.read_row(normalizer, raw)));
         // Spec is frozen. Share identical evidence (including the original
         // source and operator) only within this bounded block of titles.
         let mut evidence = HashMap::new();
@@ -119,6 +149,21 @@ fn unique<T: Eq>(mut values: impl Iterator<Item = T>) -> Option<T> {
 }
 
 impl ProductParser {
+    fn read_row(
+        &self,
+        normalizer: &crate::normalize::Normalizer,
+        raw: &str,
+    ) -> Option<(String, Product)> {
+        // Supported characters are NFC-stable. Combining marks and
+        // zero-width spaces fall back to Python through supported_title.
+        if raw.trim().len() != raw.len() || raw.contains("  ") || raw.contains(['\t', '\u{a0}']) {
+            let clean = raw.split_whitespace().collect::<Vec<_>>().join(" ");
+            self.read_clean(normalizer, raw, &clean)
+        } else {
+            self.read_clean(normalizer, raw, raw)
+        }
+    }
+
     fn read_clean(
         &self,
         normalizer: &crate::normalize::Normalizer,

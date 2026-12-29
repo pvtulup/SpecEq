@@ -69,6 +69,20 @@ def pools():
 def extra_records():
     import speceq as s
 
+    reference = s.profile(f"phone {150 + i % 45} g" for i in range(3100))
+    yield "profile", "phone", reference
+    for name in ("cards.psv", "holdout.psv"):
+        with (ROOT / "quality" / name).open(encoding="utf-8") as file:
+            for record in csv.DictReader(file, delimiter="|"):
+                card = {"title": record["title"], "description": record["description"]}
+                key, value = record["field"], record["value"]
+                if key in {"brand", "sku", "gtin", "mpn", "model"}:
+                    card[key] = value
+                else:
+                    card["attributes"] = {key: value}
+                yield "validate", record["id"], s.validate(card, reference=reference)
+                yield "enrich", record["id"], s.enrich(card, reference=reference)
+
     query = "SSD 256 GB black"
     titles = ["SSD 128 GB black", "SSD 256 GB black", "SSD", "SSD 256 GB white"] * 9
     rows = [(query, title, i % 2) for i, title in enumerate(titles)]

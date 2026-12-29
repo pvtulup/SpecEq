@@ -29,10 +29,15 @@ def _text(value: object, key: str) -> str:
 
 
 def _attribute(parser: Parser, field: str, value: str) -> Spec:
-    specs = parser.parse(value).specs
+    text = value
+    if field == "diagonal" and value.endswith(" in"):
+        text += "ch"
+    specs = parser.parse(text).specs
     choices = [s for s in specs if s.attribute == field]
     if not choices and field in {"ram", "vram"}:
         choices = [s for s in specs if s.attribute == "storage"]
+    if not choices and field in {"total_volume", "total_mass"}:
+        choices = [s for s in specs if s.attribute == field.removeprefix("total_")]
     if len(choices) != 1 or choices[0].operator != "eq":
         raise ValueError(
             f"expected a single {field} value with its unit where applicable: {value!r}"

@@ -2,7 +2,7 @@
 
 [All guides](README.md) · [Examples](../README.md#quick-start)
 
-Import the names below from `speceq`. The top level exposes 12 operations,
+Import the names below from `speceq`. The top level exposes 15 operations,
 10 classes and the `Relation` type alias. Choose by the question you need to answer.
 
 | Question | Entry point | Output |
@@ -12,6 +12,9 @@ Import the names below from `speceq`. The top level exposes 12 operations,
 | What product does this title describe? | `parse(text)`, `parse_many(titles)` | A `Product` or an iterator of products. Source fragments refer to normalized text |
 | Does this title meet my requirements? | `compare(query, title)`, `compare_many(query, titles)` | A `Result` or an iterator of results with `Check` evidence |
 | How are two listings related? | `compare_products(left, right)` | A symmetric `ProductResult` with a `Relation` and an explanation |
+| Which fields need review? | [`validate(card)`](quality.md) | A report of missing, conflicting, ambiguous, invalid and unusual fields |
+| How can I fill gaps? | [`enrich(card)`](quality.md) | A copy with safe suggestions applied |
+| How complete is my catalog? | [`profile(cards)`](quality.md) | Field statistics and observed ranges by category |
 | Which candidates should I keep? | `filter_results(query, titles)` | A list in input order. Safe mode retains unknowns |
 | Which should I show first? | `rerank(query, titles)` | All candidates, stably grouped by match, unknown and conflict |
 | Which labels need review? | `audit(rows)` | An iterator of `AuditIssue` objects. An optional `AuditSummary` accumulates counts as you iterate |

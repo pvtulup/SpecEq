@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 1.2.0
+
+SpecEq 1.2 checks catalog cards for missing fields and conflicts, fills
+unambiguous gaps and profiles categories in a single pass. All three
+operations run offline without training a model.
+
+- Skip common accessory, compatibility and alternative clauses in catalog
+  quality checks. Recognize additional French and Ukrainian terms for black.
+
+- Infer required fields from category coverage and detect numeric outliers
+  with bounded quartile samples in Python and Rust. Explicit requirements
+  take precedence and older min/max profiles remain usable.
+
+- Add `validate()`, `enrich()` and `profile()` for catalog quality, with a
+  compact Rust extraction path and a Python fallback.
+- Accept canonical diagonal and pack total values in structured cards.
+
 ## 1.1.0
 
 SpecEq 1.1 compares structured product cards, exports numeric comparison

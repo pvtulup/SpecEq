@@ -4,6 +4,7 @@
 
 | Task | Guide |
 | --- | --- |
+| Validate and enrich cards or profile a catalog | [Catalog quality](quality.md) |
 | Find duplicate listings | [CatBoost catalog matching](ml.md) |
 | Choose a public entry point | [Python API and compatibility](api.md) |
 | Install and run SpecEq | [Installation](usage.md#installation), [command line](usage.md#command-line), [pandas and Polars](usage.md#pandas-and-polars) |

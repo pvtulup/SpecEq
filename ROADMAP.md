@@ -20,7 +20,17 @@ Versions track engineering milestones. The core stays usable offline without mod
 | 0.12 · Search quality | Implemented | Review false conflicts and ambiguous requirements in five languages. Track relevant items lost, irrelevant items removed and Recall@3 on fresh examples. |
 | 0.13 · API stability | Implemented | Audit public types, exceptions and compatibility. Check Python and Rust parity and benchmark cold and warm runs, memory use and large batches. |
 | 1.0 · Stable release | Released | [Quality report](benchmarks/quality/1.0.md), browser playground, versioned guides and verified installations. |
-| 1.1 · Features, scoring and ML matching | Implemented | Export numeric evidence and ship an optional offline CatBoost matcher for duplicate listings. |
+| 1.1 · Features, scoring and ML matching | Released | Export numeric evidence and ship an optional offline CatBoost matcher for duplicate listings. |
+
+## 1.2 · Catalog quality
+
+- [x] [Validate](docs/quality.md) required fields, ambiguous values, GTINs and conflicts between a title, description and structured attributes.
+- [x] Fill missing fields conservatively with `enrich()`. Preserve the input and existing values.
+- [x] Stream `profile()` by category, count usable and supplied values, and compare measurements against observed ranges.
+- [x] Compare Python and Rust results and throughput on [multilingual titles](benchmarks/catalog_quality.py).
+- [x] [Evaluate false alarms](benchmarks/quality/1.2.md) on synthetic cards with blind LLM labels, incomplete descriptions and seller-specific codes.
+- [x] [Infer required fields and robust ranges](docs/quality.md#automatic-checks) and test on skewed synthetic measurements.
+- [x] [Measure peak memory and throughput](benchmarks/quality/1.2.md#streaming-catalogs) on 100,000 to one million structured listings.
 
 ## 1.1 · Features, scoring and ML matching
 
@@ -86,9 +96,12 @@ search pools for iteration. Reserve a fresh set for future independent tests.
 
 | Target | Question to validate |
 | --- | --- |
-| 1.2 · Catalog quality | Can we flag missing fields, impossible values and disagreements between titles and structured data? |
 | 1.3 · ML search ranking | Validate calibration, abstention and latency for ranking incomplete query results across languages. |
 | 1.4 · Compatibility and domain extensions | Can independently installed rule packs handle device compatibility, tires, footwear and multilingual unit aliases? |
+| 1.5 · Cross-catalog matching | Match two supplier catalogs, explain candidate choices and allow unmatched items. |
+| 1.6 · Catalog index | Reuse a saved index and update it incrementally. Measure memory at a million listings. |
+| 1.7 · Custom ML | Train and evaluate lightweight models on user labels with separate product families for validation. |
+| 1.8 · Product families | Group related variants while keeping distinct SKUs separate. |
 | 2.0 · Hybrid product matching | Can rules and learned similarity improve product identity and relationships across catalogs while preserving explicit conflicts? |
 
 ## Validation before 1.0

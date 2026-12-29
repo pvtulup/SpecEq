@@ -240,9 +240,12 @@ ones. Both sets guided rule development. Check performance on your own catalog.
 | 0.12 · Released | Fewer false conflicts and better search results across languages |
 | 0.13 · Released | Stable API, Python and Rust parity, speed and memory checks |
 | 1.0 · Released | Stable API, blind LLM reviews, held-out evaluation, browser playground and versioned guides |
-| 1.1 · Implemented | [Comparison features and scores](https://github.com/pvtulup/SpecEq/blob/main/docs/api.md#features-and-scores), [experimental CatBoost catalog matching](https://github.com/pvtulup/SpecEq/blob/main/docs/ml.md) |
-| 1.2 · Planned | Catalog completeness and consistency checks |
+| 1.1 · Released | [Comparison features and scores](https://github.com/pvtulup/SpecEq/blob/main/docs/api.md#features-and-scores), [experimental CatBoost catalog matching](https://github.com/pvtulup/SpecEq/blob/main/docs/ml.md) |
+| 1.2 · Implemented | [Validate, enrich and profile catalog cards](https://github.com/pvtulup/SpecEq/blob/main/docs/quality.md) |
 | 1.3 · Planned | ML search ranking for incomplete listings |
 | 1.4 · Planned | Compatibility checks and specialist rule packs |
+| 1.5–1.6 · Proposed | Cross-catalog matching and incremental indexing |
+| 1.7–1.8 · Proposed | Custom model training and product families |
+| 2.0 · Proposed | Hybrid matching across catalogs with explicit conflict safeguards |
 
 [Full roadmap](https://github.com/pvtulup/SpecEq/blob/main/ROADMAP.md) · [Changelog](https://github.com/pvtulup/SpecEq/blob/main/CHANGELOG.md) · [Development guide](https://github.com/pvtulup/SpecEq/blob/main/docs/development.md) · [MIT license](https://github.com/pvtulup/SpecEq/blob/main/LICENSE)

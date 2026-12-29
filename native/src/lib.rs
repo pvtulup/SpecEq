@@ -1,6 +1,7 @@
 mod codes;
 mod engine;
 mod normalize;
+mod quality;
 mod scan;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -39,6 +40,7 @@ impl PatternSet {
 #[pymodule]
 fn speceq_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("API_VERSION", 1)?;
+    m.add_function(wrap_pyfunction!(quality::quality_summary, m)?)?;
     m.add_class::<engine::Facts>()?;
     m.add_class::<engine::Batch>()?;
     m.add_class::<engine::ProductParser>()?;

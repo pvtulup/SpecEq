@@ -15,6 +15,7 @@ from .datasets import (
 from .normalization import normalize
 from .parsing import Parser, Product, parse, parse_many
 from .products import compare_products
+from .quality import enrich, profile, validate
 from .search import filter_results, rerank
 
 # Keep pickle references on the public import path, also available in 0.12.
@@ -36,6 +37,7 @@ __all__ = [
     "compare",
     "compare_many",
     "compare_products",
+    "enrich",
     "extract",
     "filter_results",
     "generate_negatives",
@@ -43,5 +45,7 @@ __all__ = [
     "normalize",
     "parse",
     "parse_many",
+    "profile",
     "rerank",
+    "validate",
 ]

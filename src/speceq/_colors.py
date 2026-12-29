@@ -85,6 +85,8 @@ _SHADES: dict[str, dict[str, tuple[str, ...]]] = {
 _BASE: dict[str, tuple[str, ...]] = {
     "black": (
         "black",
+        "noire?s?",
+        "чорн(?:ий|а|е|і)",
         "ч[её]рн" + _RU,
         "schwarz" + _DE,
         "graphitschwarz" + _DE,
