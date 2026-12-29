@@ -21,11 +21,11 @@ German, Spanish and Polish.
 ## What's New
 
 <!-- whats-new:start -->
-**[SpecEq 1.1.0](https://github.com/pvtulup/SpecEq/releases/tag/v1.1.0)**
+**[SpecEq 1.2.0](https://github.com/pvtulup/SpecEq/releases/tag/v1.2.0)**
 
-SpecEq 1.1 compares structured product cards, exports numeric comparison
-features and suggests duplicate listings with a CPU CatBoost matcher.
-The model runs offline and supports expanded candidate retrieval.
+SpecEq 1.2 checks catalog cards for missing fields and conflicts, fills
+unambiguous gaps and profiles categories in a single pass. All three
+operations run offline without training a model.
 <!-- whats-new:end -->
 
 [All releases](https://github.com/pvtulup/SpecEq/releases) · Get updates on GitHub via **Watch → Custom → Releases**.
