@@ -62,8 +62,36 @@ titles = ["ноут шаоми 16GB RAM", "Apple iPhone 15"]
 assert [p.brand for p in parser.parse_many(titles)] == ["Xiaomi", "Apple"]
 ```
 
-`sku` preserves spelling and leading zeros. Explicit labels such as `SKU`,
-`артикул` and `P/N` take priority and require a digit in the code.
+`brand` recognizes names and aliases such as `Hewlett-Packard` → `HP`
+and `TP Link` → `TP-Link`. If no stronger brand evidence is present,
+the parser also looks for a complete leading name in a bundled
+[catalog dictionary](../benchmarks/ml/esci/README.md#prefix-brand-dictionary).
+It prefers the longest entry, so `Dickies Girl` wins over `Dickies`.
+A later mention such as `Socks by Hanes` is insufficient for this fallback.
+Local aliases take priority. The dictionary runs offline and does not
+rewrite titles or require ML dependencies.
+
+For supported accessories, compatibility phrases
+limit brand and inferred code extraction to the part before the target.
+
+`model` uses device and component rules first, then explicit alphanumeric
+model labels such as `Model No.`, `модель`, `Modell`, `modèle` and `modelo`.
+Selected families also have brand-specific rules, including ThinkPad,
+EliteBook, Latitude, EOS and Archer. The parser skips competing candidates.
+
+```python
+from speceq import parse
+
+item = parse("TP Link Archer AX55 AX3000 SKU: 00041")
+assert (item.brand, item.model, item.sku) == ("TP-Link", "Archer AX55", "00041")
+assert parse("Batería para Canon EOS R6").brand is None
+```
+
+`sku` preserves spelling and leading zeros. Seller labels such as `SKU`,
+`артикул`, `Referencia` and `Artikelnummer` take priority over manufacturer
+part numbers (`MPN`, `Part Number`, `P/N`). Each code needs at least one
+digit. A labeled model alone does not populate `sku`. For relationships,
+`compare_products()` still prioritizes GTIN, then MPN, then seller SKU.
 Without a label, SpecEq looks for a single uppercase alphanumeric code
 of 6–64 characters with at least two letters and two digits. This heuristic
 can also pick up manufacturer model numbers. Missing or competing candidates
@@ -156,6 +184,40 @@ substantive specification. A shared capacity alone gives `unknown`. Category
 rules cover selected phones, drives, monitors, laptops, TVs, headphones,
 coffee and tea. Unsupported attributes may go unnoticed. A match means the
 recognized specifications agree, not a guarantee of identical SKUs.
+
+### Structured cards
+
+Each side may be a title, a `Product` from `parse()` or a non-empty mapping.
+Pass the original pair to `features()` to include similarity signals.
+
+```python
+from speceq import compare_products
+
+left = {"brand": "Samsung", "model": "990 Pro", "attributes": {"storage": "1 TB"}}
+right = {
+    "title": "SSD",
+    "brand": "Samsung",
+    "model": "990 Pro",
+    "attributes": {"storage": "500 GB"},
+}
+pair = compare_products(left, right)
+assert pair.relation == "variant"
+assert pair.differences == ["storage"]
+assert pair.features(left, right)["brand.exact"] == 1
+```
+
+- Optional text fields are `title`, `brand`, `category`, `model`, `gtin`, `mpn`,
+  `sku` and `description`. Omit missing fields or pass `None`. Unknown keys
+  raise `ValueError`. Keep leading zeros in identifiers. GTIN must pass
+  the checksum. Supply seller SKUs only within a shared namespace.
+- `attributes` maps SpecEq attribute names to one parseable string each,
+  such as `{"ram": "8 GB", "storage": "128 GB", "color": "Black"}`.
+  Include units for measurements. Use `parser.compare_products()` for
+  custom units. Explicit values replace readings of the same field in
+  the title. Other title evidence can still conflict.
+- Descriptions contribute only to similarity features. A mention of an
+  accessory in the description cannot by itself change the relation.
+  Use `relation` for identity and `status` for specification agreement.
 
 ### Product relationships
 

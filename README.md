@@ -36,12 +36,13 @@ in the browser playground and inspect the evidence behind each decision.
 python -m pip install speceq
 ```
 
-[SpecEq on PyPI](https://pypi.org/project/speceq/) requires Python 3.10+ and has
-no required third-party runtime dependencies. On supported Windows, Linux and
-macOS platforms, pip installs a wheel with Rust acceleration automatically.
-The pure Python implementation uses the same API.
+[SpecEq on PyPI](https://pypi.org/project/speceq/) requires Python 3.10+.
+Native wheels include Rust acceleration and install pandas and Polars.
+On Windows x64, macOS and glibc Linux (x64 and ARM64), the same command
+also installs CatBoost for offline catalog matching. Alpine and Windows
+ARM64 retain rule-based matching. The portable Python wheel has no required dependencies.
 
-[Installation and optional integrations](https://github.com/pvtulup/SpecEq/blob/main/docs/usage.md#installation) · [Platform support](https://github.com/pvtulup/SpecEq/blob/main/docs/development.md#rust-acceleration)
+[Installation and integrations](https://github.com/pvtulup/SpecEq/blob/main/docs/usage.md#installation) · [Platform support](https://github.com/pvtulup/SpecEq/blob/main/docs/development.md#rust-acceleration)
 
 ## Quick start
 
@@ -102,7 +103,7 @@ assert parser.parse("Compressor 0.8 MPa").get("pressure") == "8 bar"
 
 ## Compare product cards
 
-`compare_products()` checks two listings in both directions. It also estimates
+`compare_products()` accepts titles, parsed products or [structured cards](docs/catalog.md#structured-cards). It checks both directions and estimates
 how they are related, for example as variants, bundles or accessories.
 
 ```python
@@ -116,6 +117,21 @@ assert pair.relation_reason == "Same model, different storage."
 
 An explicit SKU, GTIN or manufacturer part number can help distinguish
 similar listings. [Relationships and identifier priority](https://github.com/pvtulup/SpecEq/blob/main/docs/catalog.md#product-relationships)
+
+## Find duplicate listings with CatBoost
+
+SpecEq 1.1 includes an experimental CPU matcher for duplicate listings.
+The models load only when you call the matcher.
+
+```python
+from speceq.ml import match_catalog
+
+pairs = match_catalog(["Canon EOS R6 Mark II", "Canon EOS R6 Mark II", "Sony A7 IV"])
+# [(0, 1)]
+```
+
+Use `expand=True` to search beyond the five closest titles. Review the
+returned pairs before merging records. [ML guide and evaluation](https://github.com/pvtulup/SpecEq/blob/main/docs/ml.md)
 
 ## Search results
 
@@ -175,7 +191,7 @@ assert [issue.result.status for issue in issues] == ["conflict", "match"]
 
 ## Pandas and Polars
 
-Install `speceq[pandas]` or `speceq[polars]`. Both integrations preserve
+Both integrations preserve
 row order and input columns. Use `compare_dataframe()` for query–title pairs
 and `compare_product_dataframe()` for pairs of listings.
 
@@ -223,6 +239,10 @@ ones. Both sets guided rule development. Check performance on your own catalog.
 | 0.11 · Released | [Electronics, lenses, lighting, appliances, fasteners, tires, finishes and sizes](https://github.com/pvtulup/SpecEq/blob/main/docs/comparison.md#specialized-product-fields) |
 | 0.12 · Released | Fewer false conflicts and better search results across languages |
 | 0.13 · Released | Stable API, Python and Rust parity, speed and memory checks |
-| 1.0 · Stable API | Blind LLM reviews, held-out evaluation, browser playground and versioned guides |
+| 1.0 · Released | Stable API, blind LLM reviews, held-out evaluation, browser playground and versioned guides |
+| 1.1 · Implemented | [Comparison features and scores](https://github.com/pvtulup/SpecEq/blob/main/docs/api.md#features-and-scores), [experimental CatBoost catalog matching](https://github.com/pvtulup/SpecEq/blob/main/docs/ml.md) |
+| 1.2 · Planned | Catalog completeness and consistency checks |
+| 1.3 · Planned | ML search ranking for incomplete listings |
+| 1.4 · Planned | Compatibility checks and specialist rule packs |
 
 [Full roadmap](https://github.com/pvtulup/SpecEq/blob/main/ROADMAP.md) · [Changelog](https://github.com/pvtulup/SpecEq/blob/main/CHANGELOG.md) · [Development guide](https://github.com/pvtulup/SpecEq/blob/main/docs/development.md) · [MIT license](https://github.com/pvtulup/SpecEq/blob/main/LICENSE)

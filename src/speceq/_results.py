@@ -2,9 +2,10 @@
 
 from dataclasses import asdict, dataclass, field
 from decimal import Decimal
+from math import isfinite
 from typing import Literal
 
-from ._spec import Spec, Status
+from ._spec import Listing, Product, Spec, Status
 
 
 @dataclass(frozen=True)
@@ -15,6 +16,24 @@ class Check:
     status: Status
     expected: tuple[Spec, ...]
     actual: tuple[Spec, ...]
+
+
+def _relative_gap(check: Check) -> float | None:
+    # Only compare scalar readings in the same canonical unit. Never
+    # interpret model numbers, exclusions or range boundaries as quantities.
+    if len(check.expected) != 1 or len(check.actual) != 1:
+        return None
+    left, right = check.expected[0], check.actual[0]
+    if not left.unit or left.unit != right.unit or left.operator != "eq" or right.operator != "eq":
+        return None
+    try:
+        x, y = float(left.value), float(right.value)
+    except ValueError:
+        return None
+    if not isfinite(x) or not isfinite(y):
+        return None
+    scale = max(abs(x), abs(y))
+    return abs(x / scale - y / scale) if scale else 0.0
 
 
 _Rule = tuple[str, str, Decimal | None]
@@ -64,6 +83,67 @@ class Result:
     def conflicts(self) -> tuple[Check, ...]:
         return tuple(c for c in self.checks if c.status == "conflict")
 
+    @property
+    def score(self) -> float:
+        """Fraction of all checks that match. This is not a probability."""
+        return (
+            sum(c.status == "match" for c in self.checks) / len(self.checks) if self.checks else 0.0
+        )
+
+    @property
+    def coverage(self) -> float:
+        """Fraction of checks that reached a definite decision."""
+        return (
+            sum(c.status != "unknown" for c in self.checks) / len(self.checks)
+            if self.checks
+            else 0.0
+        )
+
+    def features(
+        self, left: str | Product | None = None, right: str | Product | None = None
+    ) -> dict[str, float]:
+        """Add text and identifier similarities when given both original inputs."""
+        if (left is None) != (right is None):
+            raise TypeError("features() requires both left and right or neither")
+        row: dict[str, float] = {}
+        matched = conflicts = missing = numeric = 0
+        total_gap = max_gap = 0.0
+        for c in self.checks:
+            key = f"field.{c.attribute}."
+            row[key + c.status] = 1
+            if c.status == "match":
+                matched += 1
+            elif c.status == "conflict":
+                conflicts += 1
+            elif not c.expected or not c.actual:
+                missing += 1
+                row[key + "missing"] = 1
+            gap = _relative_gap(c)
+            if gap is not None:
+                row[key + "numeric"] = 1
+                row[key + "gap"] = gap
+                numeric += 1
+                total_gap += gap
+                max_gap = max(max_gap, gap)
+        n = len(self.checks)
+        row.update(
+            check_count=n,
+            matched_count=matched,
+            conflict_count=conflicts,
+            unknown_count=n - matched - conflicts,
+            missing_count=missing,
+            score=matched / n if n else 0.0,
+            coverage=(matched + conflicts) / n if n else 0.0,
+            numeric_count=numeric,
+            mean_gap=total_gap / numeric if numeric else 0.0,
+            max_gap=max_gap,
+        )
+        if left is not None and right is not None:
+            from ._similarity import add_similarity
+
+            add_similarity(row, left, right)
+        return row
+
     def to_dict(self) -> dict[str, object]:
         return {
             "status": self.status,
@@ -86,6 +166,27 @@ class ProductResult(Result):
 
     relation: Relation
     relation_reason: str = ""
+
+    def features(
+        self, left: Listing | None = None, right: Listing | None = None
+    ) -> dict[str, float]:
+        """Listing features have no query side. Swapping both inputs preserves values."""
+        row = super().features()
+        if left is None and right is None:
+            return row
+        if left is None or right is None:
+            raise TypeError("features() requires both left and right or neither")
+        from collections.abc import Mapping
+
+        from ._similarity import add_similarity
+
+        if isinstance(left, Mapping) or isinstance(right, Mapping):
+            from ._cards import add_card_features
+
+            add_card_features(row, left, right)
+        else:
+            add_similarity(row, left, right, symmetric=True)
+        return row
 
     @property
     def differences(self) -> list[str]:

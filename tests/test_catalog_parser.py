@@ -94,3 +94,109 @@ def test_batches():
     assert next(stream).brand == "Apple"
     with pytest.raises(TypeError):
         next(stream)
+
+
+@pytest.mark.parametrize(
+    ("title", "brand", "model", "sku"),
+    [
+        ("TP Link Archer AX55 AX3000", "TP-Link", "Archer AX55", None),
+        ("Hewlett-Packard EliteBook 840 G8", "HP", "EliteBook 840 G8", None),
+        ("Lenovo ThinkPad T14 Gen 3 Intel Core i7-1260P", "Lenovo", "ThinkPad T14 Gen 3", None),
+        ("Dell monitor U2723QE", "Dell", "U2723QE", "U2723QE"),
+        ("LG TV OLED55C34LA", "LG", "OLED55C34LA", "OLED55C34LA"),
+        ("Apple MacBook Air M3", "Apple", "MacBook Air M3", None),
+        ("Sony WH-1000XM5", "Sony", "WH-1000XM5", "WH-1000XM5"),
+        ("Кэнон EOS R6 Mark II", "Canon", "EOS R6 Mark II", None),
+        (
+            "ASUS K513EA-BQ684 ordenador portátil Intel Core i5-1135G7",
+            "ASUS",
+            "K513EA-BQ684",
+            "K513EA-BQ684",
+        ),
+        ("BLACK & DECKER Modelo: bx-123 Referencia: 00012", "BLACK+DECKER", "bx-123", "00012"),
+        ("Макита модель: DHP484Z артикул 00045", "Makita", "DHP484Z", "00045"),
+        ("Modell: AA1234 Artikelnummer: 00129", None, "AA1234", "00129"),
+        ("Modèle AC-123 Référence: AZ-001", None, "AC-123", "AZ-001"),
+        ("Model No. ZX-123 MPN: m-45 SKU: seller-99", None, "ZX-123", "seller-99"),
+        ("Spigen cable compatible with Samsung Galaxy S24 SM-S921B", "Spigen", None, None),
+        ("Batería para Canon EOS R6 Mark II", None, None, None),
+        ("P/N abc-12 SKU 77 SKU 88", None, None, None),
+        ("Modelo: ABC-123 Model: XYZ-456", None, None, None),
+        ("Model 128GB USB3.0", None, None, None),
+        ("New Balance / PUMA", None, None, None),
+    ],
+)
+def test_catalog_identity(title, brand, model, sku):
+    # A custom dictionary forces the reference path even with the native wheel.
+    expected = Parser(brands={"ExampleUnused": []}).parse(title)
+    assert (expected.brand, expected.model, expected.sku) == (brand, model, sku)
+    assert parse(title) == expected
+    assert list(parse_many([title])) == [expected]
+
+
+@pytest.mark.parametrize(
+    "spec", ["HDCP2.2", "USB3.0", "IP68/IP69K", "12V-24V", "5V/2.4A", "GTX1050-4GB", "AX3000"]
+)
+def test_standard_is_not_an_inferred_sku(spec):
+    assert parse(spec).sku is None
+    assert parse("SKU: " + spec).sku == spec
+    assert parse("AB-123 " + spec).sku == "AB-123"
+
+
+def test_part_number_and_seller_code_have_distinct_priorities():
+    from speceq import compare_products
+
+    assert parse("MPN: x-42").sku == "x-42"
+    result = compare_products("Teilenummer: ab-123 Artikelnummer: 45", "MPN: AB-123 SKU 78")
+    assert result.relation == "same"
+    assert result.relation_reason == "Matching MPN."
+
+
+@pytest.mark.parametrize(
+    ("title", "expected"),
+    [
+        ("rockdove slippers", "RockDove"),
+        ("Gritin holder for Phone 12", "Gritin"),
+        ("Hanes men's socks", "Hanes"),
+        ("Dickies Girl trousers", "Dickies Girl"),
+        ("DICKIES trousers", "Dickies"),
+        ("Oral-B toothbrush", "Oral-B"),
+        ("WÜSTHOF knife", "Wüsthof"),
+        ("Carter's baby clothes", "Carter's"),
+        ("Neewer lens for Canon EOS R6", "Neewer"),
+        ("3dRose mug", "3dRose"),
+        ("RockDoveX shoes", None),
+        ("Hanes_23", None),
+        ("Socks by Hanes", None),
+        ("Replacement case for Gritin", None),
+        ("Hanes Apple Samsung", None),
+    ],
+)
+def test_prefix_brand_scope(title, expected):
+    ref = Parser(brands={"ExampleUnused": []}).parse(title)
+    assert ref.brand == expected
+    assert parse(title) == ref
+    assert list(parse_many([title])) == [ref]
+
+
+def test_prefix_brand_custom_override():
+    assert Parser(brands={"Local": ["Hanes"]}).parse("Hanes socks").brand == "Local"
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "Hanes men’s T-shirt size XL",
+        "【Gritin】 Cable 2 m",
+        "Neewer trípode 360º 1ª edición",
+        "¡Cámara Canon EOS R6! ¿Negro?",
+        "★ Wüsthof cuchillo 20 cm ± 1 cm",
+        "Samsung Galaxy S24 + charger",
+        "Sansuang A54 + case",
+        "Redmi Note 12 Pro + cable",
+    ],
+)
+def test_native_catalog_fast_paths(title):
+    ref = Parser(brands={"ExampleUnused": []}).parse(title)
+    assert parse(title) == ref
+    assert list(parse_many([title])) == [ref]

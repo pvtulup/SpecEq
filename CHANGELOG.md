@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+## 1.1.0
+
+SpecEq 1.1 compares structured product cards, exports numeric comparison
+features and suggests duplicate listings with a CPU CatBoost matcher.
+The model runs offline and supports expanded candidate retrieval.
+
+- Add optional CPU duplicate detection through `speceq.ml.match_catalog()`
+  with packaged CatBoost models, adaptive thresholds, Average Linkage and
+  optional expanded candidate retrieval. Native wheels install
+  pandas and Polars automatically, plus ML dependencies on macOS, glibc
+  Linux and Windows x64. Alpine and Windows ARM64 omit ML dependencies.
+
+- Add category agreement and bounded category flags to optional listing
+  features. Evaluate hard-negative weighting offline with CatBoost.
+
+- Compare structured product cards and parsed titles with `compare_products()`.
+  Add symmetric pair features and an offline WDC Products benchmark.
+- Fix unit boundaries in dimension normalization so a model suffix such as
+  the X in `2600X 3.6GHz` stays consistent across Python processes.
+
+- Expand catalog brand recognition with a local prefix dictionary. Parse
+  more model families and labeled part numbers, and skip common interface
+  and voltage specifications when inferring SKUs.
+- Speed up native batch parsing of multilingual titles. Fall back to
+  Python when the installed extension has an incompatible binding version.
+
+- Add on-demand numeric `features()`, `score` and `coverage` to comparison
+  results. Existing decisions, JSON and search ordering are unchanged.
+- Pass two titles or parsed products to `features()` for brand, model, SKU,
+  word, character and number comparisons.
+- Compare optional CatBoost models on synthetic search pools with known
+  and unseen categories. No additional runtime dependencies.
+
 ## 1.0.0
 
 SpecEq 1.0 keeps the public Python API from 0.13 and improves how the

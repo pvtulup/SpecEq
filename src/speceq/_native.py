@@ -15,6 +15,10 @@ if os.getenv("SPECEQ_DISABLE_NATIVE") != "1":
             _backend = import_module("speceq_native")
         except ImportError:
             pass
+    # A standalone development extension can outlive its Python bindings.
+    # Older ProductParser constructors lack the catalog prefix dictionary.
+    if getattr(_backend, "API_VERSION", None) != 1:
+        _backend = None
 
 
 class Plan(Protocol):

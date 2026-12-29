@@ -43,10 +43,10 @@ jobs:
         run: python .github/scripts/release_notes.py
       - run: python -m build
       - run: python -m twine check --strict dist/*
-      - name: Test the wheel and both optional integrations
+      - name: Test the wheel and all integrations
         run: |
           wheel=$(echo dist/*.whl)
-          python -m pip install "$wheel[pandas,polars]"
+          python -m pip install "$wheel[pandas,polars,ml]"
           python -m pip check
           python -I -m pytest -q
           speceq batch examples/pairs.csv

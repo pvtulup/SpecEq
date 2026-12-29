@@ -14,13 +14,9 @@ The same command installs a wheel with Rust acceleration
 on supported platforms. No compiler, separate package or code changes are
 needed. See [Rust acceleration](development.md#rust-acceleration) for the build targets.
 
-For [DataFrame support](#pandas-and-polars), choose the command for your setup.
-
-| Integration | Install from PyPI |
-| --- | --- |
-| pandas | `python -m pip install "speceq[pandas]"` |
-| Polars | `python -m pip install "speceq[polars]"` |
-| Both | `python -m pip install "speceq[pandas,polars]"` |
+Native wheels install pandas and Polars automatically. See [ML platform support](ml.md#installation)
+for offline catalog matching. The portable Python fallback keeps integrations optional.
+Existing extras remain available for source and fallback installations.
 
 Verify the installation and list the available commands.
 
@@ -30,7 +26,7 @@ python -m speceq --help
 
 ## Pandas and Polars
 
-[Install the optional integration](#installation) for the library you use.
+Use the same [installation command](#installation) for either library.
 
 Both functions accept eager DataFrames from either library. Use
 `compare_dataframe` for directional search and `compare_product_dataframe`

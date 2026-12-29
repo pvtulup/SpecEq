@@ -19,7 +19,35 @@ Versions track engineering milestones. The core stays usable offline without mod
 | 0.11 · Domain coverage | Implemented | [Electronics, lenses, lighting, appliances, fasteners, tires, finishes and sizes](docs/comparison.md#specialized-product-fields). Check explicit values, missing data and ambiguous model codes in both engines. |
 | 0.12 · Search quality | Implemented | Review false conflicts and ambiguous requirements in five languages. Track relevant items lost, irrelevant items removed and Recall@3 on fresh examples. |
 | 0.13 · API stability | Implemented | Audit public types, exceptions and compatibility. Check Python and Rust parity and benchmark cold and warm runs, memory use and large batches. |
-| 1.0 · Stable release | Release candidate | Document blind LLM label review and its limitations, evaluate held-out families and publish quality and throughput results. Ship a demo, versioned docs and a verified PyPI package. |
+| 1.0 · Stable release | Released | [Quality report](benchmarks/quality/1.0.md), browser playground, versioned guides and verified installations. |
+| 1.1 · Features, scoring and ML matching | Implemented | Export numeric evidence and ship an optional offline CatBoost matcher for duplicate listings. |
+
+## 1.1 · Features, scoring and ML matching
+
+- [x] Package CPU inference, two-stage model weights and optional expanded retrieval behind [speceq.ml.match_catalog](docs/ml.md).
+- [x] Evaluate hard positives, adaptive thresholds, linkage and [frozen retrieval policies](benchmarks/ml/sparse.md#frozen-threshold-evaluation).
+- [x] Test native wheel dependencies in CI and document [model provenance and distribution limits](docs/ml.md#installation).
+
+- [x] Add [score, coverage and per-field features](docs/api.md#features-and-scores) to existing results, including custom fields and normalized numeric gaps.
+- [x] [Compare CatBoost inputs](benchmarks/ml/README.md) on known and unseen categories. Measure coverage, false decisions and Recall@3.
+- [x] Add optional [title, number and identifier similarities](docs/api.md#title-and-identifier-similarity) to the same feature export.
+- [x] Compare brand, model and SKU signals on [synthetic listing pairs](benchmarks/ml/README.md#listing-identity-probe) split by family.
+- [x] [Expand brand, model and labeled code recognition](docs/catalog.md#skus-and-local-dictionaries) and [audit US and Spanish titles](benchmarks/ml/esci/README.md#catalog-identity-audit).
+- [x] [Build a prefix brand dictionary](benchmarks/ml/esci/README.md#prefix-brand-dictionary) from training metadata and benchmark batch parsing.
+- [x] Compare structured cards and evaluate CatBoost on [unseen WDC products](benchmarks/ml/wdc.md).
+- [x] [Evaluate hard negatives and category features](benchmarks/ml/wdc.md#hard-negative-mining) at matched recall.
+- [x] [Compare candidate competition, mutual ranking and local IDF](benchmarks/ml/wdc.md#catalog-context) on WDC and Abt-Buy.
+- [x] [Test graph features and group consistency](benchmarks/ml/wdc.md#product-graphs-and-duplicate-groups) with entity-disjoint folds.
+- [x] [Measure false merges and throughput](benchmarks/ml/sparse.md) with 80–99% singleton products.
+- [x] [Evaluate sparse retraining, hard negatives and no-match calibration](benchmarks/ml/sparse.md#sparse-retraining-and-no-match).
+- [ ] Validate a singleton error budget across catalog sizes and candidate pool shifts.
+- [ ] Validate listing similarity on independently labeled pairs with seller-specific SKU conventions.
+- [ ] Check gaps for ranges, multiple values and units using real comparison cases.
+- [x] [Evaluate thresholds and full-pool ranking on 40,000 multilingual pairs](benchmarks/ml/multilingual/README.md) with missing evidence and unseen families. No fallback threshold passed validation.
+- [x] [Compare lightweight cross-language features, word and title embeddings](benchmarks/ml/multilingual/README.md#multilingual-features-and-cpu-cost) with CatBoost.
+- [x] [Evaluate real search queries, cross-market title changes and cache reuse](benchmarks/ml/esci/README.md) on 45,000 ESCI pairs.
+- [ ] Validate cross-language ranking with independently judged translated pools.
+- [x] Benchmark feature extraction and optional CPU inference on large batches. Keep inference out of the default rule path.
 
 ## 0.13 · API stability
 
@@ -51,18 +79,17 @@ Versions track engineering milestones. The core stays usable offline without mod
 - [x] Support W/L jeans labels and adult shoe conversions for Nike and adidas.
 - [x] Compare memory, CPU sockets, board and drive formats and M.2 sizes.
 
-Keep the 1,000 reserved pairs untouched while tuning rules. Use the development
-split, separate domain probes and search pools to measure each change.
+The 1.0 holdout has been scored. Use development families, domain probes and
+search pools for iteration. Reserve a fresh set for future independent tests.
 
 ## Longer-term directions
 
 | Target | Question to validate |
 | --- | --- |
-| 1.1 · Domain extensions | Can independently installed rule packs handle specialist categories such as tires and footwear? |
 | 1.2 · Catalog quality | Can we flag missing fields, impossible values and disagreements between titles and structured data? |
-| 1.3 · Compatibility | Does a specific accessory or replacement part fit the target device under documented rules? |
-| 1.4 · Multilingual knowledge base | Can contributors maintain versioned aliases, translations and regional units with per-language tests? |
-| 2.0 · Optional machine learning | Can a small CPU classifier resolve unknown categories or relationships on held-out families while preserving explicit conflicts? Measure accuracy, coverage, latency and memory against rules alone. |
+| 1.3 · ML search ranking | Validate calibration, abstention and latency for ranking incomplete query results across languages. |
+| 1.4 · Compatibility and domain extensions | Can independently installed rule packs handle device compatibility, tires, footwear and multilingual unit aliases? |
+| 2.0 · Hybrid product matching | Can rules and learned similarity improve product identity and relationships across catalogs while preserving explicit conflicts? |
 
 ## Validation before 1.0
 
@@ -74,8 +101,8 @@ split, separate domain probes and search pools to measure each change.
 - [x] Validate isolated installations with and without optional integrations.
 - [x] Freeze rules and record the [one-time assessment](benchmarks/quality/1.0.md) and [performance](benchmarks/performance.md).
 - [x] Build and test the [browser playground and versioned documentation](playground/README.md) locally.
-- [ ] Deploy the versioned site to GitHub Pages.
-- [ ] Verify installation from PyPI across supported platforms for the stable release.
+- [x] Deploy the [versioned site](https://pvtulup.github.io/SpecEq/v1.0.0/) to GitHub Pages.
+- [x] Verify installation from PyPI across supported platforms for the stable release.
 
 ## 0.2 · Understand shopping requirements
 

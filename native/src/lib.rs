@@ -38,6 +38,7 @@ impl PatternSet {
 
 #[pymodule]
 fn speceq_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add("API_VERSION", 1)?;
     m.add_class::<engine::Facts>()?;
     m.add_class::<engine::Batch>()?;
     m.add_class::<engine::ProductParser>()?;
@@ -99,6 +100,8 @@ fn supported_title(text: &str) -> bool {
             | 'Ń' | 'ń' | 'Ś' | 'ś' | 'Ź' | 'ź' | 'Ż' | 'ż'
             | '⅓' | '⅔' | '×' | '№' | '–' | '‑' | '—' | '″' | '′' | '«' | '»' | '“' | '”'
             | '·' | '°' | '•' | '®' | '…' | '，' | '（' | '）' | '₽' | '™'
+            | '’' | '‘' | '【' | '】' | '¡' | '¿' | '´' | '±' | '¨' | '≥' | '≤'
+            | '€' | '¢' | '●' | '★' | '☆' | '│' | '─' | '？' | 'º' | 'ª'
             | '\u{2063}' | '\u{a0}'
         )
     })

@@ -4,9 +4,11 @@ import re
 
 _CODE = r"[^\W_]+(?:[./_-][^\W_]+)*"
 
+_MPN = r"mpn|part\s+(?:no|number)|p/n|teilenummer|número de pieza"
+_SELLER = r"sku|артикул|арт|artikelnummer|art[. -]nr|référence|referencia|ref|nr katalogowy"
 _LABEL = re.compile(
     rf"\b(?:(?P<gtin>gtin(?:-?(?:8|12|13|14))?|ean(?:-?(?:8|13))?|upc(?:-a)?)"
-    rf"|(?P<mpn>mpn|part\s+(?:no|number)|p/n)|(?P<sku>sku|артикул|арт))"
+    rf"|(?P<mpn>{_MPN})|(?P<sku>{_SELLER}))"
     rf"\b\.?\s*[:=#№-]?\s*(?P<value>{_CODE})",
     re.I,
 )

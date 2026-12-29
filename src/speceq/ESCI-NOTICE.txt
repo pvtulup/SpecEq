@@ -1,0 +1,7 @@
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+
+_brand_names.txt is a filtered and deduplicated list of brand names
+derived by SpecEq from the US and Spanish training metadata in Amazon's
+Shopping Queries Dataset (ESCI), revision 7916cdf6ab75a462e77f20ab40428a10923998d5.
+https://github.com/amazon-science/esci-data
+See ESCI-LICENSE.txt for the upstream license.

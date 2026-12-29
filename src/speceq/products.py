@@ -1,9 +1,10 @@
-"""Symmetric comparison of product listing titles."""
+"""Symmetric comparison of product titles and catalog records."""
 
 import re
 from collections.abc import Iterable
 
 from ._attributes import device_specs
+from ._cards import Card, card
 from ._conditions import ambiguous
 from ._identifiers import identifiers
 from ._policy import Policy, Tolerance
@@ -12,9 +13,8 @@ from ._results import Relation as Relation
 from ._rules.brands import _extract_brands
 from ._rules.parsing import _EVALUATION_CACHE, _norm_text
 from ._rules.series import _series_sig
-from ._spec import Spec
-from ._validation import check_text
-from .core import Check, Result, _compare, _comparison_fields, _result
+from ._spec import Listing, Spec
+from .core import Check, Result, _compare, _comparison_fields, _context, _result
 from .parsing import (
     _MULTI_TARGET,
     _SSD_MODEL,
@@ -99,7 +99,7 @@ def _relation(
 
     model_a, model_b = a.model or a.compatible_with, b.model or b.compatible_with
     different_model = bool(model_a and model_b and _key(model_a) != _key(model_b))
-    different_brand = bool(a.brand and b.brand and a.brand != b.brand)
+    different_brand = bool(a.brand and b.brand and a.brand.casefold() != b.brand.casefold())
     different_category = bool(a.category and b.category and a.category != b.category)
     conflicts = {c.attribute for c in result.conflicts}
     if conflicts == {"measure"} and a.category == "phone" and a.storage and b.storage:
@@ -194,13 +194,46 @@ def _fields(text: str, policy: Policy, parser: Parser) -> dict[str, list[Spec]]:
     return fields
 
 
-def _compare_fields(left: str, right: str, policy: Policy, parser: Parser) -> Result:
+def _compare_fields(
+    left: str, right: str, policy: Policy, parser: Parser, cards: tuple[Card, Card] | None = None
+) -> Result:
     """Compare two title strings. Reversing them swaps evidence but preserves status."""
     left, left_bundle = _split_bundle(left)
     right, right_bundle = _split_bundle(right)
     a, b = _fields(left, policy, parser), _fields(right, policy, parser)
-    forward = _compare(left, a, right, candidate=b, policy=policy, symmetric=True)
-    reverse = _compare(right, b, left, candidate=a, policy=policy, symmetric=True)
+    labeled_storage = False
+    if cards:
+        # Keep stale title readings out of secondary text rules.
+        def masked(text: str, fields: dict[str, list[Spec]], record: Card) -> str:
+            overrides = record.explicit.keys() - {"brand", "model", "category"}
+            if not overrides:
+                return text
+            return _context(
+                text, {k: fields[k] for k in overrides if k in fields}, policy, overrides
+            )
+
+        left = masked(left, a, cards[0])
+        right = masked(right, b, cards[1])
+        labeled_storage = all("storage" in record.explicit for record in cards)
+        keys = cards[0].explicit.keys() | cards[1].explicit.keys()
+        for fields, record in zip((a, b), cards, strict=True):
+            for key in sorted(keys):
+                if key in {"brand", "category", "model"}:
+                    value = getattr(record.product, key)
+                    if value:
+                        fields[key] = [
+                            Spec(
+                                key, _key(value) if key == "model" else value.casefold(), "", value
+                            )
+                        ]
+                elif key in record.explicit:
+                    fields[key] = [record.explicit[key]]
+    forward = _compare(
+        left, a, right, candidate=b, policy=policy, symmetric=True, labeled_storage=labeled_storage
+    )
+    reverse = _compare(
+        right, b, left, candidate=a, policy=policy, symmetric=True, labeled_storage=labeled_storage
+    )
     checks = {c.attribute: c for c in forward.checks}
     if left_bundle or right_bundle:
         equal = [s.value for s in left_bundle] == [s.value for s in right_bundle]
@@ -215,7 +248,7 @@ def _compare_fields(left: str, right: str, policy: Policy, parser: Parser) -> Re
         if previous is None or severity[c.status] > severity[previous.status]:
             checks[c.attribute] = Check(c.attribute, c.status, c.actual, c.expected)
     # A shared color or quantity alone is weak evidence for product identity.
-    model = any(key in checks for key in ("device", "series_model", "drive_model"))
+    model = any(key in checks for key in ("device", "series_model", "drive_model", "model"))
     detail = checks.keys() - {"category", "brand", "color", "condition"}
     if (
         not model
@@ -232,8 +265,8 @@ def _compare_fields(left: str, right: str, policy: Policy, parser: Parser) -> Re
 
 
 def compare_products(
-    left: str,
-    right: str,
+    left: Listing,
+    right: Listing,
     *,
     ignore: Iterable[str] | None = None,
     tolerance: Tolerance | None = None,
@@ -244,12 +277,21 @@ def compare_products(
 
 
 def _compare_products(
-    left: str, right: str, policy: Policy, parser: Parser = _default
+    left: Listing, right: Listing, policy: Policy, parser: Parser = _default
 ) -> ProductResult:
-    check_text(left, "left")
-    check_text(right, "right")
     token = _EVALUATION_CACHE.set({})
     try:
+        if not isinstance(left, str) or not isinstance(right, str):
+            first, second = card(left, "left", parser), card(right, "right", parser)
+            result = _compare_fields(
+                first.product.original, second.product.original, policy, parser, (first, second)
+            )
+            relation, reason = _relation(
+                first.product, second.product, result, first.ids, second.ids, policy
+            )
+            return ProductResult(
+                result.status, result.checks, relation, reason, _rules=result._rules
+            )
         result = _compare_fields(left, right, policy, parser)
         a, left_ids = identifiers(left)
         b, right_ids = identifiers(right)

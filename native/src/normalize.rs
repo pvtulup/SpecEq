@@ -44,6 +44,17 @@ impl Normalizer {
         {
             return raw;
         }
+        // Keep short ASCII words on the stack, including capitalized catalog words.
+        if raw.len() <= 32 && raw.is_ascii() {
+            let mut buf = [0u8; 32];
+            let key = &mut buf[..raw.len()];
+            key.copy_from_slice(raw.as_bytes());
+            key.make_ascii_lowercase();
+            return self
+                .words
+                .get(std::str::from_utf8(key).unwrap())
+                .map_or(raw, String::as_str);
+        }
         let key = raw.to_lowercase();
         if let Some(name) = self.words.get(&key) {
             return name;

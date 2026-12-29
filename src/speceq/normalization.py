@@ -116,11 +116,11 @@ _LONG_UNITS = {
     "гигабайтов": "гб",
 }
 _UNIT_NAMES = "|".join(
-    _unit_pattern(u) for u in sorted(set(_LOOKUP) | set(_LONG_UNITS), key=len, reverse=True)
+    _unit_pattern(u) for u in sorted(set(_LOOKUP) | set(_LONG_UNITS), key=lambda u: (-len(u), u))
 )
 _MEASURE = re.compile(rf"(?<![\w.,-])({_NUM})\s*({_UNIT_NAMES})(?!\w)", re.I)
 _MULTIPLIER = re.compile(
-    rf"(?<![\w-])({_NUM})(?:\s*[хx×*]\s*{_NUM}){{1,2}}(?=$|\s|{_UNIT_NAMES}\b|mm\b|cm\b|мм\b|см\b)",
+    rf"(?<![\w-])({_NUM})(?:\s*[хx×*]\s*{_NUM}){{1,2}}(?=$|\s|(?:{_UNIT_NAMES}|mm|cm|мм|см)(?!\w))",
     re.I,
 )
 _DISPLAY = {

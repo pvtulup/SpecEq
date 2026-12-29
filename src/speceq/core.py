@@ -217,6 +217,7 @@ def _compare(
     policy: Policy,
     candidate: dict[str, list[Spec]] | None = None,
     symmetric: bool = False,
+    labeled_storage: bool = False,
     query_features: Features | None = None,
     row: BatchRow | None = None,
     normalized: str = "",
@@ -270,7 +271,11 @@ def _compare(
             status = size_status(text, title, expected, actual)
         elif len(left) == len(right) == 1:
             status = "match" if left == right else "conflict"
-            if attr == "storage" and _ambiguous_storage(text, title, expected[0], actual[0]):
+            if (
+                attr == "storage"
+                and not labeled_storage
+                and _ambiguous_storage(text, title, expected[0], actual[0])
+            ):
                 status = "unknown"
             elif status == "conflict" and attr in policy.tolerance:
                 applied.append(("tolerance", attr, policy.tolerance[attr]))

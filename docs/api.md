@@ -47,6 +47,119 @@ assert filter_results("pump 8 bar", titles, parser=parser, return_indices=True) 
 - `Product.get(name)` is the general accessor. The `storage`, `ram`, `vram`
   and `color` properties are shortcuts. Use `specs` for ambiguous values.
 
+## Features and scores
+
+Available in the 1.1 development version. Both `Result` and `ProductResult`
+expose numeric evidence. The no-argument form uses existing checks. The existing verdict
+and `to_dict()` output stay unchanged.
+
+```python
+from speceq import compare, compare_many
+
+result = compare("SSD 1 TB black", "SSD 1000 GB")
+assert result.is_unknown
+assert result.score == result.coverage == 0.5
+row = result.features()
+assert row["field.storage.match"] == 1
+assert row["field.color.missing"] == 1
+assert "field.ram.missing" not in row
+
+rows = [r.features() for r in compare_many("SSD 1 TB", ["SSD 500 GB", "SSD"])]
+assert rows[0]["field.storage.gap"] == 0.5
+```
+
+- `score` is the matched fraction of all checks. `coverage` is the fraction
+  that returned either match or conflict. Both are zero for no checks.
+  A conflict can coexist with a high score. Use `status` for the decision.
+- Each fresh numeric dictionary has `check_count`, `matched_count`,
+  `conflict_count`, `unknown_count`, `missing_count`, `score`, `coverage`,
+  `numeric_count`, `mean_gap` and `max_gap`. Missing counts only unknown
+  checks lacking evidence on one or both sides. Counts include contextual
+  and derived checks and reflect the settings used for comparison.
+- Sparse keys use `field.<name>.<status>` with value 1 and optionally
+  `field.<name>.missing`. An unchecked field contributes no keys.
+  Custom attributes follow the same convention.
+- `field.<name>.numeric` marks a single numeric equality reading on each
+  side in the same nonempty canonical unit. Its `gap` is the absolute
+  difference divided by the greater absolute magnitude, zero for two zeros.
+  Gaps can reach 2 for opposite signs and remain visible within tolerance.
+  Mean and maximum are zero when no eligible pairs exist.
+
+For ML, fit the column vocabulary on training rows only. Use zero for
+absent indicators and preserve the numeric flag to distinguish an exact
+value from an unavailable gap. A raw score is a fraction of checks,
+not a calibrated likelihood of relevance. See the [experiment](../benchmarks/ml/README.md).
+
+### Title and identifier similarity
+
+Pass the original pair to add 17 numeric features. The left input is the
+query for directional metrics. A result does not store or validate the
+original titles. Use the same pair and order that produced the result.
+
+```python
+from speceq import compare, compare_many, parse, parse_many
+
+query = "Samsung Galaxy S23 128 GB SKU SM-S911B"
+title = "Samsung Galaxy S24 128 GB SKU SM-S921B"
+row = compare(query, title).features(query, title)
+assert row["brand.exact"] == 1
+assert row["model.exact"] == 0
+assert row["sku.available"] == 1
+assert 0 < row["sku.similarity"] < 1
+
+titles = [query, title]
+left = parse(query)
+rows = [
+    result.features(left, right)
+    for result, right in zip(compare_many(query, titles), parse_many(titles), strict=True)
+]
+```
+
+Strings use the default parser. Pass existing `Product` objects to avoid
+parsing again or preserve custom aliases. Use `parser.parse()` on each side
+for custom parsers. Text features include all normalized tokens even when
+a comparison policy ignores a field.
+
+| Keys | Meaning |
+| --- | --- |
+| `brand.*`, `model.*`, `sku.*` | `available` means both values exist. `exact` compares case-folded values. `similarity` is Jaccard overlap of character bigram sets. All three are zero if either value is missing. |
+| `text.trigrams` | Jaccard overlap of normalized, case-folded character trigrams. |
+| `text.length_ratio` | Right text length divided by left length, with a minimum denominator of one. |
+| `words.*`, `numbers.*` | For distinct word or numeric tokens, `jaccard` measures intersection over union, `coverage` measures the fraction of left tokens present on the right, and `count_gap` is the absolute difference in set sizes. Empty intersections score zero. |
+
+Number tokens include model digits and do not account for units. For
+example, `1 TB` and `1000 GB` have different tokens but a zero storage gap.
+SKU spelling can vary by seller. Similarity never changes a verdict.
+
+For [product pairs](catalog.md#structured-cards), `pair.features(left, right)`
+uses the shorter length divided by the longer and token intersection divided
+by the larger set for coverage. Query comparisons keep the directional
+definitions above. Product pairs also report `codes.available`, `codes.jaccard`,
+`codes.longest_shared` and `codes.longest_unshared` for alphanumeric tokens
+in titles and descriptions. These may include units or model codes.
+With mappings, `gtin.*` and `mpn.*` report availability and exact agreement.
+When either description is present, `description.available` and
+`description.jaccard` measure joint availability and word overlap.
+Mapping similarity uses the default parser for title metadata.
+
+Listing pairs also expose seven `detail.*` features from normalized titles.
+
+- `word_containment` and `number_containment` divide shared tokens by the
+  smaller distinct set size. Empty sets score zero.
+- `longest_shared` and `longest_unshared` report the maximum numeric token
+  length in the intersection and symmetric difference respectively.
+- `context_shared` and `context_jaccard` compare distinct word–number pairs
+  such as `RX-7600` and `RX 7600`. `context_conflicts` counts words with
+  unmatched numbers on both sides. These signals do not change rule verdicts.
+
+Product-pair features also report `category.available` (both known),
+`category.exact` (both known and equal) and `category.one_missing`.
+Sparse `category.has.<group>` flags mark built-in groups present on either
+side. Custom categories participate in equality without adding arbitrary
+column names. Explicit or parsed categories take priority. For a missing
+category, a single unambiguous title hint such as `mouse` or `мышь` can
+supply a group for these features alone. Omitted flags are zero.
+
 ## Optional modules
 
 - [DataFrames](usage.md#pandas-and-polars) — `speceq.integrations.compare_dataframe`

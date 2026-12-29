@@ -12,6 +12,7 @@ pub struct ProductParser {
     classes: (Object, Object),
     brands: Names,
     known: Names,
+    prefixes: Names,
     categories: Vec<(String, Regex)>,
     category_filter: regex::RegexSet,
     re: HashMap<String, Regex>,
@@ -34,7 +35,7 @@ impl ProductParser {
     fn new(
         batch: Py<Batch>,
         classes: (Object, Object),
-        names: (Names, Names),
+        names: (Names, Names, Names),
         categories: Vec<(String, String)>,
         patterns: Names,
         special: Names,
@@ -48,6 +49,7 @@ impl ProductParser {
             classes,
             brands: names.0,
             known: names.1,
+            prefixes: names.2,
             category_filter,
             categories: categories
                 .into_iter()
@@ -167,26 +169,41 @@ impl ProductParser {
         )
     }
 
-    fn sku(&self, raw: &str, scope: &str) -> Option<String> {
-        let mut labels = self.re["label"]
-            .captures_iter(raw)
-            .filter_map(|c| c.get(1))
-            .map(|m| m.as_str())
-            .filter(|s| s.bytes().any(|b| b.is_ascii_digit()))
-            .peekable();
-        if labels.peek().is_some() {
-            return unique(labels).map(str::to_owned);
+    fn sku(&self, raw: &str, scope: &str, models: &[regex::Match<'_>]) -> Option<String> {
+        let mut seller = Vec::new();
+        let mut parts = Vec::new();
+        for c in self.re["label"].captures_iter(raw) {
+            let code = c.get(2)?.as_str();
+            if code.bytes().any(|b| b.is_ascii_digit()) {
+                if c.get(1).is_some() {
+                    seller.push(code)
+                } else {
+                    parts.push(code)
+                }
+            }
         }
-        if !scope
-            .bytes()
-            .any(|b| b.is_ascii_uppercase() || !b.is_ascii())
-            || scope.bytes().filter(u8::is_ascii_digit).take(2).count() < 2
-        {
+        if !seller.is_empty() || !parts.is_empty() {
+            return unique(if seller.is_empty() { parts } else { seller }.into_iter())
+                .map(str::to_owned);
+        }
+        // An inferred SKU cannot span whitespace. Most dimensions and
+        // quantities fail this cheap necessary condition before tokenization.
+        if !scope.split_ascii_whitespace().any(|part| {
+            part.len() >= 6
+                && part.bytes().filter(u8::is_ascii_digit).take(2).count() == 2
+                && (!part.is_ascii()
+                    || part.bytes().filter(u8::is_ascii_uppercase).take(2).count() == 2)
+        }) {
             return None;
         }
         unique(
             self.re["token"]
                 .find_iter(scope)
+                .filter(|m| {
+                    models
+                        .binary_search_by_key(&m.start(), |x| x.start())
+                        .is_err()
+                })
                 .map(|m| m.as_str())
                 .filter(|s| {
                     (6..=64).contains(&s.chars().count())
@@ -269,8 +286,11 @@ impl ProductParser {
         if pc {
             brands.retain(|name| !matches!(*name, "AMD" | "Intel" | "NVIDIA"));
         }
-        if !accessory && !pc && brands.is_empty() {
-            let lower = scope.to_lowercase();
+        if !brands.is_empty() {
+            return unique(brands.into_iter()).map(str::to_owned);
+        }
+        let lower = scope.to_lowercase();
+        if !accessory && !pc {
             // On supported titles \w consists of letters, ASCII digits and '_'.
             let separators = |c: char| !(c.is_alphabetic() || c.is_ascii_digit() || c == '_');
             for word in lower.split(separators).filter(|w| !w.is_empty()) {
@@ -285,12 +305,30 @@ impl ProductParser {
                 brands.insert("Bambu");
             }
             if brands.is_empty() && category == Some("phone") {
-                return inferred
-                    .filter(|n| matches!(*n, "Samsung" | "Apple" | "Google"))
-                    .map(str::to_owned);
+                if let Some(name) =
+                    inferred.filter(|n| matches!(*n, "Samsung" | "Apple" | "Google"))
+                {
+                    return Some(name.to_owned());
+                }
             }
         }
-        unique(brands.into_iter()).map(str::to_owned)
+        if !brands.is_empty() {
+            return unique(brands.into_iter()).map(str::to_owned);
+        }
+        // Only a complete leading name can supply a catalog fallback.
+        // Match the longest name, bounded independently of title length.
+        let mut found = None;
+        for (i, c) in lower.char_indices().take(33) {
+            if i >= 4 && !c.is_alphanumeric() && c != '_' {
+                if let Some(name) = self.prefixes.get(&lower[..i]) {
+                    found = Some(name);
+                }
+            }
+        }
+        if lower.len() <= 32 || !lower.is_ascii() {
+            found = self.prefixes.get(&lower).or(found);
+        }
+        found.cloned()
     }
 
     fn bundle<'a>(&self, title: &'a str) -> Option<(&'a str, Option<Spec>)> {
@@ -341,9 +379,21 @@ impl ProductParser {
         if raw.len() > 65536 || !supported_title(raw) || !supported_title(title) {
             return None;
         }
-        let (title, bundle) = self.bundle(title)?;
+        // Every supported handset model has a family marker and a number.
+        // Bundles require a handset as the main product.
+        let has_digits = raw.bytes().any(|b| b.is_ascii_digit());
+        let mobile = has_digits && self.re["mobile_hint"].is_match(title);
+        let (title, bundle) = if mobile {
+            self.bundle(title)?
+        } else {
+            (title, None)
+        };
         let series = unique(self.re["series"].find_iter(title).map(|m| m.as_str()));
-        let devices = self.devices(title)?;
+        let devices = if mobile {
+            self.devices(title)?
+        } else {
+            Vec::new()
+        };
         let has_device = !devices.is_empty();
         let device = if has_device && !self.special["multi"].get()?.is_match(title).ok()? {
             unique(devices.into_iter())
@@ -407,7 +457,41 @@ impl ProductParser {
             }
         };
         let brand = self.brand(&title[..scope(title)], category, device.as_deref());
-        let sku = self.sku(raw, &raw[..scope(raw)]);
+        let raw_scope = &raw[..scope(raw)];
+        let labels: Vec<_> = if has_digits {
+            self.re["model_label"]
+                .captures_iter(raw_scope)
+                .filter_map(|c| c.get(1))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let sku = if has_digits {
+            self.sku(raw, raw_scope, &labels)
+        } else {
+            None
+        };
+        let model = if has_digits && model.is_none() && !accessory && !has_device {
+            let mut candidates = labels
+                .iter()
+                .map(|m| m.as_str())
+                .filter(|s| {
+                    s.bytes().any(|b| b.is_ascii_digit())
+                        && s.chars().any(char::is_alphabetic)
+                        && !self.re["non_sku"].is_match(s)
+                })
+                .peekable();
+            if candidates.peek().is_some() {
+                unique(candidates)
+            } else {
+                brand
+                    .as_ref()
+                    .and_then(|b| self.re.get(b))
+                    .and_then(|pat| unique(pat.find_iter(raw_scope).map(|m| m.as_str())))
+            }
+        } else {
+            model
+        };
         let model_end = model.and_then(|m| title.find(m).map(|i| i + m.len()));
         let mut specs = self.batch.get().explicit(title)?;
         // Python emits device evidence immediately after the accessory group.

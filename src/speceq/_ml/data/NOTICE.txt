@@ -1,0 +1,24 @@
+SpecEq 1.1 catalog models
+
+The eight CatBoost models were trained by the SpecEq project. They use
+numeric pair and neighborhood features. The distribution includes the
+trained parameters and a feature schema. It does not include WDC source
+listings, original text, labels or lookup tables of product identifiers.
+
+Training data sources
+
+WDC Products, University of Mannheim, 80% corner cases, large training split
+https://webdatacommons.org/largescaleproductcorpus/wdc-products/
+
+WDC Product Data Corpus v2, University of Mannheim, English offers
+https://webdatacommons.org/largescaleproductcorpus/v2/index.html
+
+The upstream dataset pages do not specify a separate license for trained
+weights. SpecEq grants no rights over the upstream data. The Apache
+license listed on the WDC project homepage covers its extraction framework.
+
+CatBoost is a separate dependency distributed under Apache License 2.0.
+https://github.com/catboost/catboost/blob/master/LICENSE
+
+Training, split definitions and limitations
+https://github.com/pvtulup/SpecEq/blob/v1.1.0/benchmarks/ml/sparse.md

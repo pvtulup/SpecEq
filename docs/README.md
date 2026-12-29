@@ -4,6 +4,7 @@
 
 | Task | Guide |
 | --- | --- |
+| Find duplicate listings | [CatBoost catalog matching](ml.md) |
 | Choose a public entry point | [Python API and compatibility](api.md) |
 | Install and run SpecEq | [Installation](usage.md#installation), [command line](usage.md#command-line), [pandas and Polars](usage.md#pandas-and-polars) |
 | Check a search query against a title | [Decision rules](comparison.md#decision-rules), [evidence](comparison.md#reading-the-result), [settings](comparison.md#comparison-settings) |
