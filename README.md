@@ -21,11 +21,11 @@ German, Spanish and Polish.
 ## What's New
 
 <!-- whats-new:start -->
-**[SpecEq 1.0.0](https://github.com/pvtulup/SpecEq/releases/tag/v1.0.0)**
+**[SpecEq 1.1.0](https://github.com/pvtulup/SpecEq/releases/tag/v1.1.0)**
 
-SpecEq 1.0 keeps the public Python API from 0.13 and improves how the
-parser distinguishes a product from its components. Try your own titles
-in the browser playground and inspect the evidence behind each decision.
+SpecEq 1.1 compares structured product cards, exports numeric comparison
+features and suggests duplicate listings with a CPU CatBoost matcher.
+The model runs offline and supports expanded candidate retrieval.
 <!-- whats-new:end -->
 
 [All releases](https://github.com/pvtulup/SpecEq/releases) · Get updates on GitHub via **Watch → Custom → Releases**.
